@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-25",
+  "scope": "projection-master-mechanical only",
+  "build": "npm run build:vice + npm run build passed",
+  "bundle": "index-BZgnGpEE.js",
+  "tests": {
+    "full_suite": 417,
+    "passed": 417,
+    "failed": 0,
+    "focused_vice_suite": 6
+  },
+  "browser": {
+    "session": "vice-audit",
+    "url": "http://127.0.0.1:5187/assets/vice-lab/index.html",
+    "desktop": "1280x720",
+    "mobile": "390x844",
+    "one_turn_gap_mm": [
+      39.34,
+      35.34,
+      39.34
+    ],
+    "animated_midway_gap_mm": 38.25,
+    "two_step_reverse_assembly": "passed",
+    "take_return_undo_reset": "passed",
+    "partial_return_undo_percent": 93,
+    "mobile_buttons_visible": true,
+    "horizontal_overflow": false,
+    "page_errors": []
+  },
+  "geometry_report": "docs/vice-geometry-audit.md",
+  "unchanged_glb_sha256": "3C587B9C62ED43574A29CCB26BD2A99179315B0413B99F5B316996641B158E9B",
+  "screenshots": [
+    "vice-before.png",
+    "vice-taken-desktop.png",
+    "vice-recovered-desktop.png",
+    "vice-taken-mobile.png",
+    "vice-recovered-mobile.png",
+    "vice-all-returned-mobile.png"
+  ]
+}

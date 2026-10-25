@@ -96,7 +96,7 @@
         "totalDistance_m": 0.07,
         "threadedTravel_m": 0.022,
         "pitch_m": 0.0015,
-        "rotationSign": -1
+        "rotationSign": 1
       },
       {
         "id": "remove_moving_jaw_screw_left",
@@ -104,10 +104,12 @@
         "instanceIds": ["jaw_screw_m8_01"],
         "motion": "helicalThenLinear",
         "axisWorld": [0, 0, -1],
-        "totalDistance_m": 0.055,
+        "totalDistance_m": 0.082,
         "threadedTravel_m": 0.02,
         "pitch_m": 0.00125,
-        "rotationSign": 1
+        "rotationSign": 1,
+        "clearanceDistance_m": 0.022,
+        "clearanceAxisWorld": [0, 1, 0]
       },
       {
         "id": "remove_moving_jaw_screw_right",
@@ -115,10 +117,12 @@
         "instanceIds": ["jaw_screw_m8_02"],
         "motion": "helicalThenLinear",
         "axisWorld": [0, 0, -1],
-        "totalDistance_m": 0.055,
+        "totalDistance_m": 0.082,
         "threadedTravel_m": 0.02,
         "pitch_m": 0.00125,
-        "rotationSign": 1
+        "rotationSign": 1,
+        "clearanceDistance_m": 0.022,
+        "clearanceAxisWorld": [0, 1, 0]
       },
       {
         "id": "remove_moving_jaw_plate",
@@ -126,7 +130,9 @@
         "instanceIds": ["jaw_plate_02"],
         "motion": "linear",
         "axisWorld": [0, 0, -1],
-        "totalDistance_m": 0.065
+        "totalDistance_m": 0.082,
+        "clearanceDistance_m": 0.012,
+        "clearanceAxisWorld": [0, 1, 0]
       },
       {
         "id": "lift_moving_body",
@@ -164,7 +170,9 @@
         "instanceIds": ["jaw_plate_01"],
         "motion": "linear",
         "axisWorld": [0, 0, 1],
-        "totalDistance_m": 0.065
+        "totalDistance_m": 0.082,
+        "clearanceDistance_m": 0.012,
+        "clearanceAxisWorld": [0, 1, 0]
       },
       {
         "id": "remove_pin",
@@ -192,11 +200,14 @@
       },
       {
         "id": "withdraw_lead_screw",
-        "label": "沿轴向抽出丝杠",
+        "label": "从后端旋出并抽出丝杠",
         "instanceIds": ["lead_screw_01"],
-        "motion": "linear",
-        "axisWorld": [0, 0, 1],
-        "totalDistance_m": 0.22
+        "motion": "helicalThenLinear",
+        "axisWorld": [0, 0, -1],
+        "totalDistance_m": 0.22,
+        "threadedTravel_m": 0.058,
+        "pitch_m": 0.004,
+        "rotationSign": 1
       },
       {
         "id": "remove_rear_washer",
@@ -296,8 +307,8 @@
       },
       {
         "instanceId": "lead_screw_01",
-        "explodeOffset_m": [0, -0.025, 0.24],
-        "freeTakeAxisWorld": [0, 0, 1],
+        "explodeOffset_m": [0, -0.025, -0.24],
+        "freeTakeAxisWorld": [0, 0, -1],
         "freeTakeDistance_m": 0.29
       },
       {
