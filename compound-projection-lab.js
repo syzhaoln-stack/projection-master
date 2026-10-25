@@ -1093,7 +1093,7 @@ export function createCompoundProjectionLab({
     component.visible = visible;
     component.traverse(child => {
       if (!child.isMesh) return;
-      child.visible = visible;
+      child.visible = visible && !child.userData.exactKernelSuppressed;
       if (child.userData.booleanTool) {
         child.userData.excludeFromProjection = state.isolatedComponent !== component.userData.chapter5Id;
       }
@@ -1156,7 +1156,7 @@ export function createCompoundProjectionLab({
     const display = state.display || {};
     root.traverse(object => {
       if (object.userData?.compoundEdgeOverlay) {
-        object.visible = Boolean(display.boldEdges)
+        object.visible = !object.userData.exactKernelSuppressed && Boolean(display.boldEdges)
           && !(display.transparent && object.userData.hideWhenTransparent);
         object.material.depthTest = object.userData.preciseEdgeOverlay ? !display.transparent : true;
         object.material.opacity = display.transparent ? 0.88 : 0.96;

@@ -73,6 +73,15 @@ test('a BRep face click overlays all three full drawings without rebuilding, ref
   const previousCamera = camera.matrixWorld.toArray();
   const previousState = controller.getState();
   const previousImages = Object.fromEntries(Object.entries(images).map(([view, image]) => [view, image.src]));
+  // Showing/hiding the cutter and changing edge style must keep the approximate
+  // preview out of the pick ray once the precise face-group mesh is installed.
+  const toolTarget = { closest(selector) { return selector === '[data-boolean-action]' ? { dataset: { booleanAction: 'toggle-tool' } } : null; } };
+  const edgeTarget = { closest(selector) { return selector === '[data-display-action]' ? { dataset: { displayAction: 'bold-edges' } } : null; } };
+  for (const target of [toolTarget, toolTarget, edgeTarget, edgeTarget]) shell.handlers.get('click')[0]({ target });
+  const previewObjects = [];
+  root.traverse(object => { if (object.userData?.exactKernelSuppressed) previewObjects.push(object); });
+  assert.ok(previewObjects.some(object => object.isMesh), 'the test includes replaced approximate geometry');
+  assert.ok(previewObjects.every(object => !object.visible), 'cutter/display toggles must not revive replaced preview geometry or edges');
   const before = { builds, audits, projectionRefreshes };
   const click = (x, y) => {
     const event = { button: 0, pointerId: 1, clientX: x, clientY: y, preventDefault() {} };
