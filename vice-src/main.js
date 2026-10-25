@@ -1134,7 +1134,7 @@ async function initialiseModel() {
         triangleCount += child.geometry.index ? child.geometry.index.count / 3 : child.geometry.attributes.position.count / 3;
       });
     }
-    ui.triangleCount.textContent = `${Math.round(triangleCount).toLocaleString("zh-CN")} tris`;
+    ui.triangleCount.textContent = "模型已就绪";
     buildPartList();
     modelReady = true;
     ui.jawRange.value = String(mechanism.joints.find((item) => item.id === "moving_slide").initialJawGap_m * 1000);

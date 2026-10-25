@@ -27,10 +27,9 @@
           <button class="mode-button" data-mode-button="disassemble" type="button">拆装训练</button>
           <button class="mode-button" data-mode-button="inspect" type="button">自由取件</button>
         </nav>
-        <div class="model-proof" title="已通过 Khronos glTF Validator">
+        <div class="model-proof" title="模型状态">
           <span class="proof-dot"></span>
-          <span>GLB 已校验</span>
-          <strong id="triangleCount">—</strong>
+          <strong id="triangleCount">正在载入模型</strong>
         </div>
       </div>
 
@@ -45,7 +44,7 @@
         <p id="mobileHint" class="mobile-hint">拖动钳身夹紧 · 拖空白旋转视角</p>
 
         <div id="loadingPanel" class="loading-panel" role="status" aria-live="polite">
-          <span class="loading-kicker">正在读取旧版 SolidWorks 显示网格</span>
+          <span class="loading-kicker">正在载入模型</span>
           <strong id="loadingValue">0%</strong>
           <span class="loading-track"><i id="loadingBar"></i></span>
         </div>
