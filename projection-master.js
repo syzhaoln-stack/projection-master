@@ -14,7 +14,6 @@ import {
   SUPPORTED_MODEL_EXTENSIONS
 } from './model-import.js';
 import {
-  BRIDGE_VIEW_TASK,
   createPracticeRecord,
   directionAngleDegrees,
   evaluateQuestionAnswer,
@@ -22,15 +21,12 @@ import {
   getComponentInfo,
   getHotspotHit,
   getQuizOptionState,
-  isBridgeTaskTarget,
   summarizePractice
 } from './learning-logic.js';
+import { createMechanicalWorkflow } from './mechanical-workflow.js';
 import { QUESTION_BANK } from './question-bank.js?v=7.0.1';
 import { createBasicProjectionLab } from './basic-projection-lab.js?v=8.0.0';
 import { createCompoundProjectionLab } from './compound-projection-lab.js?v=8.3.1';
-import { BRIDGE_MODELS } from './bridge-models.js';
-import { DETAILED_BRIDGE_MODELS } from './detailed-bridges.js';
-import { CURATED_BRIDGE_CATALOG, CURATED_DRAWING_CATALOG } from './model-library-curation.js';
 import { createGalleryEntries, createModelGallery } from './model-gallery.js';
 import { cameraFromGalleryHandoff } from './model-gallery-room.js';
 import { TEXTBOOK_MECHANICAL_MODELS, TEXTBOOK_MECHANICAL_CATALOG } from './textbook-mechanical-models.js';
@@ -92,7 +88,7 @@ scene.add(rimLight);
 
 // ===== 状态 =====
 const state = {
-  currentModel: 'cableStayedFan',
+  currentModel: 'step',
   geometryVariationFactors: [1, 1, 1],
   unfoldProgress: 0,
   isUnfolded: false,
@@ -115,11 +111,6 @@ const state = {
   isTiled: false,
   activeMatchedView: null,
   matchedViewEnteredAt: 0
-};
-
-const bridgeTaskState = {
-  active: false,
-  stage: 'idle'
 };
 
 const modelGroup = new THREE.Group();
@@ -380,163 +371,7 @@ const MODELS = {
   }
 };
 
-// ===== 桥梁模型（参数化，y-up；x=跨向 y=高 z=横向）=====
-function buildCableStayed(kind) {
-  const g = new THREE.Group();
-  const L = 7.0, W = 1.4, yd = 1.0, ytop = yd + 2.3;
-  addBox(g, 'girder', 0, yd, 0, L, 0.22, W, COL.steel);
-  addBox(g, 'deck', 0, yd + 0.16, 0, L, 0.07, W * 0.94, 0x9fb4c2);
-  [-W / 2 + 0.08, W / 2 - 0.08].forEach(z => addBox(g, 'edge_girder', 0, yd + 0.03, z, L, 0.16, 0.1, 0x70889a));
-  const towerX = [-L / 4, L / 4];
-  towerX.forEach(tx => {
-    [-1, 1].forEach(s => {
-      const zc = s * (W / 2 + 0.06);
-      addCylinderBetween(g, 'tower', [tx, 0, zc], [tx, ytop, zc * 0.32], 0.1, 0x7c8c98, 14);
-    });
-    addCylinderBetween(g, 'tower_beam', [tx, ytop - 0.25, (W / 2 + 0.06) * 0.32], [tx, ytop - 0.25, -(W / 2 + 0.06) * 0.32], 0.07, 0x6f8998, 10);
-    addBox(g, 'pier', tx, yd / 2 - 0.05, 0, 0.6, yd - 0.1, W * 0.9, 0x8a9aa6);
-  });
-  const nCables = 6;
-  towerX.forEach(tx => {
-    [-1, 1].forEach(dir => {
-      [-1, 1].forEach(s => {
-        const z = s * (W / 2 - 0.05);
-        for (let i = 1; i <= nCables; i++) {
-          const d = (L / 4 * 0.86) * i / nCables;
-          const deckX = tx + dir * d;
-          const topY = kind === 'harp' ? yd + 0.7 + (ytop - yd - 0.85) * i / nCables : ytop - 0.18;
-          addCylinderBetween(g, 'stay_cable', [tx, topY, z * 0.32], [deckX, yd + 0.14, z], 0.022, COL.amber, 6);
-          addBox(g, 'anchor', deckX, yd + 0.12, z, 0.18, 0.12, 0.12, 0x9fb0ba);
-        }
-      });
-    });
-  });
-  return g;
-}
-
-Object.assign(MODELS, {
-  beamBridge: {
-    name: '梁桥（简支/连续）',
-    note: '桥墩+主梁+桥面板，入门级：识别墩、梁、桥面的位置关系。',
-    centerAxes: [{ from: [0, 0, 0], to: [0, 1.9, 0] }],
-    build() {
-      const g = new THREE.Group();
-      const L = 6.6, W = 1.5, yd = 1.1;
-      addBox(g, 'girder', 0, yd, 0, L, 0.34, W, COL.steel);
-      addBox(g, 'deck', 0, yd + 0.22, 0, L, 0.1, W * 0.96, 0x9fb4c2);
-      [-W / 2 + 0.1, W / 2 - 0.1].forEach(z => addBox(g, 'edge_girder', 0, yd + 0.02, z, L, 0.18, 0.12, 0x70889a));
-      [-2.1, 0, 2.1].forEach(x => {
-        addBox(g, 'pier', x, yd / 2 - 0.05, 0, 0.5, yd - 0.1, W * 0.8, 0x8a9aa6);
-        addBox(g, 'pier_cap', x, yd - 0.05, 0, 0.82, 0.16, W * 0.96, 0x7c8c98);
-      });
-      return g;
-    }
-  },
-  archBridge: {
-    name: '拱桥（提篮/系杆拱）',
-    note: '拱肋+吊杆+系梁+桥面：识别拱肋、吊杆、主梁的空间位置（构件空间识别）。',
-    centerAxes: [{ from: [0, 0, 0], to: [0, 2.9, 0] }],
-    build() {
-      const g = new THREE.Group();
-      const L = 6.6, W = 1.5, yd = 1.0, rise = 1.7, a = L / 2 - 0.2;
-      addBox(g, 'tie_girder', 0, yd, 0, L, 0.26, W, COL.steel);
-      addBox(g, 'deck', 0, yd + 0.18, 0, L, 0.08, W * 0.94, 0x9fb4c2);
-      const archY = x => yd + 0.12 + rise * (1 - (x / a) * (x / a));
-      const lean = y => 1 - (y - yd) / rise * 0.5;
-      const N = 16;
-      [-1, 1].forEach(side => {
-        const zB = side * (W / 2 - 0.04);
-        for (let i = 0; i < N; i++) {
-          const x0 = -a + 2 * a * i / N, x1 = -a + 2 * a * (i + 1) / N;
-          const y0 = archY(x0), y1 = archY(x1);
-          addCylinderBetween(g, 'arch_rib', [x0, y0, zB * lean(y0)], [x1, y1, zB * lean(y1)], 0.07, COL.blue, 10);
-        }
-      });
-      [-0.85, 0.85].forEach(x => {
-        const y = archY(x), zt = (W / 2 - 0.04) * lean(y);
-        addCylinderBetween(g, 'arch_brace', [x, y, zt], [x, y, -zt], 0.05, 0x6f8998, 8);
-      });
-      const H = 7;
-      [-1, 1].forEach(side => {
-        const zB = side * (W / 2 - 0.04);
-        for (let i = 1; i <= H; i++) {
-          const x = -a * 0.82 + 2 * a * 0.82 * i / (H + 1);
-          const y = archY(x);
-          addCylinderBetween(g, 'hanger', [x, y, zB * lean(y)], [x, yd + 0.14, zB], 0.025, COL.cyan, 6);
-        }
-      });
-      [-a + 0.1, a - 0.1].forEach(x => addBox(g, 'pier', x, yd / 2 - 0.05, 0, 0.5, yd - 0.1, W * 0.8, 0x8a9aa6));
-      return g;
-    }
-  },
-  cableStayedFan: {
-    name: '斜拉桥（扇形）',
-    note: '塔+拉索+主梁，扇形索面：判断荷载经主梁→拉索→塔的传递（传力路径）。',
-    centerAxes: [{ from: [0, 0, 0], to: [0, 3.4, 0] }],
-    build() { return buildCableStayed('fan'); }
-  },
-  cableStayedHarp: {
-    name: '斜拉桥（竖琴）',
-    note: '塔+平行拉索+主梁，竖琴式索面：对比扇形与竖琴的索-塔几何关系。',
-    centerAxes: [{ from: [0, 0, 0], to: [0, 3.4, 0] }],
-    build() { return buildCableStayed('harp'); }
-  },
-  suspension: {
-    name: '悬索桥（主缆/吊杆）',
-    note: '主缆抛物线+吊杆+桥塔+加劲梁：结构体系心理旋转与传力路径训练。',
-    centerAxes: [{ from: [0, 0, 0], to: [0, 3.3, 0] }],
-    build() {
-      const g = new THREE.Group();
-      const L = 7.0, W = 1.4, yd = 1.0, ytop = yd + 2.2, sag = 1.5;
-      const tx = L * 0.28;
-      addBox(g, 'girder', 0, yd, 0, L, 0.2, W, COL.steel);
-      addBox(g, 'deck', 0, yd + 0.15, 0, L, 0.07, W * 0.94, 0x9fb4c2);
-      [-tx, tx].forEach(x => {
-        [-1, 1].forEach(s => { const zc = s * (W / 2 + 0.03); addCylinderBetween(g, 'tower', [x, 0, zc], [x, ytop, zc], 0.1, 0x7c8c98, 14); });
-        addCylinderBetween(g, 'tower_beam', [x, ytop - 0.18, W / 2 + 0.03], [x, ytop - 0.18, -(W / 2 + 0.03)], 0.07, 0x6f8998, 10);
-        addBox(g, 'pier', x, yd / 2 - 0.05, 0, 0.6, yd - 0.1, W * 0.95, 0x8a9aa6);
-      });
-      const cableY = u => ytop - sag * (1 - u * u);
-      [-1, 1].forEach(s => {
-        const z = s * (W / 2 + 0.03);
-        const N = 18; let prev = null;
-        for (let i = 0; i <= N; i++) {
-          const x = -tx + 2 * tx * i / N, u = x / tx, p = [x, cableY(u), z];
-          if (prev) addCylinderBetween(g, 'main_cable', prev, p, 0.035, COL.amber, 6);
-          prev = p;
-        }
-        addCylinderBetween(g, 'main_cable', [-tx, ytop, z], [-L / 2, yd + 0.1, z], 0.035, COL.amber, 6);
-        addCylinderBetween(g, 'main_cable', [tx, ytop, z], [L / 2, yd + 0.1, z], 0.035, COL.amber, 6);
-      });
-      const H = 9;
-      [-1, 1].forEach(s => {
-        const z = s * (W / 2 + 0.03);
-        for (let i = 1; i <= H; i++) {
-          const x = -tx + 2 * tx * i / (H + 1), u = x / tx;
-          addCylinderBetween(g, 'hanger', [x, cableY(u), z], [x, yd + 0.13, z], 0.02, COL.cyan, 6);
-        }
-      });
-      return g;
-    }
-  },
-  jointDetail: {
-    name: '节点构造（吊杆-横梁-主梁）',
-    note: '局部节点：主梁、横梁、吊杆与节点板的空间连接（节点构造空间重构）。',
-    centerAxes: [{ from: [0, 0.1, 0], to: [0, 2.9, 0] }, { from: [-2.1, 0.6, 0], to: [2.1, 0.6, 0] }],
-    build() {
-      const g = new THREE.Group();
-      addBox(g, 'main_girder', 0, 0.6, 0, 4.0, 0.5, 0.5, COL.steel);
-      addBox(g, 'cross_beam', 0, 0.6, 0, 0.5, 0.45, 2.6, 0x6f8998);
-      addBox(g, 'gusset', 0, 1.04, 0, 0.7, 0.52, 0.08, 0x95aab8);
-      addCylinder(g, 'hanger', 0, 1.95, 0, 0.07, 1.7, COL.cyan, 18);
-      addTriPrism(g, 'stiffener', 0x8eaabc, [[-0.4, -0.3], [0.4, -0.3], [-0.4, 0.3]], 0.1, 0, 0.98, 0.45);
-      addTriPrism(g, 'stiffener', 0x8eaabc, [[-0.4, -0.3], [0.4, -0.3], [-0.4, 0.3]], 0.1, 0, 0.98, -0.45);
-      return g;
-    }
-  }
-});
-
-Object.assign(MODELS, BRIDGE_MODELS, DETAILED_BRIDGE_MODELS, TEXTBOOK_MECHANICAL_MODELS);
+Object.assign(MODELS, TEXTBOOK_MECHANICAL_MODELS);
 
 // ===== 投影核心 =====
 const projPlanes = { front: null, top: null, side: null };
@@ -1092,7 +927,6 @@ function setFocusComponent(object, faceIndex = null) {
   viewport.dataset.selection = selectedFaceIndex !== null ? 'face' : 'component';
   viewport.dataset.selectionLabel = info.label;
   setStatus(`已选择${info.label}：三视图同步高亮，整体位置和比例不变。点击空白处取消。`);
-  handleBridgeTaskComponentSelection(object);
 }
 
 function clearFocus(announce) {
@@ -1117,7 +951,7 @@ function pointToSegmentDistance(px, py, ax, ay, bx, by) {
 function findNearbyThinComponent(clientX, clientY, rect) {
   const thinNames = new Set(['stay_cable', 'main_cable', 'hanger']);
   let nearest = null;
-  let nearestDistance = bridgeTaskState.active && bridgeTaskState.stage === 'pick' ? 12 : 8;
+  let nearestDistance = 8;
   modelGroup.updateMatrixWorld(true);
 
   modelGroup.traverse(object => {
@@ -1340,12 +1174,7 @@ function buildFloorReference() {
 
 function buildAxes() {
   clearGroup(axesGroup);
-  const isBridge = Boolean(BRIDGE_MODELS[state.currentModel] || DETAILED_BRIDGE_MODELS[state.currentModel]);
-  const axes = isBridge ? [
-    { dir: new THREE.Vector3(1, 0, 0), color: 0xd55050, label: 'X' },
-    { dir: new THREE.Vector3(0, 0, -1), color: 0x398958, label: 'Y' },
-    { dir: new THREE.Vector3(0, 1, 0), color: 0x4275c6, label: 'Z' }
-  ] : [
+  const axes = [
     { dir: new THREE.Vector3(1, 0, 0), color: 0xff5f5f, label: 'X' },
     { dir: new THREE.Vector3(0, 1, 0), color: 0x76e090, label: 'Y' },
     { dir: new THREE.Vector3(0, 0, 1), color: 0x5d9cff, label: 'Z' }
@@ -1360,9 +1189,7 @@ function buildAxes() {
     addAxisLabel(a.label, a.color, origin.clone().addScaledVector(a.dir, length * 1.16));
   });
   const axisButton = document.getElementById('tog-axes');
-  if (axisButton) axisButton.title = isBridge
-    ? '桥梁工程坐标：X 纵桥向、Y 横桥向、Z 竖直向上；按需显示'
-    : '模型坐标：X 长度、Y 高度、Z 深度；按需显示';
+  if (axisButton) axisButton.title = '模型坐标：X 长度、Y 高度、Z 深度；按需显示';
   axesGroup.visible = state.showAxes;
 }
 
@@ -1502,9 +1329,8 @@ function updateModelTransparency() {
 let modelButtons = [];
 let modelGallery = null;
 
-function populateBridgeLibrary() {
-  const groups = [[TEXTBOOK_MECHANICAL_CATALOG, 'textbook-mechanical-list'],
-    [CURATED_BRIDGE_CATALOG, 'bridge-library-list'], [CURATED_DRAWING_CATALOG, 'drawing-bridge-list']];
+function populateMechanicalLibrary() {
+  const groups = [[TEXTBOOK_MECHANICAL_CATALOG, 'textbook-mechanical-list']];
   for (const [catalog, targetId] of groups) {
     const host = document.getElementById(targetId);
     let lastChapter;
@@ -1536,15 +1362,11 @@ function updateModelSource() {
   const card = document.getElementById('model-source-card');
   if (!card) return;
   const mechanical = TEXTBOOK_MECHANICAL_CATALOG.find(item => item.id === state.currentModel);
-  const bridge = [...CURATED_BRIDGE_CATALOG, ...CURATED_DRAWING_CATALOG].find(item => item.id === state.currentModel);
-  card.hidden = !mechanical && !bridge;
+  card.hidden = !mechanical;
   if (card.hidden) return;
-  document.getElementById('model-source-title').textContent = mechanical ? '教材对应' : '制图观察';
-  document.getElementById('model-source-reference').textContent = mechanical
-    ? `《现代机械制图》第${mechanical.chapter}章 · ${mechanical.figure} · 第${mechanical.page}页`
-    : bridge.name;
-  document.getElementById('model-source-focus').textContent = mechanical
-    ? `${mechanical.note} 尺寸依据：${mechanical.dimensionStatus}。` : bridge.focus;
+  document.getElementById('model-source-title').textContent = '教材对应';
+  document.getElementById('model-source-reference').textContent = `《现代机械制图》第${mechanical.chapter}章 · ${mechanical.figure} · 第${mechanical.page}页`;
+  document.getElementById('model-source-focus').textContent = `${mechanical.note} 尺寸依据：${mechanical.dimensionStatus}。`;
 }
 
 function fittedCameraFrame(unfold = state.unfoldProgress) {
@@ -1593,7 +1415,6 @@ async function selectLibraryModel(btn) {
     else setAppMode('explore');
   }
   const requestId = ++modelLoadRequest;
-  resetBridgeTask();
   try {
     const definition = MODELS[btn.dataset.model];
     if (definition?.load) {
@@ -1627,94 +1448,6 @@ async function selectLibraryModel(btn) {
 function bindModelButtons() {
   modelButtons = Array.from(document.querySelectorAll('.model-btn'));
   modelButtons.forEach(btn => btn.addEventListener('click', () => selectLibraryModel(btn)));
-}
-
-function setBridgeTaskFeedback(message, tone = 'info') {
-  const feedback = document.getElementById('bridge-task-feedback');
-  if (!feedback) return;
-  feedback.textContent = message;
-  feedback.dataset.tone = tone;
-}
-
-function resetBridgeTask() {
-  bridgeTaskState.active = false;
-  bridgeTaskState.stage = 'idle';
-  const prompt = document.getElementById('bridge-task-prompt');
-  const viewActions = document.getElementById('bridge-task-view-actions');
-  const start = document.getElementById('bridge-task-start');
-  if (prompt) prompt.textContent = '从三维模型中识别目标构件，再判断哪个正交视图最能表达其空间特征。';
-  if (viewActions) viewActions.hidden = true;
-  if (start) start.textContent = '开始斜拉桥任务';
-  document.querySelectorAll('[data-task-view]').forEach(button => {
-    button.classList.remove('correct', 'wrong');
-    button.disabled = false;
-  });
-  setBridgeTaskFeedback('任务尚未开始。', 'info');
-}
-
-function startBridgeTask() {
-  modelLoadRequest += 1;
-  if (state.mode !== 'explore') document.querySelector('.mode-tab[data-mode="explore"]')?.click();
-
-  bridgeTaskState.active = true;
-  bridgeTaskState.stage = 'pick';
-  state.currentModel = BRIDGE_VIEW_TASK.model;
-  modelButtons.forEach(button => {
-    button.classList.toggle('active', button.dataset.model === BRIDGE_VIEW_TASK.model);
-  });
-  rebuildModel();
-
-  const prompt = document.getElementById('bridge-task-prompt');
-  const viewActions = document.getElementById('bridge-task-view-actions');
-  const start = document.getElementById('bridge-task-start');
-  if (prompt) prompt.textContent = '第一步：请在三维斜拉桥上点击“把主梁荷载直接传给桥塔”的受拉构件。';
-  if (viewActions) viewActions.hidden = true;
-  if (start) start.textContent = '重新开始';
-  setBridgeTaskFeedback('先在三维模型中作出判断；系统不会提前标出目标构件。', 'info');
-  setStatus('主动任务已开始：请在三维斜拉桥中点击目标受拉构件。');
-}
-
-function handleBridgeTaskComponentSelection(object) {
-  if (!bridgeTaskState.active || bridgeTaskState.stage !== 'pick') return;
-  const semantic = getComponentInfo(object.name);
-  const info = { ...semantic, label: object.userData.label || object.userData.componentLabel || semantic.label };
-  if (!isBridgeTaskTarget(object.name)) {
-    setBridgeTaskFeedback(`你选择了${info.label}。它的作用是：${info.role} 请继续寻找直接连接主梁与桥塔的受拉构件。`, 'error');
-    return;
-  }
-
-  bridgeTaskState.stage = 'view';
-  const prompt = document.getElementById('bridge-task-prompt');
-  const viewActions = document.getElementById('bridge-task-view-actions');
-  if (prompt) prompt.textContent = '第二步：三视图已切换为所选斜拉索。哪个视图最能直接看出“索随高度发生倾斜”？';
-  if (viewActions) viewActions.hidden = false;
-  setBridgeTaskFeedback('构件判断正确：斜拉索受拉并连接主梁与桥塔。现在根据三个真实投影继续判断。', 'success');
-  if (!state.isUnfolded) document.getElementById('unfold-btn')?.click();
-}
-
-function answerBridgeTaskView(view, button) {
-  if (!bridgeTaskState.active || bridgeTaskState.stage !== 'view') return;
-  document.querySelectorAll('[data-task-view]').forEach(item => item.classList.remove('correct', 'wrong'));
-  if (view === BRIDGE_VIEW_TASK.expectedView) {
-    button.classList.add('correct');
-    bridgeTaskState.stage = 'complete';
-    document.querySelectorAll('[data-task-view]').forEach(item => { item.disabled = true; });
-    setBridgeTaskFeedback('判断正确。正面图保留了桥跨方向与高度方向，因此能直接显示斜拉索的斜率；俯视图会丢失高度信息。', 'success');
-    setStatus('主动任务完成：已从三维构件识别推进到三视图特征判断。');
-  } else {
-    button.classList.add('wrong');
-    setBridgeTaskFeedback(view === 'top'
-      ? '俯视图主要表达桥跨与横向位置，高度被压缩，不能直接显示拉索的竖向倾斜。请再判断。'
-      : '侧面图沿桥跨方向观察，拉索的跨向斜率被压缩。请比较正面图。', 'error');
-  }
-}
-
-function bindBridgeTaskUI() {
-  document.getElementById('bridge-task-start')?.addEventListener('click', startBridgeTask);
-  document.querySelectorAll('[data-task-view]').forEach(button => {
-    button.addEventListener('click', () => answerBridgeTaskView(button.dataset.taskView, button));
-  });
-  resetBridgeTask();
 }
 
 const objLoader = new OBJLoader();
@@ -2352,48 +2085,6 @@ function resolveObjectPath(root, path) {
   return path.reduce((current, index) => current?.children?.[index] || null, root);
 }
 
-function captureBridgeTaskSnapshot() {
-  return {
-    active: bridgeTaskState.active,
-    stage: bridgeTaskState.stage,
-    prompt: document.getElementById('bridge-task-prompt')?.textContent || '',
-    feedback: document.getElementById('bridge-task-feedback')?.textContent || '',
-    feedbackTone: document.getElementById('bridge-task-feedback')?.dataset.tone || 'info',
-    viewActionsHidden: document.getElementById('bridge-task-view-actions')?.hidden ?? true,
-    startText: document.getElementById('bridge-task-start')?.textContent || '',
-    viewButtons: Array.from(document.querySelectorAll('[data-task-view]')).map(button => ({
-      view: button.dataset.taskView,
-      correct: button.classList.contains('correct'),
-      wrong: button.classList.contains('wrong'),
-      disabled: button.disabled
-    }))
-  };
-}
-
-function applyBridgeTaskSnapshot(snapshot) {
-  if (!snapshot) return;
-  bridgeTaskState.active = Boolean(snapshot.active);
-  bridgeTaskState.stage = snapshot.stage || 'idle';
-  const prompt = document.getElementById('bridge-task-prompt');
-  const feedback = document.getElementById('bridge-task-feedback');
-  const viewActions = document.getElementById('bridge-task-view-actions');
-  const start = document.getElementById('bridge-task-start');
-  if (prompt) prompt.textContent = snapshot.prompt;
-  if (feedback) {
-    feedback.textContent = snapshot.feedback;
-    feedback.dataset.tone = snapshot.feedbackTone;
-  }
-  if (viewActions) viewActions.hidden = snapshot.viewActionsHidden;
-  if (start) start.textContent = snapshot.startText;
-  (snapshot.viewButtons || []).forEach(saved => {
-    const button = document.querySelector(`[data-task-view="${saved.view}"]`);
-    if (!button) return;
-    button.classList.toggle('correct', saved.correct);
-    button.classList.toggle('wrong', saved.wrong);
-    button.disabled = saved.disabled;
-  });
-}
-
 function captureProductState() {
   const settledUnfoldProgress = state.transitionActive ? state.transitionTo : state.unfoldProgress;
   return {
@@ -2414,7 +2105,6 @@ function captureProductState() {
     isTiled: state.isTiled,
     selectedComponentPath: getObjectPath(selectedComponent, modelGroup),
     selectedFaceIndex,
-    bridgeTask: captureBridgeTaskSnapshot(),
     statusText: statusStrip?.textContent || '',
     cameraPosition: camera.position.toArray(),
     cameraUp: camera.up.toArray(),
@@ -2432,7 +2122,6 @@ function applyProductState(snapshot) {
     returnMode: _returnMode,
     selectedComponentPath,
     selectedFaceIndex: restoredFaceIndex,
-    bridgeTask,
     statusText,
     ...restoredState
   } = snapshot;
@@ -2445,10 +2134,8 @@ function applyProductState(snapshot) {
   controls.update();
   Object.values(projPlanes).forEach(plane => { if (plane) plane.visible = true; });
   updateUnfold(state.unfoldProgress);
-  bridgeTaskState.active = false;
   const restoredComponent = resolveObjectPath(modelGroup, selectedComponentPath);
   if (restoredComponent?.isMesh) setFocusComponent(restoredComponent, restoredFaceIndex ?? null);
-  applyBridgeTaskSnapshot(bridgeTask);
   [
     ['tog-projlines', 'tog-projlines-m', 'showProjLines'],
     ['tog-hidden', 'tog-hidden-m', 'showHidden'],
@@ -2573,8 +2260,7 @@ function setAppMode(nextMode, options = {}) {
 
   setProductEnvironmentVisible(true);
   if (nextMode === 'quiz') {
-    bridgeTaskState.active = false;
-    hudMode.textContent = '空间练习 · 预测与核对';
+      hudMode.textContent = '空间练习 · 预测与核对';
     practiceIndex = 0;
     practiceRecords = [];
     renderPracticeQuestion();
@@ -2987,7 +2673,7 @@ compoundController = createCompoundProjectionLab({
   setStatus
 });
 
-populateBridgeLibrary();
+populateMechanicalLibrary();
 bindModelButtons();
 modelGallery = createModelGallery({
   entries: createGalleryEntries(TEXTBOOK_MECHANICAL_CATALOG, [], []),
@@ -3001,33 +2687,26 @@ bindControls();
 bindMobileUI();
 bindQuizUI();
 bindFocusPicking();
-bindBridgeTaskUI();
 bindTiledViewUI();
 
 onResize();
 rebuildModel();
 fitModelCamera();
-setAppMode('lab');
+syncModeUI('explore');
+setAppMode('explore');
 animate();
 
-setStatus('教材实验：从投影形成开始，依次观察点、线、面的三面投影及其空间关系。');
-
-// Shareable local teaching entry. Only registered modes and models are accepted.
+// Only this edition's textbook models can be opened through a shared URL.
 const entryParameters = new URLSearchParams(location.search);
 const entryMode = entryParameters.get('mode');
 if (entryMode && ['lab', 'compound', 'explore', 'quiz', 'vice'].includes(entryMode)) setAppMode(entryMode);
-if (entryMode === 'explore') {
+if (!entryMode || entryMode === 'explore' || !['lab', 'compound', 'quiz', 'vice'].includes(entryMode)) {
   const entryModel = entryParameters.get('model');
-  const entryButton = modelButtons.find(button => button.dataset.model === entryModel);
-  let entryLoad;
-  if (entryButton) entryLoad = selectLibraryModel(entryButton);
-  else if (Object.hasOwn(MODELS, entryModel) && entryModel !== 'chapter5') {
-    // Archived models remain available only by their existing explicit share URL.
-    entryLoad = selectLibraryModel({ dataset: { model: entryModel } });
-  }
-  if (entryParameters.get('gallery') === 'mechanical') {
-    Promise.resolve(entryLoad).then(() => { if (state.mode === 'explore') modelGallery.open('mechanical'); });
-  }
+  const entryButton = modelButtons.find(button => button.dataset.model === entryModel)
+    || modelButtons.find(button => button.dataset.model === 'textbookFlange');
+  selectLibraryModel(entryButton).then(loaded => {
+    if (loaded && entryParameters.get('gallery') === 'mechanical' && state.mode === 'explore') modelGallery.open('mechanical');
+  });
 }
 
 const aiWorkbench = createAiWorkbenchAdapter({
@@ -3051,6 +2730,13 @@ const aiWorkbench = createAiWorkbenchAdapter({
   rebuild: rebuildModel
 });
 createAiModelAssistant({ ...aiWorkbench, captureImages: captureAiImages });
+createMechanicalWorkflow({
+  getMode: () => state.mode,
+  enterCompound: async () => { await modelGallery?.close(); setAppMode('compound'); },
+  controller: compoundController,
+  workbench: aiWorkbench,
+  onResize
+});
 
 // BEGIN AI VIEW CAPTURE
 async function captureAiImages() {

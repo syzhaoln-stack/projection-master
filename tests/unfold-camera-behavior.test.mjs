@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import * as THREE from 'three';
 import { BRIDGE_MODELS } from '../bridge-models.js';
 import { DETAILED_BRIDGE_MODELS } from '../detailed-bridges.js';
+import { TEXTBOOK_MECHANICAL_CATALOG } from '../textbook-mechanical-models.js';
 import { createDrawingStyle } from '../drawing-style.js';
 
 const SOURCE = await readFile(new URL('../projection-master.js', import.meta.url), 'utf8');
@@ -403,13 +404,10 @@ test('complete drawing axes follow geometry variation while paper extensions ign
   assert.deepEqual(axes, sourceAxes, 'drawing and highlight generation must not mutate source feature coordinates');
 });
 
-test('bridge axis arrows use engineering X longitudinal, Y transverse and Z up after mapping', () => {
+test('all mechanical models use X length, Y height and Z depth with axes opt-in', () => {
   const h = geometryHarness();
-  const cases = [
-    ['beamBridge', [[1, 0, 0], [0, 0, -1], [0, 1, 0]]],
-    ['drawing_bago', [[1, 0, 0], [0, 0, -1], [0, 1, 0]]],
-    ['step', [[1, 0, 0], [0, 1, 0], [0, 0, 1]]]
-  ];
+  const cases = [...TEXTBOOK_MECHANICAL_CATALOG.map(entry => entry.id), 'step', 'imported']
+    .map(id => [id, [[1, 0, 0], [0, 1, 0], [0, 0, 1]]]);
   for (const [modelId, directions] of cases) {
     h.state.currentModel = modelId;
     h.context.axisLabels.length = 0;

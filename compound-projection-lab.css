@@ -381,7 +381,7 @@ body.mode-compound #compound-shell{
 .compound-explode-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px;}
 
 #compound-parameters{display:flex;flex-direction:column;gap:7px;}
-.compound-parameter{display:grid;grid-template-columns:100px minmax(0,1fr) 46px;align-items:center;gap:6px;font-size:9px;}
+.compound-parameter{display:grid;grid-template-columns:minmax(92px,1.1fr) minmax(44px,1fr) 86px;align-items:center;gap:6px;font-size:9px;}
 .compound-parameter>span{font-weight:700;}
 .compound-parameter small{display:block;color:#84939f;font-size:8px;font-weight:500;}
 .compound-parameter input{min-width:0;width:100%;accent-color:var(--compound-add);}

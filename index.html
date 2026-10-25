@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#e9ecf0">
 <link rel="icon" href="data:,">
-<title>工图投影大师 v8.7.0 · AI改图、三视图与剖切</title>
+<title>机械制图工作台 · 读图、改参、核对</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 :root{
@@ -563,6 +563,7 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12);}
 <link rel="stylesheet" href="./vice-lab.css">
 <link rel="stylesheet" href="./integrated-library.css">
 <link rel="stylesheet" href="./model-gallery.css">
+<link rel="stylesheet" href="./mechanical-workflow.css">
 </head>
 <body class="mode-lab">
 
@@ -572,8 +573,8 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12);}
     <div id="logo" aria-hidden="true">
       <svg viewBox="0 0 24 24"><path d="M5 4.5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H6.5l-3 2v-2h-1a1.5 1.5 0 0 1-1.5-1.5v-11A1 1 0 0 1 5 4.5zm3.5 2h-2v2h2v-2zm0 4h-2v2h2v-2zm0 4h-2v2h2v-2zm4-8h7v2h-7v-2zm0 4h7v2h-7v-2zm0 4h7v2h-7v-2z"/></svg>
     </div>
-    <h1>工图投影大师<span class="ver">v8.7.0</span></h1>
-    <span class="sub">空间智能教学工作台 · 第一角投影</span>
+    <h1>工图投影大师<span class="ver">机械版</span></h1>
+    <span class="sub">现代机械制图 · 第一角投影</span>
   </div>
   <div id="doc-tabs" role="tablist">
     <button class="mode-tab active" data-mode="lab" role="tab" aria-selected="true">第3章·投影基础</button>
@@ -582,7 +583,10 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12);}
     <button class="mode-tab" data-mode="vice" role="tab" aria-selected="false">虎钳拆装</button>
     <button class="mode-tab" data-mode="quiz" role="tab" aria-selected="false">空间练习</button>
   </div>
+  <button id="workflow-toggle" type="button" aria-expanded="false" aria-controls="mechanical-workflow">演示工作流</button>
 </header>
+
+<section id="mechanical-workflow" hidden aria-label="例5-5机械改参工作流"></section>
 
 <!-- ===== Ribbon ===== -->
 <div id="ribbon">
@@ -601,23 +605,6 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12);}
           <button class="quick-more" data-cat="solids">机械模型墙 ▦</button>
         </div>
         <div class="rib-group-label">教材机械模型</div>
-      </div>
-      <div class="rib-group">
-        <div class="rib-group-row gallery-bridge-shortcuts">
-          <div class="quick-col">
-            <button class="quick-chip" data-model="cableStayedFan">斜拉桥·扇形</button>
-            <button class="quick-chip" data-model="suspension">悬索桥</button>
-            <button class="quick-chip" data-model="archBridge">拱桥（提篮）</button>
-            <button class="quick-more" data-cat="bridge">全部桥梁模型 ▦</button>
-          </div>
-          <div class="quick-col">
-            <button class="quick-chip" data-model="drawing_bago">Bago 斜拉桥</button>
-            <button class="quick-chip" data-model="drawing_nrg">新河峡谷拱桥</button>
-            <button class="quick-chip" data-model="drawing_forth">Forth 悬索桥</button>
-            <span class="gallery-shortcut-note">含 3 个图纸重构模型</span>
-          </div>
-        </div>
-        <div class="rib-group-label">桥梁结构 · 12 个模型</div>
       </div>
       <div class="rib-group">
         <div class="rib-group-row">
@@ -700,18 +687,13 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12);}
     </div>
     <div class="panel-scroll">
 
-      <!-- 机械在前；所有桥梁处在同一栏目，原列表 ID 保持兼容。 -->
+      <!-- 按教材章节组织机械模型。 -->
       <div class="tree-group open">
         <div class="tree-group-head" data-group="solids"><span class="caret"></span>教材机械模型<span class="grp-badge" id="mechanical-model-count">8</span></div>
         <p class="library-note">《现代机械制图》原图对应<br>截切 → 组合体 → 零件表达</p>
         <div class="tree-children" id="textbook-mechanical-list"></div>
       </div>
-      <div class="tree-group open">
-        <div class="tree-group-head" data-group="bridge"><span class="caret"></span>桥梁结构<span class="grp-badge">12</span></div>
-        <p class="library-note">9 个典型结构 + 3 个图纸重构<br>点击构件，在完整三视图中同步高亮</p>
-        <div class="tree-children" id="bridge-library-list"></div>
-        <div class="tree-children" id="drawing-bridge-list"></div>
-      </div>
+
 
     </div>
   </aside>
@@ -907,7 +889,7 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12);}
     <button id="panel-toggle-r" aria-label="属性"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M9 6v0m6 6v0m-3 6v0"/></svg></button>
     <div class="vp-corner"><span class="dot"></span><span id="hud-mode">三维透视 · 第一角</span></div>
     <div class="vp-component" id="component-info" hidden>
-      <strong id="component-info-name">桥梁构件</strong>
+      <strong id="component-info-name">机械构件</strong>
       <span id="component-info-role"></span>
     </div>
     <div class="vp-hint">💡 点击构件或实体表面 → <b>完整三视图同步高亮</b>；点击空白处取消</div>
@@ -984,20 +966,6 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12);}
           <input type="range" id="plane-gap" min="0.4" max="6.0" step="0.1" value="3.5">
         </div>
         <div class="help-block" style="margin:6px 13px 2px;">投影面尺寸已随模型<b>自适应</b>，三视图与模型保持 1:1 对齐。</div>
-      </div>
-
-      <div class="prop-section">
-        <div class="prop-section-title">桥梁主动任务</div>
-        <div class="help-block" id="bridge-task-prompt">从三维模型中识别目标构件，再判断哪个正交视图最能表达其空间特征。</div>
-        <div class="task-actions">
-          <button class="task-btn primary" id="bridge-task-start">开始斜拉桥任务</button>
-        </div>
-        <div class="task-actions" id="bridge-task-view-actions" hidden aria-label="选择最能表达斜拉索倾斜特征的视图">
-          <button class="task-btn" data-task-view="front">正面图</button>
-          <button class="task-btn" data-task-view="top">俯视图</button>
-          <button class="task-btn" data-task-view="side">侧面图</button>
-        </div>
-        <div class="task-feedback" id="bridge-task-feedback" data-tone="info" aria-live="polite">任务尚未开始。</div>
       </div>
 
       <div class="prop-section">

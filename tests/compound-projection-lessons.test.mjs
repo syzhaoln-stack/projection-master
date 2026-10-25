@@ -57,7 +57,7 @@ test('example 5-5 follows the textbook P, Q and III cutting order', () => {
     lesson.parameters.find(parameter => parameter.id === 'slotLength'),
     {
       id: 'slotLength',
-      label: 'B3切槽长度',
+      label: 'B3刀具长度',
       unit: '格',
       min: 1.4,
       max: 5.4,

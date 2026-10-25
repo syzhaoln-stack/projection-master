@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { CURATED_BRIDGE_CATALOG, CURATED_DRAWING_CATALOG } from '../model-library-curation.js';
 import { TEXTBOOK_MECHANICAL_CATALOG } from '../textbook-mechanical-models.js';
 const source = await readFile(new URL('../model-gallery.js', import.meta.url), 'utf8');
 const { createGalleryEntries, createModelGallery } = new Function('createGalleryRoom',
   `${source.replace(/^import .*;\r?$/gm, '').replace(/export function /g, 'function ')}\nreturn {createGalleryEntries,createModelGallery};`)(
   () => { throw new Error('Tests must supply the isolated room factory'); });
-const entries = createGalleryEntries(TEXTBOOK_MECHANICAL_CATALOG, CURATED_BRIDGE_CATALOG, CURATED_DRAWING_CATALOG);
+const entries = createGalleryEntries(TEXTBOOK_MECHANICAL_CATALOG, [], []);
 const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 function domFixture() {
   let document;
@@ -74,12 +73,9 @@ function domFixture() {
   document.getElementById = id => document.querySelector(`[id="${id}"]`);
   const opener = document.createElement('button'); opener.setAttribute('data-open-model-gallery', 'all'); document.body.append(opener);
   const mechanicalOpener = document.createElement('button'); mechanicalOpener.className = 'quick-more'; mechanicalOpener.dataset.cat = 'solids'; document.body.append(mechanicalOpener);
-  const bridgeOpener = document.createElement('button'); bridgeOpener.className = 'quick-more'; bridgeOpener.dataset.cat = 'bridge'; document.body.append(bridgeOpener);
   const tree = document.createElement('aside'); tree.setAttribute('id', 'tree-panel');
   const props = document.createElement('aside'); props.setAttribute('id', 'props-panel'); props.classList.add('open');
-  const bridgeGroup = document.createElement('div'), bridgeHeading = document.createElement('button'), bridgeList = document.createElement('div');
-  bridgeHeading.className = 'tree-group-head'; bridgeHeading.setAttribute('data-group', 'bridge'); bridgeList.setAttribute('id', 'bridge-library-list');
-  bridgeGroup.append(bridgeHeading, bridgeList); tree.append(bridgeGroup); document.body.append(tree, props);
+  document.body.append(tree, props);
   const calls = [], inspectCalls = [], leaves = [], zooms = [], views = [], labels = new Map();
   let callbacks, state, handoff, selectionResult, inspectImpl = () => ({ viewMode: 'wrapped' }), leaveImpl = () => {}, viewImpl = mode => mode, resetCount = 0;
   const emit = updates => { state = { ...state, ...updates }; labels.forEach(label => { label.hidden = ['taking', 'holding', 'returning'].includes(state.phase); }); callbacks.onStateChange(state); };
@@ -100,14 +96,14 @@ function domFixture() {
     onSetView: mode => { views.push(mode); return viewImpl(mode); },
     onZoom: factor => zooms.push(factor), onReset: () => resetCount++ });
   const root = document.querySelector('.model-gallery');
-  return { document, root, opener, mechanicalOpener, bridgeOpener, tree, props, bridgeGroup, bridgeList, gallery, calls, labels, emit, inspectCalls, leaves, zooms, views,
+  return { document, root, opener, mechanicalOpener, tree, props, gallery, calls, labels, emit, inspectCalls, leaves, zooms, views,
     get state() { return state; }, get resetCount() { return resetCount; }, get selectionResult() { return selectionResult; },
     setInspect: fn => { inspectImpl = fn; }, setLeave: fn => { leaveImpl = fn; }, setView: fn => { viewImpl = fn; }, setHandoff: value => { handoff = value; },
     get: key => root.querySelector(`[data-gallery="${key}"]`) };
 }
 
-test('cabinet only receives eight mechanical entries and keeps the workbench bridge catalog intact', async () => {
-  const h = domFixture(); assert.equal(entries.length, 20); assert.equal(entries.filter(entry => entry.category === 'bridge').length, 12);
+test('cabinet only receives eight mechanical entries and rejects unavailable bridge model ids', async () => {
+  const h = domFixture(); assert.equal(entries.length, 8); assert.ok(entries.every(entry => entry.category === 'mechanical'));
   assert.deepEqual(h.calls, []); await h.opener.click();
   assert.deepEqual(h.calls[0], ['create', TEXTBOOK_MECHANICAL_CATALOG.map(entry => entry.id)]);
   assert.deepEqual(h.calls[1], ['open', 'mechanical']); assert.equal(h.get('controls').hidden, true);
@@ -244,15 +240,20 @@ test('Tab loops through available room and inspection controls; closing removes 
   await h.gallery.destroy(); const count = h.calls.length; await h.opener.click(); assert.equal(h.calls.length, count);
 });
 
-test('bridge directory shortcut opens and scrolls the workbench bridge group without entering the mechanical cabinet', async () => {
-  const h = domFixture(); assert.equal(h.bridgeOpener.textContent, '桥梁目录 ▾');
-  await h.bridgeOpener.click();
-  assert.equal(h.root.hidden, true); assert.deepEqual(h.calls, []);
-  assert.equal(h.tree.classList.contains('open'), true); assert.equal(h.props.classList.contains('open'), false);
-  assert.equal(h.bridgeGroup.classList.contains('open'), true);
-  assert.deepEqual(h.bridgeList.lastScroll, { behavior: 'smooth', block: 'start' });
-  await h.gallery.destroy(); h.tree.classList.remove('open'); await h.bridgeOpener.click();
-  assert.equal(h.tree.classList.contains('open'), false);
+test('mechanical shortcut enters the cabinet and removes its listener on destruction', async () => {
+  const h = domFixture();
+  assert.equal(h.mechanicalOpener.getAttribute('aria-haspopup'), 'dialog');
+  await h.mechanicalOpener.click();
+  assert.equal(h.root.hidden, false);
+  assert.deepEqual(h.calls[0], ['create', TEXTBOOK_MECHANICAL_CATALOG.map(entry => entry.id)]);
+  assert.deepEqual(h.calls[1], ['open', 'mechanical']);
+  await h.gallery.close();
+  assert.equal(h.root.hidden, true);
+  assert.equal(h.document.activeElement, h.mechanicalOpener);
+  await h.gallery.destroy();
+  const count = h.calls.length;
+  await h.mechanicalOpener.click();
+  assert.equal(h.calls.length, count);
 });
 
 test('a late view result cannot change a newly opened model or replace a more recent view choice', async () => {

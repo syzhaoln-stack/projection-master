@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = $PSScriptRoot
 $webRoot = Join-Path $projectRoot 'dist\client'
 $entryPath = Join-Path $webRoot 'index.html'
-$previewPort = 5186
+$previewPort = 5187
 $pageUrl = "http://127.0.0.1:$previewPort/index.html"
 $serverProcess = $null
 

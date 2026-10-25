@@ -30,7 +30,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
       </section>
       <section class="ai-edit-conversation" data-ai="conversation" hidden aria-label="与 AI 的对话"><div data-ai="messages" role="log" aria-live="polite"></div><button type="button" data-ai="clear-history">开始新对话</button></section>
       <label class="ai-edit-label" for="ai-edit-instruction">想了解什么，或怎样修改？</label>
-      <textarea id="ai-edit-instruction" rows="3" maxlength="2000" placeholder="解释这座桥的构件；或告诉我想修改的地方。"></textarea>
+      <textarea id="ai-edit-instruction" rows="3" maxlength="2000" placeholder="解释这个机械零件的孔槽，以及三视图中的对应关系。"></textarea>
       <div class="ai-edit-suggestions" data-ai="suggestions" aria-label="试着问问"></div>
       <div class="ai-edit-vision">
         <label class="ai-edit-check"><input type="checkbox" data-ai="include-views">附上当前模型与三视图</label>
@@ -160,9 +160,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     context = next; contextKey = nextKey; initialized = true;
     if (undo && undo.contextKey !== nextKey) undo = null;
     el('target').textContent = next?.label || '此页面暂不支持 AI 助手';
-    el('scope').textContent = next?.parameters.some(p => p.key === 'deckWidth')
-      ? '支持改主跨、桥面宽、塔高和索数。可先看图讨论，核对后再应用。'
-      : next?.description || '请切换到“模型与三视图”或第5章组合体，再打开 AI 助手。';
+    el('scope').textContent = next?.description || '请切换到“模型与三视图”或第5章组合体，再打开 AI 助手。';
     inputs.clear(); el('parameters').replaceChildren();
     for (const p of next?.parameters || []) {
       const label = document.createElement('label');
@@ -174,11 +172,17 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
       const unit = document.createElement('span'); unit.textContent = p.unit || '';
       label.append(text, field, unit); el('parameters').append(label); inputs.set(p.key, field);
     }
-    instruction.placeholder = next?.example || '解释当前模型的构件，以及三张视图分别表达什么。';
+    const canEditSlot = next?.conversationId === 'compound:example-5-5'
+      && next.parameters.some(p => p.key === 'parameter:slotLength');
+    instruction.placeholder = canEditSlot
+      ? '把 B3 刀具长度改为 3 格，其他参数不变。先说明预计变化，再给出修改方案。'
+      : next?.example || '解释当前机械零件的孔槽，以及三视图中的对应关系。';
     el('suggestions').replaceChildren();
-    const suggestions = next?.parameters.some(p => p.key === 'deckWidth')
-      ? ['解释当前模型', '桥面加宽2米，塔高不变，索再密一点', '这样修改会影响哪张视图？']
-      : ['解释当前模型', '讲解这三张视图', '可以怎样修改这个模型？'];
+    const suggestions = canEditSlot
+      ? ['解释例5-5的切除顺序', '把 B3 刀具长度改为 3 格，其他参数不变', '改完后怎样用三视图核对槽口？']
+      : next?.parameters.length
+        ? ['解释当前零件的孔槽', '讲解长对正、高平齐、宽相等', '列出当前可调整的参数及保持条件']
+        : ['解释当前零件的孔槽', '讲解长对正、高平齐、宽相等', '怎样从三视图核对内部结构？'];
     for (const text of next ? suggestions : []) {
       const button = document.createElement('button'); button.type = 'button'; button.textContent = text;
       button.addEventListener('click', () => { instruction.value = text; instruction.focus(); }); el('suggestions').append(button);

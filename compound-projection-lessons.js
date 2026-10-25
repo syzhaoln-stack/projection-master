@@ -101,10 +101,10 @@ export const COMPOUND_LESSONS = Object.freeze([
       { label: 'P面切除Ⅰ', action: '正垂面P定义楔形刀具B1 → A−B1', note: 'P面在主视图中积聚为斜线，切去左上方立体Ⅰ。', visible: ['body', 'cut-p'], appliedCutters: ['cut-p'], activeCutter: 'cut-p' },
       { label: 'Q面切除Ⅱ', action: '侧垂面Q镜像为前、后两个刀具 → 连续差集', note: 'Q面切去前、后两个对称立体Ⅱ；B2包含一对刀具。', visible: ['body', 'cut-q'], appliedCutters: ['cut-p', 'cut-q'], activeCutter: 'cut-q' },
       { label: '切除Ⅲ贯穿槽', action: '正平面+水平面定义长方体B3 → 默认沿全长贯穿差集', note: 'B3默认穿过完整四棱柱全长，形成图5-14b的U形贯穿槽；本步保留黄色刀具，便于核对切除范围。', visible: ['body', 'cut-slot'], appliedCutters: ['cut-p', 'cut-q', 'cut-slot'], activeCutter: 'cut-slot' },
-      { label: '整体重投影', action: '隐藏刀具 → 检查贯穿空腔 → 由同一实体重算三视图', note: '最终只显示差集结果：两端U形洞口相通，槽顶在主视图中按遮挡关系画虚线；改变B3长度后须重新判断贯穿或局部切槽。', visible: ['body'], appliedCutters: ['cut-p', 'cut-q', 'cut-slot'], activeCutter: 'cut-slot', showCutter: false }
+      { label: '整体重投影', action: '隐藏刀具 → 检查贯穿空腔 → 由同一实体重算三视图', note: '默认5格（50 mm）且居中时，两端U形洞口相通；改变B3长度或位置后，按当前实体重新判断贯穿范围与图线。', visible: ['body'], appliedCutters: ['cut-p', 'cut-q', 'cut-slot'], activeCutter: 'cut-slot', showCutter: false }
     ],
     parameters: [
-      { id: 'slotLength', label: 'B3切槽长度', unit: '格', min: 1.4, max: 5.4, step: 0.1, default: 5, textbook: 5, referenceLabel: '默认：贯穿全长' }
+      { id: 'slotLength', label: 'B3刀具长度', unit: '格', min: 1.4, max: 5.4, step: 0.1, default: 5, textbook: 5, referenceLabel: '默认：贯穿全长' }
     ],
     question: {
       prompt: '例5-5中切除体Ⅱ为什么要成对出现？',

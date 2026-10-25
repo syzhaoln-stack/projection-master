@@ -37,7 +37,12 @@ export function sites(): Plugin {
 
       if (await exists(sourceAssets)) {
         await mkdir(clientAssets, { recursive: true });
-        await cp(sourceAssets, clientAssets, { recursive: true });
+        // This edition ships only mechanical teaching assets.
+        for (const name of ['vice-lab', 'step_bearing_block.step']) {
+          if (await exists(resolve(sourceAssets, name))) {
+            await cp(resolve(sourceAssets, name), resolve(clientAssets, name), { recursive: true });
+          }
+        }
       }
 
       const entries = await readdir(buildDirectory, { withFileTypes: true });

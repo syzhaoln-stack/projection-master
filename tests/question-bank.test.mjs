@@ -1,23 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { QUESTION_BANK, getQuestionById, validateQuestion, validateQuestionBank } from '../question-bank.js';
-import { BRIDGE_MODELS } from '../bridge-models.js';
-import { CURATED_BRIDGE_CATALOG, CURATED_DRAWING_CATALOG } from '../model-library-curation.js';
 import contract from '../textbook-mechanical-contract.json' with { type: 'json' };
 import { createPracticeRecord, directionAngleDegrees, evaluateInteractionAnswer, evaluateQuestionAnswer, isPointInHotspot, summarizePractice } from '../learning-logic.js';
 
 const mechanicalIds = new Set(contract.models.map(model => model.id));
-const allowedIds = new Set([...mechanicalIds, ...CURATED_BRIDGE_CATALOG.map(model => model.id), ...CURATED_DRAWING_CATALOG.map(model => model.id)]);
 const model = id => contract.models.find(item => item.id === id);
 
-test('sixteen source-linked questions use the latest model library, with all eight mechanical models before bridges', () => {
-  assert.equal(QUESTION_BANK.length, 16);
+test('ten source-linked questions cover all eight mechanical models without bridge routes', () => {
+  assert.equal(QUESTION_BANK.length, 10);
   assert.deepEqual(validateQuestionBank(), []);
-  assert.deepEqual(new Set(QUESTION_BANK.slice(0, 10).map(question => question.modelId)), mechanicalIds);
-  assert.ok(QUESTION_BANK.slice(10).every(question => !mechanicalIds.has(question.modelId)));
+  assert.deepEqual(new Set(QUESTION_BANK.map(question => question.modelId)), mechanicalIds);
+  assert.doesNotMatch(JSON.stringify(QUESTION_BANK), /bridge|Bridge|桥梁|桥塔|斜拉|悬索/);
+  for (const id of ['bridge-rotate-plan', 'bridge-rotate-elevation', 'bridge-rotate-section', 'bridge-click-tower', 'bridge-click-stay', 'bridge-click-main-cable']) assert.equal(getQuestionById(id), null);
   assert.equal(getQuestionById('unknown-question'), null);
   for (const question of QUESTION_BANK) {
-    assert.ok(allowedIds.has(question.modelId), question.modelId);
+    assert.ok(mechanicalIds.has(question.modelId), question.modelId);
     assert.ok(question.source && question.evidence && question.hint);
     assert.equal(Object.hasOwn(question, 'reflection'), false);
     assert.equal(Object.hasOwn(question, 'hotspots'), false, 'fixed UV regions cannot follow a reframed projection');
@@ -41,17 +39,13 @@ test('first-angle projection puts the top view below and keeps the current left-
   assert.deepEqual(question.answer, ['below']);
   assert.match(question.evidence, /俯视图位于主视图下方/);
   assert.match(question.evidence, /左视图位于主视图右侧/);
-  const targets = { 'bridge-rotate-plan': [0, 1, 0], 'bridge-rotate-elevation': [0, 0, 1], 'bridge-rotate-section': [-1, 0, 0] };
-  for (const [id, direction] of Object.entries(targets)) {
-    const item = getQuestionById(id);
-    assert.deepEqual(item.targetDirection, direction);
-    assert.ok(item.toleranceDegrees <= 6);
+  for (const direction of [[0, 1, 0], [0, 0, 1], [-1, 0, 0]]) {
+    const item = { ...question, type: 'rotate-to-view', targetDirection: direction, toleranceDegrees: 6 };
+    assert.deepEqual(validateQuestion(item), []);
     assert.equal(evaluateInteractionAnswer(item, { direction }).exact, true);
     assert.equal(evaluateInteractionAnswer(item, { direction: direction.map(value => -value) }).exact, false);
     assert.equal(directionAngleDegrees(direction, item.targetDirection), 0);
   }
-  assert.equal(getQuestionById('bridge-rotate-section').targetView, 'side');
-  assert.doesNotMatch(getQuestionById('bridge-rotate-section').prompt, /横断面|剖面/);
 });
 
 test('dimension and opening answers agree with the committed source contracts', () => {
@@ -76,31 +70,6 @@ test('dimension and opening answers agree with the committed source contracts', 
   assert.ok(model('textbook56').features.includes('前方槽') && model('textbook56').features.includes('后倒置拱形槽'));
 });
 
-test('every bridge click target exists as a real visible mesh in its current curated model', () => {
-  const roots = new Map();
-  try {
-    for (const question of QUESTION_BANK.filter(item => item.type === 'click-model')) {
-      if (!roots.has(question.modelId)) roots.set(question.modelId, BRIDGE_MODELS[question.modelId].build());
-      const root = roots.get(question.modelId);
-      for (const target of question.targetComponents) {
-        const hits = [];
-        root.traverse(object => { if (object.isMesh && object.visible && object.name === target) hits.push(object); });
-        assert.ok(hits.length, `${question.modelId} must contain real ${target} meshes`);
-        assert.ok(hits.every(mesh => mesh.geometry.attributes.position.count > 0));
-        assert.equal(evaluateInteractionAnswer(question, { componentName: hits[0].name }).exact, true);
-      }
-      assert.equal(evaluateInteractionAnswer(question, { componentName: 'body' }).exact, false);
-    }
-  } finally {
-    const geometries = new Set(), materials = new Set();
-    for (const root of roots.values()) root.traverse(object => {
-      if (object.geometry) geometries.add(object.geometry);
-      for (const material of Array.isArray(object.material) ? object.material : [object.material]) if (material) materials.add(material);
-    });
-    geometries.forEach(geometry => geometry.dispose()); materials.forEach(material => material.dispose());
-  }
-});
-
 test('practice records retain submitted answer, time and misconception without reflection content', () => {
   const question = getQuestionById('textbook51-cylinder-front');
   const record = createPracticeRecord(question, ['side'], 1000, { endedAt: 3400, attempts: 2, hintUsed: true });
@@ -111,9 +80,9 @@ test('practice records retain submitted answer, time and misconception without r
   assert.equal(record.misconception, 'axis-orientation');
   assert.deepEqual(record.selectedAnswers, ['side']);
   assert.ok(!record.reflection);
-  const click = createPracticeRecord(getQuestionById('bridge-click-tower'), { componentName: 'tower' }, 100, { endedAt: 400 });
+  const click = createPracticeRecord({ ...question, type: 'click-model', targetComponents: ['part'] }, { componentName: 'part' }, 100, { endedAt: 400 });
   assert.equal(click.correct, true);
-  assert.deepEqual(click.interaction, { componentName: 'tower' });
+  assert.deepEqual(click.interaction, { componentName: 'part' });
   assert.deepEqual(click.selectedAnswers, []);
 });
 
@@ -139,6 +108,6 @@ test('generic hotspot APIs still validate boundaries and reject the wrong view w
   assert.ok(validateQuestion({ ...synthetic, answer: ['missing'] }).length);
   assert.ok(validateQuestion({ ...synthetic, hotspots: [{ ...circle, radius: 0 }] }).length);
   assert.ok(validateQuestion({ ...QUESTION_BANK[0], answer: ['missing'] }).length);
-  assert.ok(validateQuestion({ ...getQuestionById('bridge-rotate-plan'), toleranceDegrees: 0 }).length);
+  assert.ok(validateQuestion({ ...QUESTION_BANK[0], type: 'rotate-to-view', targetDirection: [0, 1, 0], toleranceDegrees: 0 }).length);
   assert.ok(validateQuestionBank([QUESTION_BANK[0], QUESTION_BANK[0]]).length);
 });

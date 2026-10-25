@@ -8,28 +8,33 @@ export function createAiWorkbenchAdapter({ getMode, getModelId, getModelLabel, g
     if (mode === 'compound') {
       const context = getCompound()?.getAiContext();
       if (!context?.active) return null;
+      const isExample55 = context.lesson.id === 'example-5-5';
+      const slot = context.parameters.find(parameter => parameter.key === 'parameter:slotLength');
       return { ...context, conversationId: `compound:${context.lesson.id}`, modelFacts: getFacts(context),
         description: context.parameters.length
-          ? '调整本步骤已经作用于实体的孔、槽或切割参数。“格”为教学模型坐标单位，不代表原图实际毫米尺寸。'
+          ? (isExample55
+            ? '调整本步骤已经作用于实体的孔、槽或切割参数。本例 1 格 = 10 mm，是网页教学模型的换算，不代表教材未标注的尺寸。修改前先确定保持条件，应用后用实体与三视图核对。'
+            : '调整本步骤已经作用于实体的孔、槽或切割参数。“格”为教学模型坐标单位，不代表原图实际毫米尺寸。')
           : '请先选择含切割的构建步骤，再修改对应的孔、槽或切割参数。',
-        example: context.parameters.length ? `例如：把“${context.parameters[0].label}”改为 ${context.parameters[0].min}${context.parameters[0].unit}。` : '先选择含切割的构建步骤。'
+        example: slot && isExample55
+          ? '把 B3 刀具长度改为 3 格（30 mm），其他参数不变。先说明预计变化，再给出修改方案。'
+          : context.parameters.length ? `例如：把“${context.parameters[0].label}”改为 ${context.parameters[0].min}${context.parameters[0].unit}，其他参数不变。` : '解释当前步骤的形体与投影；含切割的构建步骤可调整对应参数。'
       };
     }
     const modelId = getModelId();
     if (mode !== 'explore') return null;
     const values = getVariation(modelId) || {};
     const editContext = getEditContext(modelId, values);
-    const readOnly = ['imported', 'chapter5'].includes(modelId);
+    const readOnly = ['imported', 'chapter5'].includes(modelId)
+      || (modelId.startsWith('textbook') && !editContext?.parameters?.length);
     return {
       targetId: `explore:${modelId}:${getRevision()}`,
       conversationId: `explore:${modelId}`,
       label: getModelLabel(),
       modelFacts: getFacts(),
-      description: editContext?.description || (readOnly ? '可以结合当前模型与三视图讲解、识别和提出建模建议；此模型暂未开放可执行尺寸修改。' : '可以讲解当前模型与三视图。整体几何比例练习：纵向、横向、竖向分别缩放，会一起改变构件截面。原图纸尺寸仅供对照；暂不支持单独改桥面、索塔或新增构件。'),
+      description: editContext?.description || (readOnly ? '可以结合当前模型与三视图讲解、识别和提出建模建议；此模型暂未开放可执行尺寸修改。' : '可以讲解当前模型与三视图。整体几何比例练习：纵向、横向、竖向分别缩放，会一起改变构件截面。原图纸尺寸仅供对照；暂不支持单独修改孔槽或新增构件。'),
       parameters: editContext?.parameters || (readOnly ? [] : GEOMETRY_VARIATION_PARAMETERS.map(p => ({ ...p, value: values[p.key] ?? p.value }))),
-      example: editContext?.example || (editContext?.parameters?.length
-        ? '桥面加宽 2 米，塔高保持不变，索再密一些。也可以先解释这座桥的三视图。'
-        : '解释当前模型的孔槽、三视图对应关系，以及教材中的表达方法。')
+      example: editContext?.example || '解释当前模型的孔槽、三视图对应关系，以及教材中的表达方法。'
     };
   }
   function applyPlan(plan) {

@@ -7,6 +7,7 @@ import { syncFaces, syncLines } from 'replicad-threejs-helper';
 import { createFaceSelection, disposeFaceSelection, isVisibleModelMesh } from './projection-selection.js';
 import { auditLessonWithExactKernel } from './replicad-kernel-client.js?v=8.3.0';
 import { createDrawingStyle, centerlineSvgPath, DRAWING_PAPER_STYLE } from './drawing-style.js';
+import { example55SlotPresentation, formatCompoundParameter } from './compound-mechanical-presentation.js';
 import {
   COMPOUND_LESSONS,
   clampStageIndex,
@@ -1739,8 +1740,34 @@ export function createCompoundProjectionLab({
     });
   }
 
+  function presentedStage(index = state.stageIndex) {
+    const stage = lesson.stages[index];
+    if (lesson.id !== 'example-5-5' || index < 3) return stage;
+    const slot = example55SlotPresentation(state);
+    return {
+      ...stage,
+      label: index === 3 ? `切除Ⅲ${slot.label}` : stage.label,
+      action: index === 3
+        ? `长方体B3 → 按当前长度执行差集（${slot.valueLabel}）`
+        : '隐藏刀具 → 检查当前开槽范围 → 由同一实体重算三视图',
+      note: `${slot.resultNote}${index === 3 && state.showCutter ? ' 黄色为刀具，用于核对切除范围。' : ''}`
+    };
+  }
+
+  function cutterLabel(cutter) {
+    return lesson.id === 'example-5-5' && cutter.id === 'cut-slot'
+      ? `底部${example55SlotPresentation(state).label}` : cutter.label;
+  }
+
+  function syncCutterLabels() {
+    dom.booleanWorkbench?.querySelectorAll('[data-cutter-label]').forEach(element => {
+      const cutter = cutterDefinition(element.dataset.cutterLabel);
+      if (cutter) element.textContent = cutterLabel(cutter);
+    });
+  }
+
   function stageStatus() {
-    const stage = lesson.stages[state.stageIndex];
+    const stage = presentedStage();
     const isolate = lesson.components.find(component => component.id === state.isolatedComponent);
     if (isolate) return `独立观察：${isolate.label}。再次点击可恢复当前组合步骤。`;
     const detachedVisible = (lesson.assembly?.parts || []).filter(part => assemblyPartAvailable(part) && isDetached(part.id));
@@ -1772,7 +1799,10 @@ export function createCompoundProjectionLab({
     if (dom.titleLabel) dom.titleLabel.textContent = lesson.title;
     if (dom.objective) dom.objective.textContent = lesson.objective;
     if (dom.aiInput) dom.aiInput.textContent = lesson.aiInput;
-    if (dom.operationTags) dom.operationTags.innerHTML = lesson.operations.map(operation => `<span>${operation}</span>`).join('');
+    if (dom.operationTags) dom.operationTags.innerHTML = lesson.operations.map((operation, index) => {
+      const label = lesson.id === 'example-5-5' && index === 2 ? example55SlotPresentation(state).operationLabel : operation;
+      return `<span>${label}</span>`;
+    }).join('');
     const assemblyMode = Boolean(lesson.assembly && state.stageIndex >= 2);
     if (dom.axisNote) dom.axisNote.textContent = assemblyMode ? '蓝色为装配构件 · 选中后可拖动移位' : '黄色为刀具 B · 蓝色为实体 A';
     if (dom.modelHelp) dom.modelHelp.textContent = assemblyMode
@@ -1784,12 +1814,12 @@ export function createCompoundProjectionLab({
     if (!dom.sequence) return;
     dom.sequence.innerHTML = lesson.stages.map((stage, index) => `
       <button type="button" class="compound-stage${index === state.stageIndex ? ' active' : ''}${index < state.stageIndex ? ' complete' : ''}" data-compound-stage="${index}">
-        <span>${index + 1}</span><b>${stage.label}</b>
+        <span>${index + 1}</span><b>${presentedStage(index).label}</b>
       </button>
     `).join('');
     if (dom.stageNote) dom.stageNote.textContent = stageStatus();
     if (dom.progress) dom.progress.textContent = `${state.stageIndex + 1} / ${lesson.stages.length}`;
-    if (dom.cadAction) dom.cadAction.textContent = lesson.stages[state.stageIndex].action;
+    if (dom.cadAction) dom.cadAction.textContent = presentedStage().action;
     if (dom.previous) dom.previous.disabled = state.stageIndex === 0;
     if (dom.next) {
       dom.next.disabled = state.stageIndex === lesson.stages.length - 1;
@@ -1809,7 +1839,7 @@ export function createCompoundProjectionLab({
       <div class="compound-equation" aria-label="当前布尔运算">
         <span class="operand-a">A<br><small>${activeCutter.target}</small></span>
         <b>−</b>
-        <span class="operand-b">${activeCutter.symbol}<br><small>${activeCutter.label}</small></span>
+        <span class="operand-b">${activeCutter.symbol}<br><small data-cutter-label="${activeCutter.id}">${cutterLabel(activeCutter)}</small></span>
         <b>=</b>
         <span class="operand-result">A−B<br><small>${applied ? '差集已执行' : '等待执行'}</small></span>
       </div>
@@ -1817,7 +1847,7 @@ export function createCompoundProjectionLab({
       <div class="compound-cutter-tabs" role="tablist" aria-label="选择切除体">
         ${lesson.cutters.map(cutter => `
           <button type="button" class="compound-cutter-tab${cutter.id === activeCutter.id ? ' active' : ''}${isApplied(cutter.id) ? ' applied' : ''}" data-compound-cutter="${cutter.id}">
-            <b>${cutter.symbol}</b><span>${cutter.label}</span><i>${isApplied(cutter.id) ? '已切' : '待切'}</i>
+            <b>${cutter.symbol}</b><span data-cutter-label="${cutter.id}">${cutterLabel(cutter)}</span><i>${isApplied(cutter.id) ? '已切' : '待切'}</i>
           </button>
         `).join('')}
       </div>
@@ -1941,12 +1971,14 @@ export function createCompoundProjectionLab({
     dom.parameters.innerHTML = parameters.map(parameter => {
       const value = state.parameters[parameter.id];
       const changed = value !== parameter.textbook;
-      const reference = parameter.referenceLabel || `教材 ${parameter.textbook}${parameter.unit}`;
+      const reference = lesson.id === 'example-5-5' && parameter.id === 'slotLength'
+        ? '本例1格=10 mm；默认5格（50 mm）贯穿全长'
+        : parameter.referenceLabel || `教材 ${parameter.textbook}${parameter.unit}`;
       return `
         <label class="compound-parameter${changed ? ' changed' : ''}">
           <span>${parameter.label}<small>${reference}</small></span>
           <input type="range" min="${parameter.min}" max="${parameter.max}" step="${parameter.step}" value="${value}" data-compound-parameter="${parameter.id}">
-          <output>${value}${parameter.unit}</output>
+          <output>${formatCompoundParameter(lesson.id, parameter, value)}</output>
         </label>
       `;
     }).join('');
@@ -1999,8 +2031,10 @@ export function createCompoundProjectionLab({
     activateModel();
     applyDisplayStyle();
     refreshProjections();
+    renderLessonHeader();
+    renderSequence();
+    syncCutterLabels();
     if (options.fullRender !== false) {
-      renderSequence();
       renderBooleanWorkbench();
       renderObservationTools();
       renderAssemblyWorkbench();
@@ -2579,7 +2613,7 @@ export function createCompoundProjectionLab({
       state.parameters[id] = Number(event.target.value);
       const output = event.target.parentElement?.querySelector('output');
       const parameter = lesson.parameters?.find(item => item.id === id);
-      if (output && parameter) output.textContent = `${state.parameters[id]}${parameter.unit}`;
+      if (output && parameter) output.textContent = formatCompoundParameter(lesson.id, parameter, state.parameters[id]);
       event.target.parentElement?.classList.toggle('changed', state.parameters[id] !== parameter?.textbook);
       scheduleRebuild({ fullRender: false });
       return;
@@ -2673,7 +2707,7 @@ export function createCompoundProjectionLab({
       kind: 'cutter',
       cutterId: cutter.id,
       axis: axis.id,
-      label: `${cutter.label} · ${axis.label}`,
+      label: `${cutterLabel(cutter)} · ${axis.label}`,
       value: state.cutterValues[cutter.id][axis.id],
       min: axis.min,
       max: axis.max,
@@ -2690,7 +2724,7 @@ export function createCompoundProjectionLab({
       aiContextLastKey = contextKey;
       aiContextSerial += 1;
     }
-    const stage = lesson.stages[state.stageIndex];
+    const stage = presentedStage();
     return {
       schemaVersion: 1,
       targetId: `compound:${lesson.id}:${aiContextSerial}`,
@@ -2858,6 +2892,15 @@ export function createCompoundProjectionLab({
     getAiContext,
     applyAiParameters,
     restoreAiSnapshot,
+    getVerification: () => ({
+      status: exactKernelAudit.status,
+      ready: Boolean(exactKernelResultReady()),
+      contextKey: exactKernelStateKey(),
+      checkedContextKey: exactKernelAudit.key,
+      error: exactKernelAudit.error,
+      facts: exactKernelAudit.key === exactKernelStateKey() && exactKernelAudit.result?.facts
+        ? structuredClone(exactKernelAudit.result.facts) : null
+    }),
     getCenterAxes: centerAxesForLesson,
     getProjectionStyle: () => ({
       boldEdges: displayToolsActive() && Boolean(state.display?.boldEdges),

@@ -21,14 +21,14 @@ const RETIRED_MECHANICAL = [
 ];
 const fullBridgeCatalog = [...BRIDGE_CATALOG, ...DETAILED_BRIDGE_CATALOG];
 const fullBridgeModels = { ...BRIDGE_MODELS, ...DETAILED_BRIDGE_MODELS };
-const visibleCatalog = [...CURATED_BRIDGE_CATALOG, ...CURATED_DRAWING_CATALOG, ...TEXTBOOK_MECHANICAL_CATALOG];
-const visibleModels = { ...fullBridgeModels, ...TEXTBOOK_MECHANICAL_MODELS };
+const visibleCatalog = [...TEXTBOOK_MECHANICAL_CATALOG];
+const visibleModels = { ...TEXTBOOK_MECHANICAL_MODELS };
 const [html, application] = await Promise.all([
   readFile(new URL('../index.html', import.meta.url), 'utf8'),
   readFile(new URL('../projection-master.js', import.meta.url), 'utf8')
 ]);
 
-test('the selected library contains the agreed 9 typical bridges and 3 drawing reconstructions', () => {
+test('preserved bridge source catalogs retain their original source and reconstruction limits', () => {
   assert.deepEqual(CURATED_BRIDGE_CATALOG.map(item => item.id), EXPECTED_BRIDGES);
   assert.deepEqual(CURATED_DRAWING_CATALOG.map(item => item.id), EXPECTED_DRAWINGS);
   for (const selected of [...CURATED_BRIDGE_CATALOG, ...CURATED_DRAWING_CATALOG]) {
@@ -43,21 +43,56 @@ test('the selected library contains the agreed 9 typical bridges and 3 drawing r
   }
 });
 
-test('selection retains all 23 registered bridge routes and archives exactly the 11 unlisted textbook variants', () => {
+test('mechanical edition does not register preserved bridge sources or archived URL models', () => {
   assert.equal(fullBridgeCatalog.length, 23);
   assert.equal(Object.keys(fullBridgeModels).length, 23);
-  assert.equal(new Set(fullBridgeCatalog.map(item => item.id)).size, 23);
   assert.equal(ARCHIVED_BRIDGE_IDS.length, 11);
-  assert.equal(new Set(ARCHIVED_BRIDGE_IDS).size, 11);
-  const selected = new Set(CURATED_BRIDGE_CATALOG.map(item => item.id));
-  assert.deepEqual(new Set(ARCHIVED_BRIDGE_IDS), new Set(BRIDGE_CATALOG.filter(item => !selected.has(item.id)).map(item => item.id)));
   for (const id of ARCHIVED_BRIDGE_IDS) assert.equal(typeof fullBridgeModels[id]?.build, 'function');
-  assert.match(application, /Object\.assign\(MODELS,\s*BRIDGE_MODELS,\s*DETAILED_BRIDGE_MODELS,\s*TEXTBOOK_MECHANICAL_MODELS\)/);
-  assert.match(application, /Object\.hasOwn\(MODELS,\s*entryModel\)/);
-  assert.match(application, /selectLibraryModel\(\{\s*dataset:\s*\{\s*model:\s*entryModel\s*\}\s*\}\)/);
+  assert.match(application, /Object\.assign\(MODELS,\s*TEXTBOOK_MECHANICAL_MODELS\)/);
+  assert.doesNotMatch(application, /from ['"]\.\/(?:bridge-models|detailed-bridges|model-library-curation)\.js['"]/);
 });
 
-test('both members of the same-scale fan/harp comparison remain selected and editable', () => {
+async function runShareEntry(search, loaded = true) {
+  const start = application.indexOf('const entryParameters = new URLSearchParams(location.search);');
+  const end = application.indexOf('const aiWorkbench =', start);
+  assert.ok(start >= 0 && end > start, 'production share entry is missing');
+  const state = { mode: 'explore' }, calls = [], galleries = [], modes = [];
+  const buttons = TEXTBOOK_MECHANICAL_CATALOG.map(item => ({ dataset: { model: item.id } }));
+  new Function('URLSearchParams', 'location', 'modelButtons', 'selectLibraryModel', 'state', 'setAppMode', 'modelGallery',
+    application.slice(start, end))(URLSearchParams, { search }, buttons,
+    button => { calls.push(button?.dataset.model); return Promise.resolve(loaded); }, state,
+    mode => { modes.push(mode); state.mode = mode; },
+    { open: category => galleries.push(category) });
+  await Promise.resolve();
+  return { calls, galleries, modes, state };
+}
+
+test('all eight mechanical share URLs load their requested model; bridge and unknown URLs fall back', async () => {
+  for (const id of EXPECTED_MECHANICAL) {
+    const result = await runShareEntry(`?mode=explore&model=${encodeURIComponent(id)}`);
+    assert.deepEqual(result.calls, [id]);
+  }
+  for (const id of [...Object.keys(fullBridgeModels), 'jointDetail', ...RETIRED_MECHANICAL, 'unknown', '__proto__', 'chapter5']) {
+    const result = await runShareEntry(`?mode=explore&model=${encodeURIComponent(id)}`);
+    assert.deepEqual(result.calls, ['textbookFlange'], `unexpected route for ${id}`);
+  }
+  assert.deepEqual((await runShareEntry('')).calls, ['textbookFlange']);
+  assert.deepEqual((await runShareEntry('?mode=not-a-mode&model=cableStayedFan')).calls, ['textbookFlange']);
+});
+
+test('share entry respects teaching modes and opens only a successfully loaded mechanical cabinet', async () => {
+  for (const mode of ['lab', 'compound', 'quiz', 'vice']) {
+    const result = await runShareEntry(`?mode=${mode}&model=cableStayedFan&gallery=mechanical`);
+    assert.equal(result.state.mode, mode);
+    assert.deepEqual(result.calls, []);
+    assert.deepEqual(result.galleries, []);
+  }
+  assert.deepEqual((await runShareEntry('?mode=explore&model=textbookFlange&gallery=mechanical')).galleries, ['mechanical']);
+  assert.deepEqual((await runShareEntry('?mode=explore&model=textbookFlange&gallery=mechanical', false)).galleries, []);
+  assert.deepEqual((await runShareEntry('?mode=explore&model=textbookFlange&gallery=bridge')).galleries, []);
+});
+
+test('preserved fan/harp source models retain their original editable parameters', () => {
   for (const id of ['cableStayedFan', 'cableStayedHarp']) {
     assert.ok(CURATED_BRIDGE_CATALOG.some(item => item.id === id));
     assert.equal(typeof BRIDGE_MODELS[id].editContext, 'function');
@@ -70,7 +105,7 @@ test('both members of the same-scale fan/harp comparison remain selected and edi
 
 test('all eight textbook mechanical entries have unique, loadable registrations and source locators', () => {
   assert.deepEqual(TEXTBOOK_MECHANICAL_CATALOG.map(item => item.id), EXPECTED_MECHANICAL);
-  assert.equal(new Set(visibleCatalog.map(item => item.id)).size, 20);
+  assert.equal(new Set(visibleCatalog.map(item => item.id)).size, 8);
   for (const item of TEXTBOOK_MECHANICAL_CATALOG) {
     assert.equal(typeof TEXTBOOK_MECHANICAL_MODELS[item.id]?.build, 'function');
     assert.equal(typeof TEXTBOOK_MECHANICAL_MODELS[item.id]?.load, 'function');
@@ -90,7 +125,7 @@ test('the static menu and shortcut buttons no longer advertise the retired sampl
     assert.ok(visibleCatalog.some(item => item.id === id), `unlisted shortcut ${id}`);
     assert.equal(typeof visibleModels[id]?.build, 'function', `unregistered shortcut ${id}`);
   }
-  for (const id of [...RETIRED_MECHANICAL, 'jointDetail']) {
+  for (const id of [...RETIRED_MECHANICAL, ...Object.keys(fullBridgeModels), 'jointDetail']) {
     assert.ok(!shortcutIds.includes(id), `retired model still in the main menu: ${id}`);
   }
   assert.doesNotMatch(html, /\bdata-url="assets\/step_bearing_block\.step"/);
@@ -98,11 +133,11 @@ test('the static menu and shortcut buttons no longer advertise the retired sampl
   // Removing the bundled STEP sample must not remove users' own model import.
   assert.match(html, /id="obj-import-btn"/);
   assert.match(html, /id="obj-file"[^>]*accept="[^"]*\.step/);
-  for (const target of ['bridge-library-list', 'drawing-bridge-list', 'textbook-mechanical-list']) {
-    assert.equal([...html.matchAll(new RegExp(`id="${target}"`, 'g'))].length, 1);
-  }
+  assert.equal([...html.matchAll(/id="textbook-mechanical-list"/g)].length, 1);
+  assert.doesNotMatch(markup, /id="(?:bridge-library-list|drawing-bridge-list|bridge-task-start)"/);
+  assert.doesNotMatch(markup, /data-cat="bridge(?:-asset)?"|data-group="bridge"/);
   const initialId = application.match(/\bcurrentModel:\s*'([^']+)'/)?.[1];
-  assert.ok(CURATED_BRIDGE_CATALOG.some(item => item.id === initialId), 'initial scene must be a visible bridge');
+  assert.ok(initialId && !Object.hasOwn(fullBridgeModels, initialId), 'initial placeholder must not be a bridge');
 });
 
 class Element {
@@ -118,7 +153,7 @@ class Element {
 
 function uiFixture() {
   const elements = new Map([
-    'bridge-library-list', 'drawing-bridge-list', 'textbook-mechanical-list',
+    'textbook-mechanical-list',
     'mechanical-model-count', 'model-source-card', 'model-source-title',
     'model-source-reference', 'model-source-focus'
   ].map(id => [id, new Element()]));
@@ -136,12 +171,11 @@ function productionFunction(name) {
 
 test('the real dynamic menu renders only the selected items, with mechanical chapter headings and source captions', () => {
   const fixture = uiFixture();
-  const populate = new Function('document', 'CURATED_BRIDGE_CATALOG', 'CURATED_DRAWING_CATALOG', 'TEXTBOOK_MECHANICAL_CATALOG',
-    `${productionFunction('populateBridgeLibrary')}; return populateBridgeLibrary;`)(
-    fixture.document, CURATED_BRIDGE_CATALOG, CURATED_DRAWING_CATALOG, TEXTBOOK_MECHANICAL_CATALOG);
+  const populate = new Function('document', 'TEXTBOOK_MECHANICAL_CATALOG',
+    `${productionFunction('populateMechanicalLibrary')}; return populateMechanicalLibrary;`)(
+    fixture.document, TEXTBOOK_MECHANICAL_CATALOG);
   populate();
   const groups = [
-    ['bridge-library-list', EXPECTED_BRIDGES], ['drawing-bridge-list', EXPECTED_DRAWINGS],
     ['textbook-mechanical-list', EXPECTED_MECHANICAL]
   ];
   for (const [target, expected] of groups) {
@@ -164,9 +198,9 @@ test('the real dynamic menu renders only the selected items, with mechanical cha
 test('the real source card follows the current selection and hides obsolete model details', () => {
   const fixture = uiFixture();
   const state = { currentModel: EXPECTED_MECHANICAL[0] };
-  const update = new Function('document', 'state', 'CURATED_BRIDGE_CATALOG', 'CURATED_DRAWING_CATALOG', 'TEXTBOOK_MECHANICAL_CATALOG',
+  const update = new Function('document', 'state', 'TEXTBOOK_MECHANICAL_CATALOG',
     `${productionFunction('updateModelSource')}; return updateModelSource;`)(
-    fixture.document, state, CURATED_BRIDGE_CATALOG, CURATED_DRAWING_CATALOG, TEXTBOOK_MECHANICAL_CATALOG);
+    fixture.document, state, TEXTBOOK_MECHANICAL_CATALOG);
   for (const item of TEXTBOOK_MECHANICAL_CATALOG) {
     state.currentModel = item.id;
     update();
@@ -179,8 +213,7 @@ test('the real source card follows the current selection and hides obsolete mode
   }
   state.currentModel = 'cableStayedFan';
   update();
-  assert.equal(fixture.elements.get('model-source-title').textContent, '制图观察');
-  assert.equal(fixture.elements.get('model-source-card').hidden, false);
+  assert.equal(fixture.elements.get('model-source-card').hidden, true);
   state.currentModel = 'jointDetail';
   update();
   assert.equal(fixture.elements.get('model-source-card').hidden, true);

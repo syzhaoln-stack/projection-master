@@ -181,23 +181,12 @@ export function createModelGallery({ entries, definitions, onInspect, onLeaveIns
     }
   };
   document.addEventListener('keydown', onKeyDown, true);
-  // Bridge quick access keeps opening the workbench's bridge list; only the
-  // generic wall and mechanical shortcut enter this mechanical-only cabinet.
-  const openers = [...document.querySelectorAll('[data-open-model-gallery], .quick-more')]
-    .filter(button => !['bridge', 'bridge-asset'].includes(button.dataset.cat));
+  const openers = [...document.querySelectorAll('[data-open-model-gallery], .quick-more')];
   const onOpen = event => open('mechanical', event.currentTarget);
   openers.forEach(button => { button.setAttribute('aria-haspopup', 'dialog'); button.addEventListener('click', onOpen); });
-  const bridgeOpeners = [...document.querySelectorAll('.quick-more')].filter(button => ['bridge', 'bridge-asset'].includes(button.dataset.cat));
-  const showBridgeDirectory = () => {
-    document.getElementById('tree-panel')?.classList.add('open');
-    document.getElementById('props-panel')?.classList.remove('open');
-    document.querySelector('.tree-group-head[data-group="bridge"]')?.parentElement.classList.add('open');
-    document.getElementById('bridge-library-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-  bridgeOpeners.forEach(button => { button.textContent = '桥梁目录 ▾'; button.addEventListener('click', showBridgeDirectory); });
   return { open, close, refresh, take, putBack,
     async destroy() { disposed = true; await close(); room?.dispose(); document.removeEventListener('keydown', onKeyDown, true);
       openers.forEach(button => button.removeEventListener('click', onOpen));
-      bridgeOpeners.forEach(button => button.removeEventListener('click', showBridgeDirectory)); root.remove(); }
+      root.remove(); }
   };
 }

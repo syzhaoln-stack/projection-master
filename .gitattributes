@@ -1,4 +1,7 @@
 # Preserve vendored teaching assets and their recorded source fingerprints.
 assets/textbook-bridges/** -text -whitespace
+# This source fingerprint was recorded from CRLF bytes; the Git blob is LF.
+# Restore those exact bytes on every checkout, including fresh worktrees.
+assets/textbook-bridges/model.js text eol=crlf -whitespace
 assets/drawing-bridges/** -text -whitespace
 assets/vice-lab/** -text -whitespace

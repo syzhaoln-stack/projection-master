@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { AIEditError, DEEPSEEK_MODEL_LABEL, validateEditPlan } from '../ai-edit-protocol.js';
-import { getStayedParameterContext } from '../parametric-stayed-bridge.js';
+import { getCompoundLesson } from '../compound-projection-lessons.js';
 
 const source = await readFile(new URL('../ai-model-assistant.js', import.meta.url), 'utf8');
 // Execute the production drawer and its real validator. Only browser surfaces,
@@ -95,6 +95,16 @@ function fakeDom() {
 function makeContext() {
   return { targetId: 'model-a:1', conversationId: 'explore:model-a', label: '模型 A', description: '尺寸参数', example: '宽度改为 4',
     parameters: [{ key: 'width', label: '宽度', value: 2, min: 1, max: 10, step: 0.5, unit: '格' }] };
+}
+function makeSlotContext() {
+  const lesson = getCompoundLesson('example-5-5');
+  return {
+    targetId: 'compound:example-5-5:7', conversationId: 'compound:example-5-5',
+    label: '例5-5 · 最终实体', description: '只调整本步骤已经作用于实体的参数。',
+    parameters: lesson.parameters.map(parameter => ({
+      ...parameter, key: `parameter:${parameter.id}`, value: parameter.default
+    }))
+  };
 }
 function makePlan(context, value = 4, summary = '调整宽度') {
   return { targetId: context.targetId, summary, changes: [{ key: 'width', value }] };
@@ -361,23 +371,23 @@ test('普通问答支持只读模型，不展示空修改表，也不会改变�
 });
 
 test('多轮问答携带最近对话与当前事实；事实更新不清除有效撤销', async () => {
-  const h = fixture({ context: { ...makeContext(), modelFacts: { summary: '原始桥面', selectedComponent: { label: '桥面板' } } } });
+  const h = fixture({ context: { ...makeContext(), modelFacts: { summary: '原始零件', selectedComponent: { label: '底板' } } } });
   let task = h.start(); respond(h, 0, '建议宽度改为 4 格。', [{ key: 'width', value: 4 }]); await task;
   await h.get('apply').click();
   assert.equal(h.get('undo').disabled, false);
-  h.context.modelFacts = { summary: '当前桥面已修改', selectedComponent: { label: '索塔' } };
+  h.context.modelFacts = { summary: '当前零件已修改', selectedComponent: { label: '肋板' } };
   assert.equal(h.assistant.refresh(), false, 'facts-only change is not a geometry revision');
   assert.equal(h.get('undo').disabled, false);
   task = h.start('现在选中的构件是什么？');
   const request = h.requests[1].args;
-  assert.equal(request.context.modelFacts.selectedComponent.label, '索塔');
+  assert.equal(request.context.modelFacts.selectedComponent.label, '肋板');
   assert.equal(request.context.parameters[0].value, 4);
   assert.equal(request.history.length, 3);
   assert.match(request.history[2].content, /已应用修改：宽度：2 → 4格/);
   h.context.modelFacts.selectedComponent.label = '横梁';
   h.assistant.refresh();
-  assert.equal(request.context.modelFacts.selectedComponent.label, '索塔', 'request facts are an immutable snapshot');
-  respond(h, 1, '请求时选中的是索塔。'); await task;
+  assert.equal(request.context.modelFacts.selectedComponent.label, '肋板', 'request facts are an immutable snapshot');
+  respond(h, 1, '请求时选中的是肋板。'); await task;
   assert.equal(h.get('undo').disabled, false);
   await h.get('undo').click();
   assert.equal(h.restoreCount, 1); assert.equal(h.context.parameters[0].value, 2);
@@ -641,9 +651,8 @@ test('截图、预览和文件读取错误不显示原始异常，也不发送�
   assert.deepEqual(h.storageCalls, []); assert.deepEqual(h.logs, []);
 });
 
-test('真实桥梁 context 的 default 额外字段与属性顺序不能使有效回答恒为过期', async () => {
-  const real = getStayedParameterContext('stayed_fan');
-  const context = { ...real, targetId: 'explore:cableStayedFan:7', conversationId: 'explore:cableStayedFan' };
+test('教材切槽参数的 default 额外字段与属性顺序不能使有效回答恒为过期', async () => {
+  const context = makeSlotContext();
   assert.ok(context.parameters.every(parameter => Object.hasOwn(parameter, 'default')));
   // The production builder intentionally declares default before current value;
   // also reorder all primitive keys, as a different controller is allowed to do.
@@ -652,24 +661,24 @@ test('真实桥梁 context 的 default 额外字段与属性顺序不能使有�
     value: parameter.value, min: parameter.min, label: parameter.label, key: parameter.key,
     description: '应用自己的参数说明，不参与编辑状态指纹'
   }));
-  const h = fixture({ context }), task = h.start('桥面改为 12 米宽。');
-  assert.equal(h.requests[0].args.context.parameters.find(parameter => parameter.key === 'deckWidth').value, 8);
-  respond(h, 0, '把桥面总宽改为 12 米。', [{ key: 'deckWidth', value: 12 }]); await task;
+  const h = fixture({ context }), task = h.start('B3 刀具长度改为 3 格，其他参数不变。');
+  assert.equal(h.requests[0].args.context.parameters.find(parameter => parameter.key === 'parameter:slotLength').value, 5);
+  respond(h, 0, '把 B3 刀具长度改为 3 格。', [{ key: 'parameter:slotLength', value: 3 }]); await task;
   assert.equal(h.get('plan').hidden, false);
   assert.equal(h.get('apply').disabled, false);
-  assert.match(h.get('changes').textContent, /桥面总宽8m12m/);
+  assert.match(h.get('changes').textContent, /B3刀具长度5格3格/);
   assert.doesNotMatch(h.get('status').textContent, /已变化/);
   await h.get('apply').click();
-  assert.equal(h.applyCount, 1); assert.equal(h.context.parameters.find(parameter => parameter.key === 'deckWidth').value, 12);
+  assert.equal(h.applyCount, 1); assert.equal(h.context.parameters.find(parameter => parameter.key === 'parameter:slotLength').value, 3);
   assert.equal(h.get('undo').disabled, false);
   await h.get('undo').click();
-  assert.equal(h.restoreCount, 1); assert.equal(h.context.parameters.find(parameter => parameter.key === 'deckWidth').value, 8);
+  assert.equal(h.restoreCount, 1); assert.equal(h.context.parameters.find(parameter => parameter.key === 'parameter:slotLength').value, 5);
 });
 
 test('参数对象重排或只增加非编辑元数据不会清理方案与撤销，真实值改变仍会失效', async () => {
-  const h = fixture({ context: { ...getStayedParameterContext('stayed_harp'), conversationId: 'explore:cableStayedHarp' } });
-  const widthField = h.get('parameters').querySelector('[aria-label="桥面总宽"]');
-  widthField.value = '10'; await h.get('manual-preview').click();
+  const h = fixture({ context: makeSlotContext() });
+  const slotField = h.get('parameters').querySelector('[aria-label="B3刀具长度"]');
+  slotField.value = '3'; await h.get('manual-preview').click();
   assert.equal(h.get('plan').hidden, false); assert.equal(h.requests.length, 0);
   h.context.parameters = h.context.parameters.map(parameter => Object.fromEntries([
     ['sourceNote', '教学构件'], ...Object.entries(parameter).reverse()
@@ -679,6 +688,35 @@ test('参数对象重排或只增加非编辑元数据不会清理方案与撤�
   await h.get('apply').click(); assert.equal(h.get('undo').disabled, false);
   h.context.parameters = h.context.parameters.map(parameter => ({ extra: true, ...Object.fromEntries(Object.entries(parameter).reverse()) }));
   assert.equal(h.assistant.refresh(), false); assert.equal(h.get('undo').disabled, false);
-  h.context.parameters.find(parameter => parameter.key === 'deckWidth').value = 11;
+  h.context.parameters.find(parameter => parameter.key === 'parameter:slotLength').value = 4;
   assert.equal(h.assistant.refresh(), true); assert.equal(h.get('undo').disabled, true);
+});
+
+
+test('机械模型的默认建议只解释孔槽与投影，未开放参数时不诱导改图', async () => {
+  const h = fixture({ context: { targetId: 'explore:textbookFlange:1', conversationId: 'explore:textbookFlange', label: '四肋轮盘', parameters: [] } });
+  assert.doesNotMatch(source, /桥面|桥塔|这座桥|deckWidth/);
+  assert.match(h.instruction.placeholder, /机械零件.*孔槽/);
+  assert.equal(h.get('manual').hidden, true);
+  const suggestions = h.get('suggestions').children;
+  assert.equal(suggestions.length, 3);
+  assert.doesNotMatch(suggestions.map(button => button.textContent).join(''), /改为|修改|调整/);
+  await suggestions[2].click();
+  assert.match(h.instruction.value, /三视图.*内部结构/);
+  assert.equal(h.requests.length, 0);
+});
+
+test('例5-5仅在槽长已开放时提供改参建议，点击建议不会直接执行', async () => {
+  const h = fixture({ context: makeSlotContext() });
+  assert.match(h.instruction.placeholder, /B3.*3 格.*其他参数不变/);
+  const suggestions = h.get('suggestions').children;
+  assert.match(suggestions[0].textContent, /例5-5/);
+  await suggestions[1].click();
+  assert.equal(h.instruction.value, '把 B3 刀具长度改为 3 格，其他参数不变');
+  assert.equal(h.requests.length, 0); assert.equal(h.applyCount, 0);
+  h.context = { ...h.context, targetId: 'compound:example-5-5:8', parameters: [] };
+  h.assistant.refresh();
+  assert.doesNotMatch(h.get('suggestions').textContent, /改为/);
+  assert.doesNotMatch(h.instruction.placeholder, /改为 3 格/);
+  assert.equal(h.get('manual').hidden, true);
 });
