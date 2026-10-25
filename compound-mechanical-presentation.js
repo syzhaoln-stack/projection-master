@@ -37,3 +37,45 @@ export function formatCompoundParameter(lessonId, parameter, value) {
   }
   return `${value}${parameter.unit}`;
 }
+
+// All lengths are evaluated on the original body's X datum, not on an oblique
+// surface. In particular, a 50 mm cutter intersects a 44 mm body over 44 mm.
+export function example55Measurements(state = {}) {
+  const c = createExample55Construction({ cutterValues: state.cutterValues, slotLength: state.parameters?.slotLength });
+  const mm = value => Number((value * 10).toFixed(6));
+  return { cutterLength: mm(c.slotLength), coverageLength: mm(c.slotXMax - c.slotXMin),
+    leftMargin: mm(c.slotXMin - EXAMPLE55_BODY.xMin), rightMargin: mm(EXAMPLE55_BODY.xMax - c.slotXMax),
+    bodyLength: mm(EXAMPLE55_BODY.xMax - EXAMPLE55_BODY.xMin), startX: mm(c.slotXMin), endX: mm(c.slotXMax),
+    angleDeg: c.pCutter.angleDeg, pivot: c.pCutter.pivot.map(mm),
+    slotApplied: (state.appliedCutters || []).includes('cut-slot'), pApplied: (state.appliedCutters || []).includes('cut-p') };
+}
+
+export function example55DimensionSvg(state, view) {
+  if (view !== 'front' || !state.display?.showDimensions) return '';
+  const m = example55Measurements(state);
+  const fmt = value => Number(value.toFixed(2));
+  let drawing = '';
+  if (state.activeCutterId === 'cut-p' && m.pApplied) {
+    const [x, y] = [m.pivot[0], -m.pivot[1]], a = m.angleDeg * Math.PI / 180, r = 5;
+    const ex = x + r * Math.cos(a), ey = y - r * Math.sin(a);
+    drawing = `<path d="M ${x} ${y} L ${x + 7} ${y} M ${x} ${y} L ${x + 7 * Math.cos(a)} ${y - 7 * Math.sin(a)}"/><path d="M ${x + r} ${y} A ${r} ${r} 0 0 0 ${ex} ${ey}"/><text x="${x + 8}" y="${y - 1}" text-anchor="start">${fmt(m.angleDeg)}°</text>`;
+  } else if (m.slotApplied) {
+    const xs = [-22, m.startX, m.endX, 22];
+    const intervals = [[xs[0], xs[1]], [xs[1], xs[2]], [xs[2], xs[3]]];
+    drawing = [...new Set(xs)].map(x => `<path d="M ${x} 0.8 L ${x} 7.5"/>`).join('');
+    drawing += intervals.filter(([a, b]) => b - a > 0.01).map(([a, b]) => {
+      const h = Math.min(0.8, (b - a) / 4), mid = (a + b) / 2;
+      return `<path d="M ${a} 6 L ${b} 6"/><path fill="currentColor" d="M ${a} 6 L ${a + h} 5.68 L ${a + h} 6.32 Z M ${b} 6 L ${b - h} 5.68 L ${b - h} 6.32 Z"/><text x="${mid}" y="4.65">${fmt(b - a)}</text>`;
+    }).join('');
+  }
+  return drawing ? `<g data-measurement="example55" color="#087c83" stroke="currentColor" stroke-width="0.12" fill="none" stroke-linecap="butt"><style>text{font:2.3px Arial,sans-serif;fill:#087c83;stroke:#fff;stroke-width:.8px;paint-order:stroke;stroke-linejoin:round;text-anchor:middle}</style>${drawing}</g>` : '';
+}
+
+export function example55DimensionProjection(item, view, enabled) {
+  if (!item || !enabled || !['front', 'side'].includes(view)) return item;
+  const frame = item.frame ? [...item.frame] : item.viewBox.split(/\s+/).map(Number);
+  // Both elevations receive exactly the same lower margin: height remains
+  // aligned with the side view and horizontal scale remains aligned with plan.
+  frame[3] += 10;
+  return { ...item, frame, viewBox: frame.join(' ') };
+}

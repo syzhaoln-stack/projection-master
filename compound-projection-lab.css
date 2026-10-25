@@ -424,6 +424,11 @@ body.mode-compound #compound-shell{
 .compound-cutter-axis{display:grid;grid-template-columns:76px minmax(0,1fr) 42px;align-items:center;gap:6px;color:#5d7182;font-size:8px;}
 .compound-cutter-axis span{font-weight:750;}
 .compound-cutter-axis input{min-width:0;width:100%;accent-color:var(--compound-subtract);}
+.compound-cutter-axis input[type="number"]{padding:4px 6px;border:1px solid #cfb68e;border-radius:4px;color:#6f4516;background:#fffaf3;font:inherit;font-size:11px;}
+.compound-dimension-readout{margin-top:7px;padding:9px;border:1px solid #b7d8d8;border-radius:5px;color:#17646b;background:#f3fbfa;font-size:10px;line-height:1.7;font-variant-numeric:tabular-nums;}
+.compound-dimension-readout strong{display:block;font-size:10px;}
+.compound-dimension-readout b{font-size:13px;color:#075f68;}
+.compound-dimension-readout small{display:block;font-size:8px;color:#657f81;}
 .compound-cutter-axis output{padding:3px;border:1px solid #e2c299;border-radius:4px;color:#835018;background:#fffaf3;text-align:center;font-variant-numeric:tabular-nums;}
 .compound-drag-note{position:relative;margin:0;padding:6px 7px 6px 20px;border-left:2px solid var(--compound-subtract);color:#6d7c88;background:#fffaf3;font-size:8px;line-height:1.45;}
 .compound-drag-note i{position:absolute;left:7px;top:8px;width:7px;height:7px;border-radius:2px;background:var(--compound-subtract);}

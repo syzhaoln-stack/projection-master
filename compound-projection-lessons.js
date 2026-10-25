@@ -1,3 +1,5 @@
+import { EXAMPLE55_P_DEFAULT_ANGLE } from './example55-cutting.js';
+
 export const COMPOUND_LESSONS = Object.freeze([
   {
     id: 'example-5-1',
@@ -83,9 +85,10 @@ export const COMPOUND_LESSONS = Object.freeze([
       { id: 'cut-slot', label: 'B3·开槽体Ⅲ', operation: 'subtract', step: 3 }
     ],
     cutters: [
-      { id: 'cut-p', symbol: 'B1 / P', label: '正垂面P斜切', dragPlane: 'xy', target: '四棱柱A', defaults: { x: 0, y: 0 }, axes: [
+      { id: 'cut-p', symbol: 'B1 / P', label: '正垂面P斜切', dragPlane: 'xy', target: '四棱柱A', defaults: { x: 0, y: 0, angleDeg: EXAMPLE55_P_DEFAULT_ANGLE }, axes: [
         { id: 'x', label: 'P面水平移', min: -0.45, max: 0.45, step: 0.01, unit: '格' },
-        { id: 'y', label: 'P面高度移', min: -0.25, max: 0.25, step: 0.01, unit: '格' }
+        { id: 'y', label: 'P面高度移', min: -0.25, max: 0.25, step: 0.01, unit: '格' },
+        { id: 'angleDeg', label: 'P面与水平线夹角', min: 25, max: 55, step: 0.1, unit: '°' }
       ] },
       { id: 'cut-q', symbol: 'B2 / Q', label: '前后侧垂面Q', dragPlane: 'yz', target: 'P切后实体', defaults: { z: 0, y: 0 }, axes: [
         { id: 'z', label: 'Q面对称移', min: -0.3, max: 0.3, step: 0.02, unit: '格' },

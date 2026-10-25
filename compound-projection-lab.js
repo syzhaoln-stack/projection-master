@@ -7,7 +7,7 @@ import { syncFaces, syncLines } from 'replicad-threejs-helper';
 import { createFaceSelection, disposeFaceSelection, isVisibleModelMesh } from './projection-selection.js';
 import { auditLessonWithExactKernel } from './replicad-kernel-client.js?v=8.3.0';
 import { createDrawingStyle, centerlineSvgPath, DRAWING_PAPER_STYLE } from './drawing-style.js';
-import { example55SlotPresentation, formatCompoundParameter } from './compound-mechanical-presentation.js';
+import { example55SlotPresentation, formatCompoundParameter, example55Measurements, example55DimensionSvg, example55DimensionProjection } from './compound-mechanical-presentation.js';
 import {
   COMPOUND_LESSONS,
   clampStageIndex,
@@ -822,8 +822,7 @@ export function createCompoundProjectionLab({
     const { p, q, slot, slotLength } = construction;
     const pSpec = geometrySpec(
       // 图5-14：P 面从底部肩线附近起坡，并在顶面中部相交。
-      extrudedGeometry(polygonShape([[-2.45, 2.95], [-2.45, 0.35], [0.45, 2.95]]), 3.25, 'z'),
-      [p.x, p.y, 0]
+      extrudedGeometry(polygonShape(construction.pCutter.polygon), 3.25, 'z')
     );
     const qFront = geometrySpec(
       // Q 面在左视图中形成低肩线与对称斜顶；肩线应低于 B3 槽顶。
@@ -1252,6 +1251,15 @@ export function createCompoundProjectionLab({
       return;
     }
     const positions = projectionPointProvider(state.pickedPoint);
+    if (lesson.id === 'example-5-5' && state.display.showDimensions && exactKernelResultReady()) {
+      const [x, y, z] = state.pickedPoint.map(value => value * 10);
+      const points = { front: [x, -y], side: [z, -y], top: [x, z] };
+      const projections = displayExactProjections();
+      for (const [view, point] of Object.entries(points)) {
+        const frame = projections[view].frame;
+        positions[view] = { x: (point[0] - frame[0]) / frame[2], y: (point[1] - frame[1]) / frame[3] };
+      }
+    }
     ['front', 'side', 'top'].forEach(view => positionProjectionPoint(view, positions?.[view]));
   }
 
@@ -1279,7 +1287,7 @@ export function createCompoundProjectionLab({
   }
 
   function syncSelectionImages() {
-    const projections = exactKernelResultReady() ? exactKernelAudit.result?.projections : null;
+    const projections = displayExactProjections();
     for (const view of ['front', 'side', 'top']) {
       const image = faceSelection ? selectionImage(view) : selectionImages.get(view);
       if (!image) continue;
@@ -1647,13 +1655,20 @@ export function createCompoundProjectionLab({
     return latestModelRoot;
   }
 
+  function displayExactProjections() {
+    if (!exactKernelResultReady()) return null;
+    const projections = exactKernelAudit.result?.projections;
+    if (lesson.id !== 'example-5-5' || !state.display.showDimensions) return projections;
+    return Object.fromEntries(Object.entries(projections).map(([view, item]) => [view, example55DimensionProjection(item, view, true)]));
+  }
+
   function syncProjectionImages() {
     if (!doc || !projectionImageProvider) return;
-    const exactProjections = exactKernelResultReady() ? exactKernelAudit.result?.projections : null;
+    const exactProjections = displayExactProjections();
     ['front', 'side', 'top'].forEach(view => {
       const image = doc.querySelector(`[data-compound-image="${view}"]`);
       const exactProjection = exactProjections?.[view] || null;
-      const src = exactProjection ? kernelProjectionDataUrl(exactProjection) : projectionImageProvider(view);
+      const src = exactProjection ? kernelProjectionDataUrl(exactProjection, view) : projectionImageProvider(view);
       if (image && src) {
         if (image.getAttribute('src') !== src) image.src = src;
         image.dataset.projectionSource = exactProjection ? 'exact-brep' : 'interactive-preview';
@@ -1666,7 +1681,7 @@ export function createCompoundProjectionLab({
     requestAnimationFrame(syncProjectionPointMarkers);
   }
 
-  function kernelProjectionDataUrl(item) {
+  function kernelProjectionDataUrl(item, view) {
     const frame = item.viewBox.trim().split(/\s+/).map(Number);
     const drawing = createDrawingStyle({
       boldEdges: state.display.boldEdges,
@@ -1686,7 +1701,8 @@ export function createCompoundProjectionLab({
           : `<path d="${strokes}" vector-effect="non-scaling-stroke"/>`;
       })
       .join('');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${item.viewBox}" preserveAspectRatio="xMidYMid meet" data-drawing-style="mechanical"><rect width="100%" height="100%" fill="#fff"/><g fill="none" stroke="${drawing.color}" stroke-width="${drawing.hiddenWidth}" stroke-dasharray="${drawing.hiddenDashPixels.join(' ')}">${hidden}</g><g fill="none" stroke="${drawing.color}" stroke-width="${drawing.centerWidth}">${centerlines}</g><g fill="none" stroke="${drawing.color}" stroke-width="${drawing.visibleWidth}" stroke-linecap="butt" stroke-linejoin="miter">${visible}</g></svg>`;
+    const dimensions = lesson.id === 'example-5-5' ? example55DimensionSvg(state, view) : '';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${item.viewBox}" preserveAspectRatio="xMidYMid meet" data-drawing-style="mechanical"><rect width="100%" height="100%" fill="#fff"/><g fill="none" stroke="${drawing.color}" stroke-width="${drawing.hiddenWidth}" stroke-dasharray="${drawing.hiddenDashPixels.join(' ')}">${hidden}</g><g fill="none" stroke="${drawing.color}" stroke-width="${drawing.centerWidth}">${centerlines}</g><g fill="none" stroke="${drawing.color}" stroke-width="${drawing.visibleWidth}" stroke-linecap="butt" stroke-linejoin="miter">${visible}</g>${dimensions}</svg>`;
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
 
@@ -1827,6 +1843,22 @@ export function createCompoundProjectionLab({
     }
   }
 
+  function dimensionReadoutContent() {
+    const m = example55Measurements(state);
+    const f = value => Number(value.toFixed(2));
+    if (state.activeCutterId === 'cut-p') return `<strong>P切面 · 主视图与水平线夹角</strong><div><b data-measure="angle">${f(m.angleDeg)}°</b></div>`;
+    return `<strong>B3 · X向尺寸 / mm</strong><div>刀具总长 <b data-measure="tool-length">${f(m.cutterLength)}</b> · 母体内覆盖 <b data-measure="coverage">${f(m.coverageLength)}</b></div><div>距母体左端 <b data-measure="left-margin">${f(m.leftMargin)}</b> · 距母体右端 <b data-measure="right-margin">${f(m.rightMargin)}</b></div><small>沿44 mm母体的X向基准计量${m.slotApplied ? '；主视图同步标注' : '；切除尚未执行'}。</small>`;
+  }
+
+  function renderDimensionReadout() {
+    return `<div class="compound-dimension-readout" data-dimension-readout>${dimensionReadoutContent()}</div>`;
+  }
+
+  function syncDimensionReadout() {
+    const element = dom.booleanWorkbench?.querySelector('[data-dimension-readout]');
+    if (element && lesson.id === 'example-5-5') element.innerHTML = dimensionReadoutContent();
+  }
+
   function renderBooleanWorkbench() {
     if (!dom.booleanWorkbench) return;
     const assemblyMode = Boolean(lesson.assembly && state.stageIndex >= 2);
@@ -1855,16 +1887,18 @@ export function createCompoundProjectionLab({
         ${activeCutter.axes.map(axis => `
           <label class="compound-cutter-axis">
             <span>${axis.label}</span>
-            <input type="range" min="${axis.min}" max="${axis.max}" step="${axis.step}" value="${values[axis.id]}" data-cutter-axis="${axis.id}" data-cutter-id="${activeCutter.id}">
-            <output>${Number(values[axis.id]).toFixed(2)}</output>
+            <input type="${axis.unit === '°' ? 'number' : 'range'}" min="${axis.min}" max="${axis.max}" step="${axis.step}" value="${values[axis.id]}" aria-label="${axis.label}" data-cutter-axis="${axis.id}" data-cutter-id="${activeCutter.id}">
+            <output>${Number(values[axis.id]).toFixed(2)}${axis.unit === '°' ? '°' : ''}</output>
           </label>
         `).join('')}
       </div>
-      <p class="compound-drag-note"><i aria-hidden="true"></i>黄色体可在模型中直接拖动；滑杆用于精确定位。黄色只作刀具，三视图默认投影差集结果。</p>
+      <p class="compound-drag-note"><i aria-hidden="true"></i>黄色体可在模型中直接拖动；滑杆用于精确定位。${activeCutter.id === 'cut-p' && lesson.id === 'example-5-5' ? '角度为主视图中P切面与水平线的夹角；绕原斜边中点调整。' : ''}黄色只作刀具，三视图默认投影差集结果。</p>
       <div class="compound-boolean-actions">
         <button type="button" class="compound-primary-action" data-boolean-action="toggle-apply">${applied ? '撤销此切除' : '执行 A−B'}</button>
         <button type="button" class="compound-secondary-action" data-boolean-action="toggle-tool">${state.showCutter ? '隐藏刀具' : '显示刀具'}</button>
+        ${lesson.id === 'example-5-5' ? `<button type="button" class="compound-secondary-action" data-boolean-action="toggle-dimensions" aria-pressed="${Boolean(state.display.showDimensions)}">${state.display.showDimensions ? '隐藏尺寸' : '显示尺寸'}</button>` : ''}
       </div>
+      ${lesson.id === 'example-5-5' && state.display.showDimensions ? renderDimensionReadout() : ''}
       <details class="compound-boolean-more">
         <summary>批量与复位</summary>
         <div>
@@ -2034,6 +2068,7 @@ export function createCompoundProjectionLab({
     renderLessonHeader();
     renderSequence();
     syncCutterLabels();
+    syncDimensionReadout();
     if (options.fullRender !== false) {
       renderBooleanWorkbench();
       renderObservationTools();
@@ -2513,6 +2548,12 @@ export function createCompoundProjectionLab({
     if (cutterButton) return selectCutter(cutterButton.dataset.compoundCutter);
     const booleanAction = event.target.closest?.('[data-boolean-action]')?.dataset.booleanAction;
     if (booleanAction === 'toggle-apply') return toggleActiveCut();
+    if (booleanAction === 'toggle-dimensions' && lesson.id === 'example-5-5') {
+      state.display.showDimensions = !state.display.showDimensions;
+      syncProjectionImages();
+      renderBooleanWorkbench();
+      return;
+    }
     if (booleanAction === 'toggle-tool') {
       state.showCutter = !state.showCutter;
       applyVisibility();
@@ -2601,9 +2642,11 @@ export function createCompoundProjectionLab({
       const cutterId = event.target.dataset.cutterId;
       const axisId = event.target.dataset.cutterAxis;
       if (!state.cutterValues[cutterId]) return;
-      state.cutterValues[cutterId][axisId] = Number(event.target.value);
+      const axis = cutterDefinition(cutterId)?.axes.find(item => item.id === axisId);
+      if (!axis || event.target.value === '' || !Number.isFinite(Number(event.target.value))) return;
+      state.cutterValues[cutterId][axisId] = clamp(Number(event.target.value), axis.min, axis.max);
       const output = event.target.parentElement?.querySelector('output');
-      if (output) output.textContent = Number(event.target.value).toFixed(2);
+      if (output) output.textContent = state.cutterValues[cutterId][axisId].toFixed(2) + (axis.unit === '°' ? '°' : '');
       scheduleRebuild({ fullRender: false });
       return;
     }
@@ -2625,6 +2668,9 @@ export function createCompoundProjectionLab({
     rootElement?.addEventListener('click', handleClick, eventOptions);
     rootElement?.addEventListener('input', handleInput, eventOptions);
     rootElement?.addEventListener('change', event => {
+      if (event.target.matches?.('[data-cutter-axis="angleDeg"]')) {
+        event.target.value = String(state.cutterValues[event.target.dataset.cutterId].angleDeg);
+      }
       if (event.target.matches?.('[data-assembly-axis]')) {
         renderSequence();
         renderAssemblyWorkbench();
@@ -2734,6 +2780,7 @@ export function createCompoundProjectionLab({
       lesson: { id: lesson.id, label: lesson.label, title: lesson.title },
       stage: { index: state.stageIndex, label: stage.label },
       coordinateAxes: { x: '左右', y: '高度', z: '前后（正向为前）' },
+      ...(lesson.id === 'example-5-5' ? { measurements: example55Measurements(state) } : {}),
       parameters: aiParameterDefinitions()
     };
   }

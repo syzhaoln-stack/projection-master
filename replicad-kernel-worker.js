@@ -1,5 +1,6 @@
 import opencascade from 'replicad-opencascadejs/src/replicad_single.js';
 import opencascadeWasm from 'replicad-opencascadejs/src/replicad_single.wasm?url';
+import { createExample55PCutter } from './example55-cutting.js';
 import {
   BoundingBox,
   cast,
@@ -237,8 +238,7 @@ function buildExample51({ visibleComponents = [], appliedCutters = [], cutterVal
 
 function buildExample55({ slotLength = 50, appliedCutters = [], cutterValues = {} } = {}) {
   const applied = new Set(appliedCutters);
-  const pX = valueAt(cutterValues, 'cut-p', 'x') * SCALE;
-  const pZ = valueAt(cutterValues, 'cut-p', 'y') * SCALE;
+  const pCutter = createExample55PCutter(cutterValues['cut-p']);
   const qY = valueAt(cutterValues, 'cut-q', 'z') * SCALE;
   const qZ = valueAt(cutterValues, 'cut-q', 'y') * SCALE;
   const slotX = valueAt(cutterValues, 'cut-slot', 'x') * SCALE;
@@ -248,7 +248,7 @@ function buildExample55({ slotLength = 50, appliedCutters = [], cutterValues = {
   let result = makeBox([-22, -14, 0], [22, 14, 27]);
   if (applied.has('cut-p')) {
     const cutterP = prism(
-      [[-24.5 + pX, 29.5 + pZ], [-24.5 + pX, 3.5 + pZ], [4.5 + pX, 29.5 + pZ]],
+      pCutter.polygon.map(point => point.map(value => value * SCALE)),
       'XZ',
       [0, -16.25, 0],
       32.5,
@@ -451,7 +451,13 @@ function addLessonChecks(shape, facts, payload) {
     facts.centerProbeMaterial = centerMaterial;
     facts.legProbeMaterials = legMaterials;
     facts.legProbeMaterial = Math.max(...legMaterials);
-    facts.boundsValid = facts.bounds.size.every((value, index) => Math.abs(value - [44, 28, 27][index]) < 1e-6);
+    const p = createExample55PCutter(payload.cutterValues?.['cut-p']);
+    const slope = Math.tan(p.angleDeg * Math.PI / 180);
+    const minX = applied.has('cut-p') ? Math.max(-22, (p.pivot[0] - p.pivot[1] / slope) * SCALE) : -22;
+    const topZ = applied.has('cut-p') ? Math.min(27, (p.pivot[1] + (2.2 - p.pivot[0]) * slope) * SCALE) : 27;
+    facts.expectedBoundsSize = [22 - minX, 28, topZ];
+    facts.pAngleDeg = p.angleDeg;
+    facts.boundsValid = facts.bounds.size.every((value, index) => Math.abs(value - facts.expectedBoundsSize[index]) < 1e-6);
     facts.semanticValid = facts.boundsValid && centerStateMatches && facts.legProbeMaterial > 1;
   } else if (facts.lessonId === 'example-5-6') {
     const applied = new Set(payload.appliedCutters || []);

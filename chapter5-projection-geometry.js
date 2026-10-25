@@ -5,6 +5,8 @@
 // Every segment below has a stable semantic id so omissions can be regression
 // tested against figures 5-2, 5-15 and 5-17.
 
+import { createExample55PCutter } from './example55-cutting.js';
+
 const EPSILON = 1e-7;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -58,8 +60,8 @@ export function createExample55Construction({ cutterValues = {}, slotLength = 5 
   const q = cutterValues['cut-q'] || { z: 0, y: 0 };
   const slot = cutterValues['cut-slot'] || { x: 0, z: 0 };
   const length = clamp(Number(slotLength) || 5, 1.4, 5.4);
-  const pLow = { x: -2.45 + p.x, y: 0.35 + p.y };
-  const pHigh = { x: 0.45 + p.x, y: 2.95 + p.y };
+  const pCutter = createExample55PCutter(p);
+  const { pLow, pHigh } = pCutter;
   const qFrontLow = { z: 1.72 + q.z, y: 0.25 + q.y };
   const qFrontHigh = { z: 0.48 + q.z, y: 2.95 + q.y };
   const qRearLow = { z: -1.72 - q.z, y: 0.25 + q.y };
@@ -75,6 +77,7 @@ export function createExample55Construction({ cutterValues = {}, slotLength = 5 
 
   return {
     p,
+    pCutter,
     q,
     slot,
     slotLength: length,

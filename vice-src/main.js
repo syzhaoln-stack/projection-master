@@ -797,6 +797,9 @@ function setMode(mode) {
   const previousMode = activeMode;
   stopAutoDemo({ silent: true, resetDirection: true });
   activeMode = mode;
+  // Exploded or extracted parts can legitimately move below the base. The
+  // presentation floor must not hide them while inspecting the assembly.
+  ground.visible = mode === "operate";
   activeTween = null;
   operationTween = null;
   dragState = null;

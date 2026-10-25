@@ -209,3 +209,17 @@ test('unknown units and invalid parameter values do not create invented measurem
   assert.deepEqual(facts.dimensions, [{ label: '正常', value: 2, unit: '格' }]);
   assertBounded(collectModelFacts());
 });
+
+test('example 5-5 supplies body-based measurements instead of subtracting two cutter lengths', () => {
+  const facts = collectModelFacts({ mode: 'compound', compoundContext: {
+    lesson: { id: 'example-5-5' }, parameters: [],
+    measurements: { bodyLength: 44, cutterLength: 30, coverageLength: 30, leftMargin: 7, rightMargin: 7, angleDeg: 30, slotApplied: true }
+  } });
+  for (const [label, value] of [['母体X向基准全长', 44], ['B3刀具当前总长', 30], ['B3与母体X向交集长度', 30],
+    ['B3交集起点距母体左端', 7], ['B3交集终点距母体右端', 7]]) {
+    assert.equal(facts.dimensions.find(d => d.label === label).value, value);
+  }
+  assert.match(facts.projectionNotes.join(' '), /44−30.*7mm/);
+  assert.match(facts.projectionNotes.join(' '), /1格=10mm/);
+  assertBounded(facts);
+});

@@ -201,7 +201,19 @@ export function collectModelFacts({ modelRoot, modelId, label, note, selectedCom
       const unit = ['格', '°', '%', 'm', 'mm', 'cm'].includes(parameter.unit) ? parameter.unit : '格';
       dim(parameter.label, parameter.value, unit);
     }
-    facts.projectionNotes.push('组合体参数中的“格”是教学坐标单位，不代表原图毫米；按当前构建步骤解释已加入和已切除的实体。');
+    if (compoundContext?.lesson?.id === 'example-5-5' && compoundContext.measurements) {
+      const m = compoundContext.measurements;
+      dim('母体X向基准全长', m.bodyLength, 'mm');
+      dim('B3刀具当前总长', m.cutterLength, 'mm');
+      dim('B3与母体X向交集长度', m.coverageLength, 'mm');
+      dim('B3交集起点距母体左端', m.leftMargin, 'mm');
+      dim('B3交集终点距母体右端', m.rightMargin, 'mm');
+      dim('P面与主视图水平线夹角', m.angleDeg, '°');
+      facts.projectionNotes.push('本例网页模型1格=10mm，母体X向基准长44mm。B3总长与实体内覆盖长度不同：居中50mm刀具越过两端，在母体内覆盖44mm；居中30mm刀具覆盖30mm，两端各(44−30)/2=7mm，不是10mm。平移后按刀具区间与母体[-22,22]mm的交集计算左右端距。');
+      facts.projectionNotes.push(`当前B3切除${m.slotApplied ? '已执行' : '尚未执行'}；以上端距沿母体X向基准计量，不是斜面边长。角度指P切面在主视图中与水平线的真实夹角。`);
+    } else {
+      facts.projectionNotes.push('组合体参数中的“格”是教学坐标单位，不代表原图毫米；按当前构建步骤解释已加入和已切除的实体。');
+    }
   }
   if (!bridge && !compound && !textbook) {
     facts.projectionNotes.push('未声明实际工程单位；归一化显示范围和网格坐标不能当作米或毫米尺寸。');
