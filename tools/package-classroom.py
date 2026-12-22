@@ -29,6 +29,10 @@ START = {
     "专题入口/09 空间练习": "-Practice",
     "专题入口/10 跟着做例5-1": "-Construct",
     "专题入口/11 三视图对齐": "-Align",
+    "专题入口/12 看面和构件投影": "-Faces",
+    "专题入口/13 拖动切刀": "-Cut",
+    "专题入口/14 选面与移刀演示": "-ProjectionGuide",
+    "专题入口/15 通槽开口练习": "-Chapter 5",
 }
 
 
@@ -56,9 +60,12 @@ def licenses():
 def build(target, extras):
     required = ["index.html", "course/index.html", "course/walkthrough.mp4",
                 "course/build51.mp4", "course/build51.vtt", "course/build51-steps.vtt",
-                "readings/textbook51-cut-3.bin",
+                "readings/textbook51-cut-3.bin", "course/faces.mp4", "course/faces.srt",
+                "course/projection-steps.js", "course/projection-sheet.html",
                 "course/worksheet.html", "readings/textbook13C.bin", "parts/textbook13C.step",
                 "cases/hinge-tree.plz", "occt/license.occt.txt", "assets/vice-lab/index.html"]
+    required.extend(f"readings/cases/{n}{which}.bin" for n in [1, 2, 4, 5, 6, 7, 8]
+                    for which in ("a" if n == 1 else "ab"))
     for name in required:
         if not (CORE/name).is_file():
             raise FileNotFoundError("Run npm run build first. Missing "+name)
@@ -95,6 +102,9 @@ def build(target, extras):
         if extras:
             for file in ("课堂任务单.pdf","教师核对页.pdf","示例试制包.zip"):
                 add(file,(extras/file).read_bytes())
+            for file in ("选面与移刀_学生任务单.pdf","选面与移刀_教师核对页.pdf"):
+                if (extras/file).is_file():
+                    add(file,(extras/file).read_bytes())
         archive.writestr(PREFIX+"/SHA256SUMS.txt",
                          "".join(f"{digest}  {path}\n" for path,digest in sorted(manifest.items())).encode("utf8"))
     verify(target)
@@ -119,7 +129,7 @@ if __name__=="__main__":
     sys.stdout.reconfigure(encoding="utf8")
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out",type=Path,default=ROOT/".cache"/(PREFIX+".zip"))
-    parser.add_argument("--extras",type=Path,help="Include the two A4 PDFs and the prepared sample archive.")
+    parser.add_argument("--extras",type=Path,help="Include classroom PDFs and the prepared sample archive.")
     parser.add_argument("--verify-only",action="store_true")
     opt=parser.parse_args()
     if opt.verify_only:

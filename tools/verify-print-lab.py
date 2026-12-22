@@ -477,10 +477,88 @@ def source():
     assert again['sourceKey']==info['sourceKey']
 
 
+def trial_copy():
+    """Check the actual exported geometry and cut parameters across a round trip."""
+    def rd(action):
+        p.locator('[data-r="'+action+'"]').filter(visible=True).first.click()
+    def record(name, caption):
+        p.locator('#open-print').click()
+        has('.subject',caption,40000)
+        step(3)
+        data=json.loads(capture('json',name+'.json').read_text(encoding='utf-8-sig'))
+        assert data['health']['closed'] and data['sourceKey']
+        shot(name)
+        return data
+    def resume():
+        back=p.locator('.pl-nav [data-desk=compound]')
+        assert back.inner_text()=='回组合体' and back.is_visible()
+        back.click()
+        p.locator('#read-desk').wait_for()
+
+    go('?mode=compound&model=textbook56&stage=1&cut=1')
+    p.locator('.rd-cut-handle').wait_for()
+    center=p.locator('[data-cut-number=y]')
+    center.fill('5.25')
+    rd('cut-preview')
+    p.locator('#read-desk.rd-cut-after').wait_for()
+    after=record('切后试印','试切副本')
+    assert after['sourceParameters']['appliedCutters']==['cut-v']
+    assert after['sourceParameters']['cutterValues']['cut-v']['y']==.525
+    for width,height in [(320,568),(390,844),(568,320),(844,390)]:
+        p.set_viewport_size({'width':width,'height':height})
+        shot('试切返回'+str(width))
+        assert p.locator('.pl-nav [data-desk=compound]').evaluate("""el=>{
+          const r=el.getBoundingClientRect();
+          return r.width>=44 && r.height>=28 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        }""")
+    resume()
+    p.locator('#read-desk.rd-cut-after').wait_for()
+    rd('cut-back')
+    assert center.input_value()=='5.25'
+    p.set_viewport_size({'width':1536,'height':936})
+    before=record('切前试印','切前原件')
+    assert before['sourceParameters']['appliedCutters']==[]
+    assert before['sourceKey']!=after['sourceKey']
+    resume()
+    assert center.input_value()=='5.25'
+    rd('cut-apply')
+    p.wait_for_function("()=>new URL(location).searchParams.get('stage')==='2'")
+    committed=record('确认底槽','当前步骤')
+    assert committed['sourceKey']==after['sourceKey']
+    assert committed['sourceParameters']==after['sourceParameters']
+
+    go('?mode=compound&model=textbook51&stage=4&cut=1&holes=none&tool=base-hole-right')
+    p.locator('.rd-cut-handle').wait_for()
+    rd('cut-preview')
+    p.locator('#read-desk.rd-cut-after').wait_for()
+    right=record('右孔试印','试切副本')
+    assert right['sourceParameters']['appliedCutters']==['base-hole-right']
+    resume()
+    rd('cut-stop')
+    assert 'holes=none' in p.url
+
+    go('?mode=compound&model=textbook51&stage=3&cut=1')
+    p.locator('.rd-cut-handle').wait_for()
+    p.locator('[data-cut-number=x]').fill('4')
+    center.fill('23.5')
+    rd('cut-preview')
+    p.locator('#read-desk.rd-cut-after').wait_for()
+    messages=[]
+    def warning(dialog):
+        messages.append(dialog.message)
+        dialog.accept()
+    p.once('dialog',warning)
+    p.locator('#open-print').click()
+    assert messages and '0 mm' in messages[0]
+    rd('cut-back')
+    rd('cut-reset')
+    assert center.input_value()=='20.5'
+
+
 def run():
     global p
     selected = set(options.only.split(',')) if options.only else set()
-    suite=[machine, fit, exchange, examples, course, vice, transmission, source]
+    suite=[machine, fit, exchange, examples, course, vice, transmission, source, trial_copy]
     with sync_playwright() as w:
         browser=w.chromium.launch(channel=options.channel,headless=True,
             args=['--enable-unsafe-swiftshader','--disable-background-timer-throttling'])

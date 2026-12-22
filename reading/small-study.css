@@ -1,0 +1,129 @@
+/* In short viewports the model and the paper need the same vertical
+   space. Leave the heading controls reachable without pushing the action
+   below the viewport. All these rules are scoped to the reading desk. */
+#read-desk .rd-view-label.rd-side-label{height:26px;min-width:0;gap:0}
+#read-desk .rd-view-label.rd-side-label button{
+  height:26px;min-height:26px;font-size:12px;margin:0;padding:0 1px;gap:3px;
+}
+#read-desk .rd-side-label [data-r=focus]{width:24px;background:#f1f6fc;color:#285396}
+#read-desk .rd-side-label small{display:none}
+#read-desk .rd-side-label.rd-short-label b{display:none}
+@media(max-width:475px){
+  #read-desk .rd-cut-sliders:has(>.rd-cut-field:nth-child(3)) .rd-cut-field{
+    flex-flow:column nowrap;align-items:flex-start;align-content:flex-start;gap:1px;
+  }
+  #read-desk .rd-cut-sliders .rd-readout{padding-top:0}
+}
+@media (max-height:550px) and (min-width:540px),
+       (max-height:630px) and (max-width:450px) and (orientation:portrait){
+  html body.reading-now #appbar{
+    display:flex;align-items:center;flex-flow:row nowrap;gap:8px;height:40px;min-height:40px;
+    padding:0 7px;overflow:hidden;
+  }
+  html body.reading-now #appbar #brand{display:flex;order:0;gap:5px;width:auto;min-width:0;flex:none}
+  html body.reading-now #appbar #brand h1{display:none}
+  html body.reading-now #appbar #logo{width:22px;height:22px}
+  html body.reading-now #appbar #doc-tabs{
+    display:flex;order:1;flex:1;align-items:center;min-width:0;width:auto;height:100%;
+    border:none;margin:0;gap:7px;overflow-x:auto;padding:0 2px;scrollbar-width:none;
+  }
+  html body.reading-now #appbar #doc-tabs :is(.mode-tab,#open-print,#open-assembly){
+    padding-inline:2px;min-height:28px;font-size:12px;flex:none;
+  }
+  html body.reading-now #appbar #study-toggle{order:2;flex:none;min-height:30px;height:30px;padding-inline:7px;font-size:12px}
+  #read-desk .rd-nav{padding:2px 8px;min-height:34px;gap:6px}
+  #read-desk .rd-nav button{padding:2px 6px;min-height:28px;font-size:12px}
+  #read-desk .rd-nav [data-r=help] span{display:none}
+}
+@media (max-height:630px) and (max-width:450px) and (orientation:portrait){
+  html body.reading-now #appbar #logo,html body.reading-now #appbar #study-toggle svg{display:none}
+  #read-desk .rd-instruction p{font-size:12px;line-height:1.35}
+}
+@media (max-height:550px) and (min-width:540px) and (orientation:landscape){
+  #read-desk:not(.rd-exam,.rd-placing) .rd-study{
+    min-height:156px;grid-template-columns:minmax(0,42fr) minmax(0,58fr);grid-template-rows:minmax(0,1fr)
+  }
+  #read-desk .rd-chapters strong{font-size:12px}
+  #read-desk .rd-chapters strong small{display:none}
+  #read-desk .rd-nav .rd-examples button{padding-inline:6px;min-height:28px}
+  #read-desk .rd-nav .rd-examples button:has(small)>span{display:none}
+  #read-desk .rd-nav .rd-examples small{display:inline;font-size:12px}
+  #read-desk:not(.rd-exam,.rd-placing) .rd-top{
+    position:absolute;z-index:2;inset:6px 5px auto auto;display:block;padding:0;
+  }
+  #read-desk .rd-top .rd-info{display:none}
+  #read-desk .rd-views,#read-desk .rd-zoom{display:flex;flex-direction:column;padding:1px}
+  #read-desk .rd-zoom{left:5px;bottom:52%;transform:translateY(40%)}
+  #read-desk .rd-views button,#read-desk .rd-zoom button{
+    width:35px;min-height:24px;padding:3px 2px;font-size:12px
+  }
+  #read-desk:not(.rd-exam,.rd-placing) .rd-canvas{margin:0 35px;min-height:0}
+  #read-desk:not(.rd-exam,.rd-placing) .rd-selection{
+    position:static;flex-flow:row wrap;align-items:center;justify-content:center;gap:2px;
+    min-height:27px;margin:0 auto 3px;max-width:100%;padding:1px 4px;font-size:12px
+  }
+  #read-desk .rd-selection>div{flex-direction:row;gap:4px}
+  #read-desk .rd-selection b{font-size:12px}
+  #read-desk .rd-selection :is(small,.pi),#read-desk .rd-selection:has([data-r=part]) .pi{display:none}
+  #read-desk .rd-selection :is([data-r=face-exit],[data-r=clear]) svg{display:block}
+  #read-desk .rd-selection button{min-height:24px;padding:1px 4px;font-size:12px}
+  #read-desk .rd-tools{gap:4px;padding:2px 6px 0}
+  #read-desk .rd-tools strong{font-size:13px}
+  #read-desk .rd-tools>span{display:none}
+  #read-desk .rd-tools button,#read-desk .rd-navline button{min-height:25px;height:25px;padding:2px 5px;font-size:12px}
+  #read-desk .rd-navline{min-height:0;gap:3px;padding:2px 5px}
+  #read-desk.rd-cutting .rd-navline{min-height:44px;padding:2px 8px}
+  #read-desk.rd-cut-after .rd-navline{display:flex;min-height:23px;padding-block:2px}
+  #read-desk .rd-navline .cut-note{font-size:12px}
+  #read-desk .rd-cut-sliders{gap:10px}
+  #read-desk .rd-cut-sliders .rd-cut-field{gap:0 2px;align-content:flex-end;font-size:12px}
+  #read-desk .rd-cut-sliders input[type=range]{min-height:18px}
+  #read-desk .rd-readout [data-cut-number]{min-height:19px;padding-block:0}
+  #read-desk:not(.rd-exam,.rd-placing) .rd-lesson{
+    display:flex;align-items:center;flex-wrap:nowrap;gap:10px;padding:5px 9px;min-height:53px;
+  }
+  #read-desk .rd-instruction p{font-size:12px;line-height:1.35;margin-top:1px}
+  #read-desk .rd-instruction strong{font-size:14px;line-height:1.25}
+  #read-desk .rd-lesson .rd-cut-count,#read-desk .rd-lesson .rd-sequence>span{display:none}
+  #read-desk:not(.rd-exam,.rd-placing) .rd-steps{
+    display:flex;flex:none;max-width:none;flex-flow:row nowrap;gap:4px;
+  }
+  #read-desk .rd-steps button,#read-desk.rd-cutting .rd-steps button{
+    font-size:12px;padding:5px 7px;min-height:32px;min-width:0;gap:2px;
+  }
+  #read-desk .rd-steps button:has(span) svg{display:none}
+  #read-desk .rd-steps>div{flex:none;gap:4px}
+  #read-desk .rd-lesson .rd-steps button{flex:none;width:auto;height:33px}
+  #read-desk .rd-lesson .rd-steps>div [data-r=next]{flex:none;width:auto}
+  #read-desk .rd-lesson .rd-steps>div [data-r=prev]{min-width:30px}
+  #read-desk .rd-lesson .rd-sequence{flex:none}
+  #read-desk .rd-lesson .rd-instruction{min-width:0}
+  #read-desk .rd-steps [data-r=prev]{display:inline-flex}
+  #read-desk .rd-sequence>div{gap:3px;flex-wrap:nowrap}
+  #read-desk .rd-sequence button{font-size:12px;min-width:20px;width:22px;min-height:24px;padding:1px}
+}
+@media (max-height:550px) and (min-width:540px) and (max-width:740px){
+  #read-desk .rd-cut-sliders .rd-cut-field{flex-flow:column nowrap}
+  #read-desk .rd-lesson .rd-steps button{font-size:12px;padding-inline:6px}
+  #read-desk:not(.rd-exam,.rd-placing) .rd-lesson:not(:has(.rd-cut-count)){
+    display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 8px
+  }
+  #read-desk .rd-lesson .rd-sequence{grid-area:2/1}
+  #read-desk .rd-lesson .rd-instruction{grid-area:1/1/2/3}
+  #read-desk .rd-lesson .rd-steps{grid-area:2/2;justify-content:flex-end}
+  #read-desk .rd-tools .cut-progress{display:none}
+}
+@media(max-height:350px) and (orientation:landscape) and (min-width:540px){
+  #read-desk:not(.rd-exam,.rd-placing) .rd-lesson:not(:has(.rd-cut-count)){gap:2px}
+  #read-desk:not(.rd-exam,.rd-placing) .rd-selection{font-size:11px}
+  #read-desk:not(.rd-exam,.rd-placing) .rd-selection button{padding-inline:2px}
+  #read-desk .rd-instruction strong{font-size:13px}
+  #read-desk .rd-lesson .rd-steps button{height:29px;min-height:29px;padding-block:2px}
+  #read-desk .rd-cut-sliders .rd-cut-field{font-size:11.5px}
+}
+@media(max-height:550px) and (min-width:540px) and (max-width:610px){
+  html body.reading-now #appbar{gap:5px}
+  html body.reading-now #appbar #doc-tabs{gap:3px;padding:0}
+  html body.reading-now #appbar #doc-tabs :is(.mode-tab,#open-print,#open-assembly){padding-inline:1px}
+  html body.reading-now #appbar #study-toggle svg{display:none}
+}

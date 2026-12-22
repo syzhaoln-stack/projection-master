@@ -64,7 +64,9 @@ export async function acceptSelection(selection){
      const {auditLessonWithExactKernel}=await import('../replicad-kernel-client.js');
      source=await auditLessonWithExactKernel({...selection.payload,printCopy:true});
    }
-   return {...partFromSource(p,source),id:'modified',sourceId:p.id,name:p.name+' · 当前步骤',parametersUsed:selection.payload};
+   const trial=selection.trial;
+   const suffix=trial==='after'?'试切副本':trial==='before'?'切前原件':'当前步骤';
+   return {...partFromSource(p,source),id:'modified',sourceId:p.id,trial,name:p.name+' · '+suffix,parametersUsed:selection.payload};
  }
  if(selection.type==='geometry')return fromGeometry(selection.geometry,selection.name,selection.extension);
  if(selection.type==='assembly')return selection.part;

@@ -2802,9 +2802,10 @@ export function printSelection(){
   const bracket=readingDesk?.bracket();
   if(bracket)return {type:'example',id:bracket};
   if(state.mode==='compound'){
-    const current=compoundController.getFabricationSource();
+    const draft=readingDesk?.printDraft();
+    const current=compoundController.getFabricationSource(draft?.proposal);
     if(!current)throw new Error('请合拢构件、退出独立观察，待单一实体校核完成后再转入打印。');
-    return {type:'compound',...current};
+    return {type:'compound',...current,trial:draft?.trial};
   }
   if(state.mode!=='explore'&&state.mode!=='quiz')return null;
   if(state.currentModel==='imported'&&state.importedGeometry) {

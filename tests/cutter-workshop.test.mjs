@@ -7,7 +7,8 @@ import {constructionSection,selectSection} from '../reading/construction-section
 import {BufferGeometry,Float32BufferAttribute} from 'three';
 import {Brush,Evaluator,INTERSECTION,computeMeshVolume} from 'three-bvh-csg';
 import {COMPOUND_LESSONS,createCompoundLessonState} from '../compound-projection-lessons.js';
-import {nextCut,newSurface} from '../reading/cut-plan.js';
+import {nextCut,newSurface,cutHint,alignHole} from '../reading/cut-plan.js';
+import {holeGuide} from '../reading/cutter-sheet.js';
 import {cutterShape} from '../reading/cutter-model.js';
 import {faceBook} from '../reading/face-map.js';
 import fs from 'node:fs';import {inflateSync} from 'node:zlib';
@@ -50,6 +51,48 @@ for(const lesson of COMPOUND_LESSONS){
  assert.equal(nextCut(lesson,state),null);
  });
 }
+test('the selected uncut hole wins, with textbook order for stale and unknown tools',()=>{
+ const lesson=COMPOUND_LESSONS[0],state=createCompoundLessonState(lesson);
+ state.activeCutterId='base-hole-right';
+ state.stageIndex=2;
+ assert.equal(nextCut(lesson,state).id,'bore');
+ state.stageIndex=3;
+ assert.equal(nextCut(lesson,state).id,'base-hole-right');
+ state.appliedCutters=['base-hole-right'];
+ assert.equal(nextCut(lesson,state).id,'bore');
+ state.activeCutterId='bogus';
+ assert.equal(nextCut(lesson,state).id,'bore');
+ state.appliedCutters.push('bore');
+ assert.equal(nextCut(lesson,state).id,'base-hole-left');
+});
+
+test('alignment compares against a real drilled hole in either order, including a custom depth',()=>{
+ const lesson=COMPOUND_LESSONS[0];
+ for(const side of ['left','right']){
+   const first='base-hole-'+side;
+   const state={...createCompoundLessonState(lesson),stageIndex:3,activeCutterId:first,appliedCutters:[]};
+   const tool=nextCut(lesson,state);
+   assert.match(cutHint(tool),/黄圆/);
+   assert.equal(holeGuide(tool,'top'),'');
+   state.cutterValues[first].z=1.2;
+   state.appliedCutters.push(first);
+   state.activeCutterId=side==='left'?'base-hole-right':'base-hole-left';
+   const second=nextCut(lesson,state);
+   assert.match(cutHint(second),/相差 1\.5 mm.*12 mm/);
+   const [x,z]=second.axes;
+   assert.match(holeGuide(second,'top'),/data-hole-guide="offset"/);
+   assert.equal(holeGuide(second,'front'),'');
+   assert.equal(holeGuide(second,'side'),'');
+   assert.equal(alignHole(second,z,1.18,true),1.2);
+   assert.equal(alignHole(second,z,1.16,true),1.16);
+   assert.equal(alignHole(second,z,1.18,false),1.18);
+   assert.equal(alignHole(second,x,1.18,true),1.18);
+   second.values.z=1.2;
+   assert.match(holeGuide(second,'top'),/data-hole-guide="aligned"/);
+   assert.match(cutHint(second),/同一条水平线/);
+ }
+});
+
 test('relative size of 5-6 slot and the original half-mm base bore centre are preserved',()=>{
  const lesson=COMPOUND_LESSONS[2],s=createCompoundLessonState(lesson);
  const v=nextCut(lesson,s);

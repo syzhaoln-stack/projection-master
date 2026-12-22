@@ -40,10 +40,14 @@ export function createStudyScene(host,onSelect){
   rim.position.set(-.7,.7,.5);
   const light=new T.HemisphereLight(0xf5faff,0x7a96ca,1.6);
   light.position.set(0,0,1);
+  // The lower face of a slot may be the point of the lesson. Keep it
+  // readable while the part is turned upside down under the fixed key.
+  const bounce=new T.DirectionalLight(0xd8ecff,1.2);
+  bounce.position.set(0,0,-1);
   const shadow=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShadowMaterial({opacity:.14,depthWrite:false,color:0x244464}));
   shadow.receiveShadow=true;
   const shape=new T.Group(),selection=new T.Group();
-  scene.add(shadow,shape,selection,light,lamp,lamp.target,rim);
+  scene.add(shadow,shape,selection,light,lamp,lamp.target,rim,bounce);
   const ray=new T.Raycaster();
   ray.firstHitOnly=true;
   const marker=host.querySelector('.rd-point'),tag=host.querySelector('.rd-bearing');
@@ -184,7 +188,7 @@ export function createStudyScene(host,onSelect){
     // Do not rotate the object when the user taps an already visible patch.
     const tri=hit.group,local=V(...point).sub(mid).normalize();
     const candidates=[];
-    if(n)candidates.push(V(...n).add(V(.35,-.48,.32)),V(...n));
+    if(n)candidates.push(V(...n).add(V(.35,-.48,.32)),V(...n).add(V(.1,-.17,.02)),V(...n));
     candidates.push(local.add(V(.18,-.12,.36)),V(-1,-.1,.18),V(.25,1,.64),
      V(.2,-1,.5),V(.13,-.27,1),V(.16,.3,-1),V(-1,-.12,.68),V(.05,-.01,1),V(.02,.01,-1));
     const choice=candidates.map(q=>q.normalize()).find(d=>(!n||d.dot(V(...n))>.11)&&!blocked(point,d.toArray()));
@@ -216,7 +220,7 @@ export function createStudyScene(host,onSelect){
       const params={color:behind?0x2eeed4:0x20c9b2,depthWrite:!!hit.mesh,side:T.DoubleSide,
         depthFunc:behind?T.GreaterDepth:T.LessEqualDepth,transparent:true,
         opacity:behind?.23:.94,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2};
-      const ink=new T.Mesh(geometry,behind?new T.MeshBasicMaterial(params):new T.MeshStandardMaterial({...params,roughness:.65,metalness:.03}));
+      const ink=new T.Mesh(geometry,behind?new T.MeshBasicMaterial(params):new T.MeshStandardMaterial({...params,emissive:0x006252,emissiveIntensity:.46,roughness:.65,metalness:.03}));
       ink.renderOrder=behind?1:2;
       selection.add(ink);
     }

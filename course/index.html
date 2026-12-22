@@ -26,7 +26,7 @@
       <fieldset><legend>播放方式</legend><label><input type="radio" name="auto" checked value="no">分段</label><label><input type="radio" name="auto" value="yes">连播</label></fieldset>
     </div>
     <div class="screen" id="screen">
-      <div id="frame"><video aria-label="机械制图操作实录，画面下方含要点字幕" id="film" playsinline preload="auto" src="./walkthrough.mp4"></video></div>
+      <div id="frame"><video aria-label="机械制图操作实录，画面下方含要点字幕" id="film" playsinline preload="auto"></video></div>
       <div class="cue" id="cue" aria-hidden="true"></div>
       <div class="player">
         <button id="play" aria-label="播放"></button>
@@ -61,6 +61,7 @@
       </div>
     </article>
     <div class="resources"><a id="paper" href="./worksheet.html" target="_blank" rel="noopener">打印任务单</a>
+    <a id="other-film" href="./index.html?film=projection">选面与移刀</a>
     <a id="build51" href="./build51.mp4" target="_blank" rel="noopener" hidden>逐孔操作实录</a>
     <details class="transcript">
       <summary>文字讲解</summary>
@@ -74,6 +75,7 @@
     <div id="contents"></div>
   </aside>
 </main>
+<script src="./projection-steps.js"></script>
 <script src="./guide.js"></script>
 </body>
 </html>

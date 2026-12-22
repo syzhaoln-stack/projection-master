@@ -232,6 +232,28 @@ function axes(modelId, p, bounds) {
   return data;
 }
 
+// An oblique plane z=h+s x intersects the vertical cylinder in an ellipse.
+// The general HLR export approximates this trim by only fourteen chords in
+// plan. Use the generating dimensions to keep both views exact at any zoom.
+export function obliqueProjection(view, {radius:r,cutCenterHeight:h,cutSlope:s}) {
+  const rise=+(r*Math.abs(s)).toFixed(9);
+  if(!(r>0&&h>rise&&rise>0))throw new RangeError('Expected a complete oblique cut above the base.');
+  if(view==='top'){
+    return {visiblePathData:[`M ${-r} 0 A ${r} ${r} 0 0 1 ${r} 0 A ${r} ${r} 0 0 1 ${-r} 0 Z`],hiddenPathData:[]};
+  }
+  const bottom=`M ${-r} 0 L ${r} 0`;
+  if(view==='front'){
+    const left=+(h-r*s).toFixed(9),right=+(h+r*s).toFixed(9);
+    return {visiblePathData:[`${bottom} L ${r} ${-right} L ${-r} ${-left} Z`],hiddenPathData:[]};
+  }
+  // From -X, a rising cut exposes its entire rim. Reversing the slant
+  // puts only the lower semi-ellipse behind the nearer cylinder wall.
+  const sides=`M ${-r} ${-h} L ${-r} 0 L ${r} 0 L ${r} ${-h}`;
+  const upper=`M ${-r} ${-h} A ${r} ${rise} 0 0 1 ${r} ${-h}`;
+  const lower=`M ${r} ${-h} A ${r} ${rise} 0 0 1 ${-r} ${-h}`;
+  return {visiblePathData:s>0?[sides,upper,lower]:[sides,upper],hiddenPathData:s>0?[]:[lower]};
+}
+
 function projection(shape, view, bounds, centerlinePathData, entry) {
   const [min, max] = bounds;
   const pad = Math.max(...max.map((v, i) => v - min[i])) * 0.04;
@@ -241,6 +263,10 @@ function projection(shape, view, bounds, centerlinePathData, entry) {
     top: [min[0] - pad, min[1] - pad, max[0] - min[0] + 2 * pad, max[1] - min[1] + 2 * pad]
   };
   const cameraPlane = { front: 'front', side: 'right', top: 'bottom' }[view];
+  if(entry.id==='textbookObliqueCylinder'){
+    return {cameraPlane,frame:frames[view],viewBox:frames[view].join(' '),centerlinePathData,
+      ...obliqueProjection(view,entry.parameters)};
+  }
   const { visible, hidden } = drawProjection(shape, cameraPlane);
   let visiblePathData = visible.toSVGPaths().flat(Infinity).filter(Boolean);
   if (entry.id === 'textbookValveAdapter' && view !== 'side') {

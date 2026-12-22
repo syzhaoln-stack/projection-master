@@ -1,3 +1,4 @@
+import {hiddenStrokes} from '../reading/hidden-strokes.js';
 import {planFor} from '../reading/bracket.js';
 import {clearanceDiagram} from '../reading/bracket-detail.js';
 import {btn,glyph,field,row,note,link,badge,tab,flow,option,sourceTag,swatches,swatchNames} from './ui.js';
@@ -106,7 +107,7 @@ function poses(s){
 }
 export function drawingSvg(a,label){
  const [x,,w]=a.viewBox.split(/[ ,]+/).map(Number);
- const shapes=(key,attrs)=>(a[key]||[]).map(path=>`<path d="${esc(path)}" vector-effect="non-scaling-stroke" ${attrs}/>`).join('');
+ const shapes=(key,attrs)=>(key==='hiddenPathData'?hiddenStrokes(a):a[key]||[]).map(path=>`<path d="${esc(path)}" vector-effect="non-scaling-stroke" ${attrs}/>`).join('');
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${esc(a.viewBox)}" role="img" aria-label="${label}">
    <g fill="none" stroke="#1e3756" stroke-width="1.65" ${a.horizontalMirrored?'transform="translate('+(2*x+w)+' 0) scale(-1 1)"':''}>
    ${shapes('hiddenPathData','stroke-width="1" stroke-dasharray="5 3"')}${shapes('visiblePathData','')}

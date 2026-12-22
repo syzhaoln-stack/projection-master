@@ -9,6 +9,8 @@ import { createTextbookMechanicalModels } from '../textbook-mechanical-models.js
 import { auditTextbookMechanicalShape,buildTextbookMechanicalShape } from '../textbook-mechanical-geometry.js';
 import { devices, materials } from '../print/profiles.js';
 import { prepareBrackets } from './prepare-brackets.mjs';
+import { prepareCases } from './prepare-cases.mjs';
+import { prepareProjectionSheet } from './prepare-projection-sheet.mjs';
 import { prepareReadings } from './prepare-readings.mjs';
 import { prepareAssemblyParts } from './assembly-parts.mjs';
 import { prepareSpecimens } from './fit-specimen.mjs';
@@ -64,5 +66,7 @@ if (await readFile(stamp, 'utf8').catch(() => '') === hash &&
 }
 await prepareReadings(dir, async()=>kernel??=await loadExactKernel());
 await prepareBrackets(dir, async()=>kernel??=await loadExactKernel());
+await prepareCases(dir, async()=>kernel??=await loadExactKernel());
+await prepareProjectionSheet(dir);
 await prepareAssemblyParts(dir, async()=>kernel??=await loadExactKernel());
 await prepareSpecimens(dir, async()=>kernel??=await loadExactKernel());

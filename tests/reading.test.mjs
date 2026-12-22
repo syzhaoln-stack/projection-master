@@ -26,6 +26,19 @@ test('first-angle coordinates retain the two shared dimensions in each pair of v
     assert.deepEqual(project(rayOrigin(q,v,42),v),q);
   }
 });
+test('landscape tool labels leave more drawing space while preserving first-angle alignment',()=>{
+ const p={front:{frame:[-22,-27,44,29]},top:{frame:[-22,-16,44,32]},side:{frame:[-16,-27,32,29]}};
+ for(const [w,h] of [[320,109],[388,156],[480,187]]){
+   const normal=sheetLayout(p,w,h),wide=sheetLayout(p,w,h,'',{tool:true});
+   assert.ok(wide.rail>0&&wide.scale>1.09*normal.scale);
+   const {front:f,top:t,side:s}=wide.boxes;
+   approx(f.left,t.left);approx(f.top,s.top);approx(t.height,s.width);
+   assert.ok(f.left>=wide.rail-.001&&s.left+s.width<=w-wide.rail+.001);
+   assert.ok(f.top+f.height<t.top&&t.top+t.height<=h);
+   assert.equal(sheetLayout(p,w,h,'front',{tool:true}).rail,0);
+ }
+});
+
 test('the teaching examples cover every construction step and textbook model',()=>{
   assert.equal(references.length,14);
   assert.equal(all.length,22);

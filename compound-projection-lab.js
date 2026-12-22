@@ -1,3 +1,4 @@
+import {hiddenStrokes} from './reading/hidden-strokes.js';
 import { ADDITION, Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
@@ -7,7 +8,7 @@ import { syncFaces, syncLines } from 'replicad-threejs-helper';
 import { createFaceSelection, disposeFaceSelection, isVisibleModelMesh } from './projection-selection.js';
 import { auditLessonWithExactKernel } from './replicad-kernel-client.js?v=8.3.0';
 import {faceBook} from './reading/face-map.js';
-import {nextCut} from './reading/cut-plan.js';
+import {nextCut,teachingAxis,axisReading,remainingWall,snapValue} from './reading/cut-plan.js';
 import {setupCompoundSheet} from './compound-sheet.js';
 import {featureLines,setLineWeight} from './reading/feature-lines.js';
 import {bindConstructionDemo,holeOrder,holeProgress,isHoles,stepButtons,taskPlan} from './compound-task-guide.js';
@@ -1702,23 +1703,45 @@ export function createCompoundProjectionLab({
     return latestModelRoot;
   }
 
-  function displayExactProjections() {
-    if (!exactKernelResultReady()) return null;
-    const projections = exactKernelAudit.result?.projections;
+  function displayExactProjections(projections = exactKernelResultReady() && exactKernelAudit.result?.projections) {
+    if (!projections) return null;
     if (lesson.id !== 'example-5-5' || !state.display.showDimensions) return projections;
     return Object.fromEntries(Object.entries(projections).map(([view, item]) => [view, example55DimensionProjection(item, view, true)]));
   }
 
+  // An unapplied tool changes the preview, never the solid. While the
+  // worker is busy, keep a matching verified drawing or leave the frames
+  // clear. Triangulation diagonals look like false edges to a beginner.
+  let lastDrawing;
+  function drawingKey(){
+    const cutters=state.appliedCutters.map(id=>[id,state.cutterValues[id]]);
+    return JSON.stringify([lesson.id,state.stageIndex,state.parameters,cutters]);
+  }
   function syncProjectionImages() {
     if (!doc || !projectionImageProvider) return;
-    const exactProjections = displayExactProjections();
+    const current = displayExactProjections();
+    const computing = !current && exactKernelVisualEligible()
+      && !['error','failed'].includes(exactKernelAudit.status);
+    if(current)lastDrawing={key:drawingKey(),views:exactKernelAudit.result.projections};
+    const unchanged=computing&&lastDrawing?.key===drawingKey();
+    const exactProjections=unchanged?displayExactProjections(lastDrawing.views):current;
+    const waitForInk=computing&&!unchanged;
+    dom.projectionBoard?.classList.toggle('is-forming',waitForInk);
     ['front', 'side', 'top'].forEach(view => {
       const image = doc.querySelector(`[data-compound-image="${view}"]`);
+      if(waitForInk){
+        if(image){
+          image.dataset.projectionSource='pending';
+          image.removeAttribute?.('src');
+        }
+        return;
+      }
       const exactProjection = exactProjections?.[view] || null;
       const src = exactProjection ? kernelProjectionDataUrl(exactProjection, view) : projectionImageProvider(view);
       if (image && src) {
         if (image.getAttribute('src') !== src) image.src = src;
         image.dataset.projectionSource = exactProjection ? 'exact-brep' : 'interactive-preview';
+        if(unchanged)image.dataset.projectionSource='unchanged-brep';
       }
     });
     syncAlignedProjectionLayout(exactProjections);
@@ -1739,7 +1762,7 @@ export function createCompoundProjectionLab({
     });
     const [longDash, gap, dot] = drawing.centerDash;
     const hidden = state.display.showHidden
-      ? item.hiddenPathData.map(path => `<path d="${path}" vector-effect="non-scaling-stroke"/>`).join('')
+      ? hiddenStrokes(item).map(path => `<path d="${path}" vector-effect="non-scaling-stroke"/>`).join('')
       : '';
     const visible = item.visiblePathData.map(path => `<path d="${path}" vector-effect="non-scaling-stroke"/>`).join('');
     const centerlines = (item.centerlinePathData || [])
@@ -1881,7 +1904,9 @@ export function createCompoundProjectionLab({
   }
 
   let focusKey = '';
+  let progressListener;
   function renderSequence() {
+    if(active)progressListener?.();
     if (!dom.sequence) return;
     const plan = taskPlan(lesson, state);
     const step = state.stageIndex;
@@ -1910,8 +1935,11 @@ export function createCompoundProjectionLab({
     const opening=lesson.id==='example-5-1' && step===0 && plan.kind==='advance';
     const caption=opening
       ? '<span class="mobile-study-prompt">找到底板的两个圆角</span><span class="paper-study-prompt">'+headline+'</span>' : headline;
-    const prompt=opening
-      ? '<span class="mobile-study-prompt">点<button type="button" data-open-sheet>三视图</button>，在俯视图里找圆角。</span><span class="paper-study-prompt">'+detail+'</span>' : detail;
+    const start=lesson.id==='example-5-6'?'在主视图找底板左端。':'在主视图找左上角。';
+    const entry=step===0&&plan.kind==='advance';
+    const cue=opening?'在俯视图里找圆角。':entry?start:detail;
+    const prompt=entry||/(主|俯|左)视图/.test(detail)
+      ? '<span class="mobile-study-prompt">点<button type="button" data-open-sheet>三视图</button>，'+cue+'</span><span class="paper-study-prompt">'+detail+'</span>' : detail;
     const next = plan.kind!=='restore'&&nextCut(lesson,state);
     const study = plan.kind==='restore' ? '' : `<div class="task-direct">
       <button type="button" data-study-open="face">看面投影</button>
@@ -2027,12 +2055,20 @@ export function createCompoundProjectionLab({
   }
 
   function axisText(axis,value){
+    // Hole positions are quoted in tenths of a millimetre throughout 5-1.
     if(lesson.id==='example-5-1')return (Number(value)*10).toFixed(1)+' mm';
-    return Number(value).toFixed(2)+(axis.unit==='°'?'°':' 格');
+    return axisReading(teachingAxis(cutterDefinition(state.activeCutterId),axis),value);
   }
   function axisName(axis){
-    if(lesson.id!=='example-5-1')return axis.label;
+    if(lesson.id!=='example-5-1')return teachingAxis(cutterDefinition(state.activeCutterId),axis).label;
     return {x:'左右偏移',y:'距底面高度',z:'前后偏移'}[axis.id]||axis.label;
+  }
+  function updateWallHint(id,values){
+    const note=dom.booleanWorkbench.querySelector('.compound-drag-note');
+    const wall=remainingWall(id,values);
+    if(!note||!wall)return;
+    note.textContent=wall.text;
+    note.classList.toggle('thin-wall',wall.warning);
   }
 
   function renderBooleanWorkbench() {
@@ -2065,7 +2101,7 @@ export function createCompoundProjectionLab({
         ${activeCutter.axes.map(axis => `
           <label class="compound-cutter-axis">
             <span>${axisName(axis)}</span>
-            <input type="${axis.unit === '°' ? 'number' : 'range'}" min="${axis.min}" max="${axis.max}" step="${plan.holes ? .01 :axis.step}" value="${values[axis.id]}" aria-label="${axisName(axis)}" aria-valuetext="${axisText(axis,values[axis.id])}" data-cutter-axis="${axis.id}" data-cutter-id="${activeCutter.id}">
+            <input type="${axis.unit === '°' ? 'number' : 'range'}" min="${axis.min}" max="${axis.max}" step="${axis.unit==='°'?'any':axis.step}" value="${values[axis.id]}" aria-label="${axisName(axis)}" aria-valuetext="${axisText(axis,values[axis.id])}" data-cutter-axis="${axis.id}" data-cutter-id="${activeCutter.id}">
             <output>${axisText(axis,values[axis.id])}</output>
           </label>
         `).join('')}
@@ -2082,6 +2118,7 @@ export function createCompoundProjectionLab({
           <button type="button" class="compound-secondary-action" data-boolean-action="reset-cutters">${plan.holes?"恢复标准孔位":"恢复刀具位置"}</button>
       </div>
     `;
+    updateWallHint(activeCutter.id,values);
   }
 
   function renderAssemblyWorkbench() {
@@ -2692,7 +2729,7 @@ export function createCompoundProjectionLab({
     drag.cutter.axes.filter(axis=>drag.cutter.dragPlane.includes(axis.id)).forEach(axis => {
       const axisDelta = axis.id === 'x' ? delta.x : axis.id === 'y' ? delta.y : delta.z * drag.mirror;
       const raw = drag.startValues[axis.id] + axisDelta;
-      values[axis.id] = Number(clamp(raw, axis.min, axis.max).toFixed(lesson.id==='example-5-1'?2:3));
+      values[axis.id] = snapValue(axis,raw,drag.cutter.defaults[axis.id],true);
     });
     scheduleRebuild({ fullRender: false });
     renderBooleanWorkbench();
@@ -2870,6 +2907,7 @@ export function createCompoundProjectionLab({
       const valueText=axisText(axis,state.cutterValues[cutterId][axisId]);
       event.target.setAttribute('aria-valuetext',valueText);
       if (output) output.textContent = valueText;
+      updateWallHint(cutterId,state.cutterValues[cutterId]);
       scheduleRebuild({ fullRender: false });
       return;
     }
@@ -3164,8 +3202,8 @@ export function createCompoundProjectionLab({
     return { restored: true, context: getAiContext() };
   }
 
-  // The teaching handle moves a draft. Keep the current B-rep and print
-  // source intact until both the cut and its three projections are verified.
+  // The teaching handle moves a draft. The studio may take a checked
+  // copy, but only the explicit confirmation changes the drawing.
   const approvedCuts = new WeakMap();
   async function previewTeachingCut(id, values) {
     const plan = nextCut(lesson, state);
@@ -3186,7 +3224,7 @@ export function createCompoundProjectionLab({
     if (!source?.facts?.passed || !source?.projections || !source?.renderMesh)
       throw new Error('当前切法未通过形体核对，请移近教材位置再试。');
     const proposal = { source };
-    approvedCuts.set(proposal, { plan, before, next });
+    approvedCuts.set(proposal, { plan, before, next, payload });
     return proposal;
   }
 
@@ -3215,16 +3253,33 @@ export function createCompoundProjectionLab({
     return plan.nextIndex;
   }
 
-  function restoreTeachingHoles(ids) {
-    if (lesson.id !== 'example-5-1' || !ids.length || ids.some(id => !holeOrder.includes(id))) return;
+  function restoreTeachingHoles(ids,{preview=false,tool=null}={}) {
+    if (lesson.id !== 'example-5-1' || !Array.isArray(ids) || ids.some(id => !holeOrder.includes(id))) return false;
     state.stageIndex = 3;
     state.appliedCutters = [...new Set(ids)];
+    state.activeCutterId = tool;
     state.activeCutterId = nextCut(lesson, state)?.id || ids.at(-1);
-    state.showCutter = false;
+    state.showCutter = preview&&state.appliedCutters.length<3;
     refreshTask();
+    return true;
+  }
+
+  function getFabricationSource(proposal) {
+    if (!active || !exactKernelResultReady()) return null;
+    const record = proposal && approvedCuts.get(proposal);
+    if (proposal && (!record || record.before !== exactKernelStateKey()))
+      throw new Error('形体已变化，请重新预览这次切除。');
+    const source = proposal ? proposal.source : exactKernelAudit.result;
+    if (source.facts.solidCount !== 1) return null;
+    const payload = record ? structuredClone(record.payload) : exactKernelPayload();
+    if (payload.lessonId === 'example-5-1' && payload.appliedCutters.includes('bore') &&
+        remainingWall('bore',payload.cutterValues.bore)?.warning)
+      throw new Error('圆筒最薄处为 0 mm。请将中心孔移向轴线，留出壁厚再进入打印工作台。');
+    return {source,payload,key:record ? JSON.stringify(payload) : exactKernelStateKey()};
   }
 
   const controller = {
+    onStudyProgress(fn){progressListener=fn;},
     previewTeachingCut,
     commitTeachingCut,
     restoreTeachingHoles,
@@ -3245,8 +3300,7 @@ export function createCompoundProjectionLab({
     canRead: exactKernelVisualEligible,
     getReadingSource: () => active && exactKernelResultReady()
       ? { source: exactKernelAudit.result, payload: exactKernelPayload() } : null,
-    getFabricationSource: () => active && exactKernelResultReady() && exactKernelAudit.result.facts.solidCount === 1
-      ? {source:exactKernelAudit.result, payload:exactKernelPayload(), key:exactKernelStateKey()} : null,
+    getFabricationSource,
     getVerification: () => ({
       status: exactKernelAudit.status,
       ready: Boolean(exactKernelResultReady()),

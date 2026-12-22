@@ -1,6 +1,6 @@
 # 现代机械制图 · 读图、打印与装配
 
-机械工作流本地版 9.0。原工作区已在 `mechanical-before-print-20261222` 留档，对应提交 `bcbefc6`。新版在 `feature/mechanical-print-lab` 开发。
+机械工作流本地版 9.1。上个课堂版本为 `f16af60`。原工作区已在 `mechanical-before-print-20261222` 留档，对应提交 `bcbefc6`。新版在 `feature/mechanical-print-lab` 开发。
 
 ## 打开
 
@@ -17,6 +17,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-projection-maste
 | 建议从这里开始 | 入口 | 用途 |
 |---|---|---|
 | [课堂导览](http://127.0.0.1:5187/course/index.html) | `-Guide` | 13 段操作实录，逐段暂停、局部放大、迁移题、进入实验 |
+| [选面与移刀演示](http://127.0.0.1:5187/course/index.html?film=projection) | `-ProjectionGuide` | 从一个圆环、整段筒身到移刀试切，分段讲解，每段可动手验证 |
+| [看肋板和侧面](http://127.0.0.1:5187/?mode=compound&model=textbook51&stage=3&face=1&part=1) | `-Faces` | 比较单面和整块构件在主、俯、左三图中的范围 |
+| [在图上移刀](http://127.0.0.1:5187/?mode=compound&model=textbook56&stage=1&cut=1) | `-Cut` | 拖动黄色手柄或图中黄区，点数字可直接输入毫米数。先看切后，再决定是否切除 |
+| [通槽开口练习](http://127.0.0.1:5187/?mode=lab&lesson=point&chapter=5) | `-Chapter 5` | 先判断开口，再打开同题三视图选面核对 |
 | [点的投影](http://127.0.0.1:5187/?mode=lab&lesson=point) | `-Point` | 改一个坐标，跟踪三个投影。手动展开投影面 |
 | [每章一例](http://127.0.0.1:5187/?mode=lab&lesson=point&chapter=3) | `-Chapter 3` | 第 1 至 13 章，每章 A、B 两题。演示后要独立操作才记完成 |
 | [例 5-1](http://127.0.0.1:5187/?mode=compound&model=textbook51&stage=1) | `-Reading` | 逐步构形、点棱联动、三等关系 |
@@ -30,7 +34,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-projection-maste
 | [剖开看传动](http://127.0.0.1:5187/?mode=assembly&kit=vice&cut=1) | `-Section` | 拖动方头，核对钳口开度 |
 | [空间练习](http://127.0.0.1:5187/?mode=quiz) | `-Practice` | 先判断，再显示证据，最后重练错题 |
 
-[学生任务单](http://127.0.0.1:5187/course/worksheet.html) 和 [教师核对页](http://127.0.0.1:5187/course/worksheet.html?teacher=1) 可按 A4 打印。导览的段号与教材章号分别编排。更多链接、依据、数据限制和复核命令见 [课堂与技术说明](docs/print-assembly-lab.md)。
+选面与移刀可打印[练习纸](http://127.0.0.1:5187/course/projection-sheet.html)与[教师核对页](http://127.0.0.1:5187/course/projection-sheet.html?teacher=1)。第 5 章教学流程和几何边界见[课堂说明](docs/print-assembly-lab.md#用十分钟看面移刀和验图)。
+
+原导览的[学生任务单](http://127.0.0.1:5187/course/worksheet.html) 和 [教师核对页](http://127.0.0.1:5187/course/worksheet.html?teacher=1) 可按 A4 打印。导览的段号与教材章号分别编排。更多链接、依据、数据限制和复核命令见 [课堂与技术说明](docs/print-assembly-lab.md)。
 
 ## 运行条件
 

@@ -37,16 +37,16 @@ export const COMPOUND_LESSONS = Object.freeze([
     },
     cutters: [
       { id: 'bore', symbol: 'B1', label: '中心圆柱孔', toolType: '沿前后方向贯穿的圆柱刀具', dragPlane: 'xy', target: '圆筒A2', defaults: { x: 0, y: 2.05 }, axes: [
-        { id: 'x', label: '孔中心 X', min: -0.4, max: 0.4, step: 0.02, unit: '格' },
-        { id: 'y', label: '孔中心 Y', min: 1.75, max: 2.35, step: 0.02, unit: '格' }
+        { id: 'x', label: '孔中心 X', min: -0.4, max: 0.4, step: 0.01, unit: '格' },
+        { id: 'y', label: '孔中心 Y', min: 1.75, max: 2.35, step: 0.01, unit: '格' }
       ] },
       { id: 'base-hole-left', symbol: 'B2', label: '左底板孔', toolType: '竖直贯穿圆柱刀具', dragPlane: 'xz', target: '底板A0', defaults: { x: -1.55, z: 1.05 }, axes: [
-        { id: 'x', label: '孔中心 X', min: -1.85, max: -0.85, step: 0.02, unit: '格' },
-        { id: 'z', label: '孔中心 Z', min: 0.7, max: 1.3, step: 0.02, unit: '格' }
+        { id: 'x', label: '孔中心 X', min: -1.85, max: -0.85, step: 0.01, unit: '格' },
+        { id: 'z', label: '孔中心 Z', min: 0.7, max: 1.3, step: 0.01, unit: '格' }
       ] },
       { id: 'base-hole-right', symbol: 'B3', label: '右底板孔', toolType: '竖直贯穿圆柱刀具', dragPlane: 'xz', target: '底板A0', defaults: { x: 1.55, z: 1.05 }, axes: [
-        { id: 'x', label: '孔中心 X', min: 0.85, max: 1.85, step: 0.02, unit: '格' },
-        { id: 'z', label: '孔中心 Z', min: 0.7, max: 1.3, step: 0.02, unit: '格' }
+        { id: 'x', label: '孔中心 X', min: 0.85, max: 1.85, step: 0.01, unit: '格' },
+        { id: 'z', label: '孔中心 Z', min: 0.7, max: 1.3, step: 0.01, unit: '格' }
       ] }
     ],
     stages: [
@@ -140,7 +140,7 @@ export const COMPOUND_LESSONS = Object.freeze([
     cutters: [
       { id: 'cut-iii', symbol: 'B1 / Ⅲ', label: '前部方槽', toolType: '长方体刀具', dragPlane: 'xy', target: '整体A的圆柱区', defaults: { x: 0.55, y: 2.4 }, axes: [
         { id: 'x', label: '槽中心 X', min: 0.25, max: 0.85, step: 0.02, unit: '格' },
-        { id: 'y', label: '槽深位置 Y', min: 2.2, max: 2.55, step: 0.02, unit: '格' }
+        { id: 'y', label: '槽深位置 Y', min: 2.2, max: 2.55, step: 0.01, unit: '格' }
       ] },
       { id: 'cut-iv', symbol: 'B2 / Ⅳ', label: '后部倒置拱形槽', toolType: '直边＋半圆底的倒置拱形棱柱', dragPlane: 'xy', target: '整体A的圆柱区', defaults: { x: 0.55, y: 1.9 }, axes: [
         { id: 'x', label: '圆弧槽 X', min: 0.25, max: 0.85, step: 0.02, unit: '格' },

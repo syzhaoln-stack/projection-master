@@ -10,7 +10,7 @@ import {createStudyScene} from './scene.js';
 import {views,names} from './projection.js';
 import {createDrill,attempt,prompt} from './locate-point.js';
 import {constructionSection,selectSection} from './construction-section.js';
-import {nextCut} from './cut-plan.js';
+import {nextCut,remainingWall} from './cut-plan.js';
 import {createWorkshop} from './cut-workshop.js';
 import {faceBook,explainSurface} from './face-map.js';
 import {studySet,namePick} from './face-lessons.js';
@@ -19,6 +19,7 @@ import './study-faces.css';
 import './quiz.css';
 import './bracket.css';
 import './cut-workshop.css';
+import './small-study.css';
 import {positionTask,trackChoice,practiceReport} from './practice.js';
 
 const navChapters={4:'截切体',5:'组合体',7:'零件表达',10:'装配接口',13:'AI 辅助制图'};
@@ -53,20 +54,30 @@ const layout=`<nav class="rd-nav" aria-label="选择教材案例"></nav>
   <section class="rd-lesson" aria-label="本步任务"></section>
   <div class="rd-wait" role="status" hidden>正在核对实体和三视图…</div>
   <div class="rd-toast" role="status" hidden></div>
-  <dialog class="rd-help">
-    <header><strong>怎样读这三张图</strong>${tool('dismiss','','close','',false,'关闭')}</header>
+  <dialog class="rd-help" aria-labelledby="rd-help-title">
+    <header><strong id="rd-help-title">怎样读这三张图</strong>${tool('dismiss','','close','',false,'关闭')}</header>
     <div class="rd-intro">
       <div class="rd-planes"><b>V　主视图<br><small>从前往后看</small></b><b>W　左视图<br><small>从左往右看</small></b><b>H　俯视图<br><small>从上往下看</small></b><em>第一角画法</em></div>
-      <p>例 5-1、5-5、5-6 到了切除步骤，可以点“移动切刀”。拖黄色手柄，或用滑杆调位置。虚线框是切刀，黄区是它碰到的材料。“看切后”可以先试切，返回调刀或确认。</p>
-      <p>点实体的面或图中轮廓内部，绿色表示整个面的投影。填色较浅的部分被挡住了。沿着平面看时，它会积聚成线。点“取点”或再点这个面可单独看 P 点。点棱线可追踪对应的线。</p>
-      <p>先在实体上找到橙色棱。点图名，实体会正对这张图。点角上的放大键，可单独看一张。</p>
-      <div class="rd-lines"><b></b>粗实线　可见轮廓<b></b>细虚线　被挡住的棱或轮廓<b></b>细点画线　中心或对称位置</div>
-      <p>橙色只指示所选棱投到哪里。图线以黑色为准。P 是取样点，实心表示可见，空心表示被遮挡。点在棱上的可见性按三角网格近似判断。</p>
-      <p>点图上的线，查看对应空间棱；同一投影位置可能有多条棱。没有对应棱时，按住 Shift 点实体表面可取前方一点。辅助线不属于零件图样。</p>
-      <p>点“补点”会暂时隐藏一张图的 P。根据另外两图点选位置，或在图板上用方向键移动，按住 Shift 微调，回车核对。点选允许少量屏幕误差，用于练习对应关系。</p>
+      <p>点图名，实体会正对这张图。点图名旁的放大键可单独看一张。</p>
+      <details name="rd-topic" data-topic="face"><summary>怎样找到同一个面？</summary>
+        <p>点实体的面或图中轮廓的内部。看绿色标记，它在三张图中可能是面，也可能积聚成线。浅绿部分被挡住了。</p>
+        <p>点“换个面”看下一处。例 5-1 和例 5-6 还可以从一个面切换到它所属的整块构件。</p>
+      </details>
+      <details name="rd-topic" data-topic="cut"><summary>怎样移动切刀？</summary>
+        <p>从切除前一步点“移动切刀”。拖黄色手柄或图中的黄区。用滑杆微调，或点数字输入，按回车确认。虚线框表示切刀，黄色表示待切材料。</p>
+        <p>点“看切后”检查新面。可以回去“继续调刀”，也可以“确认切除”。取消会保留原来的形体。</p>
+      </details>
+      <details name="rd-topic" data-topic="point"><summary>怎样选一条棱、取点和补点？</summary>
+        <p>点棱线，橙色标出它投到哪里。点同一个面两次或点“取点”放置 P。实心点可见，空心点被挡住，可见性由三角网格估算。</p>
+        <p>点“补点”后，看其余两图，在蓝框内补出 P。方向键可移动，按住 Shift 可微调，回车核对。</p>
+      </details>
+      <details name="rd-topic" data-topic="ink"><summary>实线、虚线和点画线怎样区分？</summary>
+        <div class="rd-lines"><b></b>粗实线　可见轮廓<b></b>细虚线　被挡住的棱或轮廓<b></b>细点画线　中心或对称位置</div>
+        <p>读轮廓时看黑色图线，颜色和辅助线用于追踪投影关系。</p>
+      </details>
       <p class="rd-more-tools"></p>
     </div>
-    <footer>${tool('dismiss','开始观察','check')}</footer>
+    <footer><a class="rd-instruction-film" target="_blank" rel="noopener" href="./course/index.html?film=projection">${icon('play',16)}<span>看操作演示</span></a>${tool('dismiss','开始观察','check')}</footer>
   </dialog>`;
 
 export function createReadingDesk(adapter){
@@ -90,6 +101,7 @@ export function createReadingDesk(adapter){
   trackChoice(root);
   let exam=null;
   let guided=query.get('view')!=='free'&&!query.has('gallery');
+  let fromLab='';
   let active=false,session=0,chapterMode=false,caseId='',number=0,scene,toastTimer;
   let item,tasks,custom=false,practice=false,answer=null,revealed=false,alternate=false,variants=[],which=0;
   const sheet=createSheet($('.rd-sheet'),pickDrawing,toggleFocus);
@@ -99,6 +111,7 @@ export function createReadingDesk(adapter){
   const isOpen=()=>active&&!root.hidden;
   const workshop=createWorkshop({root,scene:()=>scene,sheet,state,tool,compound,notice,setLink,
     returnToBook(){
+      if(fromLab==='cut')return restoreLab();
       scene.highlight(state.surface||state.selection);
       if(state.surface)scene.presentFace(state.surface);else scene.orient();
       paper();renderTask();setLink();
@@ -112,6 +125,7 @@ export function createReadingDesk(adapter){
         scene.aimed(draft.direction);
         scene.presentFace(draft.patch);
         select([draft.patch]);
+        if(remainingWall(draft.id,draft.values)?.warning)notice('内外圆相切，最薄处 0 mm。点“撤销上一孔”可重新定位。');
       }
     }});
   function pendingCut(){
@@ -176,11 +190,17 @@ export function createReadingDesk(adapter){
   function setLink(){
     if(!available()||document.documentElement.matches('.printing,.assembling'))return;
     const u=sceneURL();u.searchParams.set('mode',getMode());
-    if(caseId&&locate(caseId)){
-      u.searchParams.set('model',caseId);
-      u.searchParams.set('stage',number+1);
+    const freeLab=!active&&getMode()==='compound';
+    const model=freeLab?compoundModels[compound.getLesson().id]:caseId;
+    const index=freeLab?compound.getState().stageIndex:number;
+    if(model&&locate(model)){
+      u.searchParams.set('model',model);
+      u.searchParams.set('stage',index+1);
     }
-    if(!active)u.searchParams.set('view','free');
+    if(!active){
+      u.searchParams.set('view','free');
+      if(freeLab&&new URLSearchParams(location.search).get('guides')==='1')u.searchParams.set('guides','1');
+    }
     else if(state.cut)u.searchParams.set('cut','1');
     else if(state.surface){
       const n=faceList.findIndex(row=>row.group===state.surface.group);
@@ -189,13 +209,22 @@ export function createReadingDesk(adapter){
         if(state.surface.kind==='feature')u.searchParams.set('part','1');
       }
     }
-    if(chapterMode&&caseId==='textbook51'&&number===3){
-      const ids=compound.getState().appliedCutters;
-      if(ids.length&&ids.length<3)u.searchParams.set('holes',ids.join(','));
+    if((freeLab||chapterMode)&&model==='textbook51'&&index===3){
+      // Historically stage=4 with no extra fields was the complete solid.
+      // Distinguish an explicit zero from this default and keep the undo order.
+      const {appliedCutters:ids,activeCutterId}=compound.getState();
+      const canonical=compound.getLesson().stages[3].appliedCutters;
+      if(ids.join()!==canonical.join())u.searchParams.set('holes',ids.join(',')||'none');
+      const pending=canonical.filter(id=>!ids.includes(id));
+      if(pending.includes(activeCutterId)&&activeCutterId!==pending[0])u.searchParams.set('tool',activeCutterId);
     }
-    if(state.drill?.link)u.searchParams.set('task',state.drill.target);
-    history.replaceState(null,'',u);
+    if(active&&fromLab&&(state.cut||state.surface))u.searchParams.set('from','free');
+    if(active&&state.drill?.link)u.searchParams.set('task',state.drill.target);
+    if(u.href!==location.href)history.replaceState(null,'',u);
   }
+  compound.onStudyProgress(()=>{
+    if(!active&&!guided&&getMode()==='compound')setLink();
+  });
   function tabs(){
     const m=locate(caseId);
     modeLabel();
@@ -306,10 +335,11 @@ export function createReadingDesk(adapter){
       ${two?tool('face-next','换个面','rotate'):''}
       ${h.original?tool('part','看'+h.original.name,'layers'):part?tool('part',part.button,'layers'):''}
       ${!h.original?tool('face-point','取点','pin','',false,'在选中面上取 P 点'):''}
-      ${tool('face-exit','','close','',false,'回到本步棱线')}`;
+      ${tool('face-exit','','close','',false,fromLab==='face'?'回到跟着做':'回到本步棱线')}`;
     $('.rd-navline').innerHTML=`<p class="face-trace"><span>点实体或图内换面</span><span>点图名，转到对应视角</span></p>`;
   }
   function exitFace(){
+    if(fromLab==='face')return restoreLab();
     state.guides='all';
     if(custom)select([]);else showTarget();
   }
@@ -366,6 +396,7 @@ export function createReadingDesk(adapter){
       state.surface=scene.highlight(hits[0].name?hits[0]:namePick(hits[0],faceList));
       paper();renderTask();setLink();return;
     }
+    if(hadFace)fromLab='';
     state.surface=null;
     variants=hits;which=0;
     alternate=Boolean(hits[0]?.alternate);
@@ -444,6 +475,7 @@ export function createReadingDesk(adapter){
   function renderTask(){
     if(exam||state.cut)return;
     const cutter=pendingCut(),partial=cutter?.holes&&number===3;
+    const undoHole=chapterMode&&caseId==='textbook51'&&number===3&&!practice&&compound.getState().appliedCutters.length;
     const multiple=tasks.length>1,total=tasks.length;
     const h=state.surface;
     const heading=h?(h.type===h.name?h.name:h.name+' · '+h.type):partial?'已切通 '+(cutter.applied.length-1)+' / 3 个孔':custom?'核对修改后的形体':item.name;
@@ -465,7 +497,7 @@ export function createReadingDesk(adapter){
       <div class="rd-steps">
         ${partial?'':custom?tool('default','恢复教材','reset'):tool('test',question?'看讲解':'想一想',question?'views':'help','',question)}
         ${cutter?tool('cut',partial?'下一把切刀':'移动切刀','','',false,'移动切刀，试切'+cutter.title):!custom?tool('locate','','goal','',false,'重新定位本步棱线'):''}
-        <div>${number?tool('prev','','back','',false,'上一步'):''}
+        <div>${number?tool('prev',partial&&undoHole?'撤销上一孔':'','back','',false,undoHole?'撤销上一孔':'上一步'):''}
         ${partial?'':tool('next',multiple&&number<total-1?'下一步':'下一例','next')}</div></div>`;
   }
   function currentTasks(){
@@ -475,6 +507,7 @@ export function createReadingDesk(adapter){
   }
   async function load(id,step=0,follow=false){
     const ticket=++session;
+    fromLab='';
     workshop.release();
     const keepFace=!follow&&active&&caseId===id&&!!state.surface&&!practice;
     state.drill=null;state.surface=null;
@@ -535,7 +568,7 @@ export function createReadingDesk(adapter){
     const choices=chapterMode?COMPOUND_LESSONS.map(l=>compoundModels[l.id]):catalog.map(m=>m.id);
     load(choices[(choices.indexOf(caseId)+1)%choices.length],0);
   }
-  function activate(params=null){
+  function activate(params=null,origin=''){
     if(!available()||!guided||!node('mechanical-workflow').hidden)return;
     node("doc-tabs").querySelector(".mode-tab.active")?.scrollIntoView({block:"nearest",inline:"nearest"});
     chapterMode=getMode()==='compound';
@@ -549,15 +582,16 @@ export function createReadingDesk(adapter){
       locate(current)?current:'textbookFlange';
     const n=Number.isInteger(st)&&st>=0?st:chapterMode&&id===current?compound.getState().stageIndex:0;
     const target=params?.get('task');
-    const holes=params?.get('holes');
+    const holes=params?.get('holes')||(!origin&&params?.get('cut')==='1'?'none':'');
     if(holes&&chapterMode&&id==='textbook51'&&n===3){
       if(compound.getLesson().id!==keyFor(id))compound.selectLesson(keyFor(id));
-      compound.restoreTeachingHoles(holes.split(','));
+      compound.restoreTeachingHoles(holes==='none'?[]:holes.split(','),{tool:params?.get('tool')});
     }
     setVisible(true);
     const loaded=load(id,n),ticket=session;
     return loaded.then(()=>{
       if(ticket!==session||!active||!state.source)return;
+      fromLab=origin||(params?.get('from')==='free'?(params.get('cut')==='1'?'cut':'face'):'');
       if(views.includes(target)&&!custom)startDrill(target,true);
       else if(params?.get('cut')==='1')workshop.open(pendingCut());
       else if(Number(params?.get('face'))>0){
@@ -570,13 +604,21 @@ export function createReadingDesk(adapter){
     guided=false;setVisible(false);setLink();
     node('viewport')?.focus({preventScroll:true});
   }
+  // A temporary inspection is a round trip. Only a new step or a
+  // confirmed cut should move the student into the guided progression.
+  function restoreLab(){
+    const trigger=fromLab;
+    fromLab='';
+    free();
+    node('compound-shell')?.querySelector('[data-study-open="'+trigger+'"]')?.focus({preventScroll:true});
+  }
   node('compound-shell')?.addEventListener('click',e=>{
     const action=e.target.closest('[data-study-open]')?.dataset.studyOpen;
     if(active||!['face','cut'].includes(action)||getMode()!=='compound')return;
     guided=true;practice=false;
     const p=new URLSearchParams({model:compoundModels[compound.getLesson().id],
       stage:String(compound.getState().stageIndex+1),[action]:'1'});
-    activate(p);
+    activate(p,action);
   });
   toggle.addEventListener('click',()=>{
     if(active&&getMode()==='explore'&&planFor(caseId))return compareBracket.show(planFor(caseId));
@@ -636,7 +678,25 @@ export function createReadingDesk(adapter){
       case 'hide':state.hidden=!state.hidden;return paper();
       case 'thick':state.strike=!state.strike;return paper();
       case 'detail':return compareBracket.enlarge(planFor(caseId));
-      case 'help':return modal.showModal();
+      case 'help':{
+        const topic=state.cut?'cut':state.drill?'point':'face';
+        for(const details of modal.querySelectorAll('details')){
+          details.hidden=details.dataset.topic==='cut'&&!chapterMode;
+          details.open=details.dataset.topic===topic;
+        }
+        const film=modal.querySelector('.rd-instruction-film');
+        function updateLink(){
+          const detail=modal.querySelector('details[open]')?.dataset.topic;
+          const index=detail==='cut'?(state.cut?.after?7:4):detail==='point'?12:
+            state.surface?.kind==='feature'?(caseId==='textbook51'?9:3):1;
+          film.href='./course/index.html?film=projection&part='+index;
+        }
+        modal.ontoggle=updateLink;
+        for(const details of modal.querySelectorAll('details'))details.ontoggle=updateLink;
+        updateLink();
+        modal.showModal();modal.scrollTop=0;
+        return;
+      }
       case 'dismiss':return modal.close();
       case 'test':
         practice=!practice;state.practice=practice;answer=null;revealed=false;state.guides=practice?'off':'all';
@@ -655,6 +715,7 @@ export function createReadingDesk(adapter){
       if(e.key.startsWith('Arrow')){e.preventDefault();e.stopImmediatePropagation();sheet.nudge(e.key,e.shiftKey);return;}
       if(e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();checkDrill();return;}
     }
+    if(state.cut&&e.target.matches('[data-cut-number]'))return;
     if(e.key==='Escape'){
       if(state.cut){workshop.cancel();return;}
       if(state.drill){closeDrill();return;}
@@ -664,6 +725,14 @@ export function createReadingDesk(adapter){
   },true);
   return {
     isOpen,beginExam,guideExam,reportExam,
+    printDraft(){
+      const d=isOpen()&&chapterMode&&state.cut;
+      if(!d)return null;
+      if(d.busy)throw new Error('正在核对切后形体，请稍等片刻再进入打印工作台。');
+      if(d.invalid)throw new Error('请先修正切刀读数，或按 Esc 还原。');
+      if(d.after&&!d.checked)throw new Error('请重新点“看切后”，核对切后形体。');
+      return d.after?{trial:'after',proposal:d.checked}:{trial:'before'};
+    },
     bracket(){
       if(!isOpen()||getMode()!=='explore'||!planFor(caseId))return null;
       if(state.source?.key!==caseId)throw new Error('请等待所选方案原件载入。');
@@ -675,7 +744,11 @@ export function createReadingDesk(adapter){
         const id=keyFor(query.get('model'));
         if(id&&id!==compound.getLesson().id)compound.selectLesson(id);
         const step=+query.get('stage')-1;
-        if(Number.isInteger(step)&&step>=0&&step<compound.getLesson().stages.length&&compound.getState().stageIndex!==step)compound.selectStage(step);
+        const holes=query.get('holes');
+        const restored=step===3&&holes&&compound.getLesson().id==='example-5-1'
+          &&compound.restoreTeachingHoles(holes==='none'?[]:holes.split(','),{preview:true,tool:query.get('tool')});
+        if(!restored&&Number.isInteger(step)&&step>=0&&step<compound.getLesson().stages.length&&compound.getState().stageIndex!==step)compound.selectStage(step);
+        setLink();
       }else if(available())activate(query);
     },
     mode(){

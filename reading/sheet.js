@@ -1,7 +1,9 @@
+import {hiddenStrokes} from './hidden-strokes.js';
 import {sheetLayout,drawingFrames,pointsOnSheet,letters,names} from './projection.js';
 import {icon} from '../print/icons.js';
 import {projectionInk} from './face-map.js';
 import {cutInk} from './cutter-model.js';
+import {dragOnSheet,toolTarget,holeGuide} from './cutter-sheet.js';
 import {plotDrill,keyboardPlace} from './locate-point.js';
 
 const path=pts=>pts.map(([x,y],i)=>(i%2?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)).join(' ');
@@ -43,12 +45,12 @@ export function createSheet(host,pick,onFocus){
   function render(){
     const w=host.clientWidth,h=host.clientHeight;
     if(!source||!w||!h)return;
-    layout=sheetLayout(cut?.frames||drawingFrames(source),w,h,focus);
-    const {boxes,scale:k}=layout,small=w<490;
+    layout=sheetLayout(cut?.frames||drawingFrames(source),w,h,focus,{tool:!!cut&&!cut.after});
+    const {boxes,scale:k}=layout,small=w<490||h<300;
     scale=k;
     svg.setAttribute('viewBox','0 0 '+w+' '+h);
     svg.setAttribute('width',w);svg.setAttribute('height',h);
-    let labels='',ink='',color='',pins='',grid='';
+    let labels='',ink='',color='',pins='',grid='',targets='';
     const pos=selection?pointsOnSheet(layout,selection.point):{};
     if(!focus&&guides!=='off'&&selection){
       const {front:f,top:t,side:s}=pos;
@@ -79,7 +81,8 @@ export function createSheet(host,pick,onFocus){
       const selected=drill?drill.target===view:active===view&&!focus;
       const title=names[view],detail={front:'从前向后',side:'从左向右',top:'从上向下'}[view];
       const compact=b.width<158;
-      if(cut&&!cut.after&&cut.image)color+='<g data-tool-layer="'+view+'" transform="'+transform+'">'+cutInk(cut.image,view)+'</g>';
+      if(cut&&!cut.after&&cut.image)color+='<g data-tool-layer="'+view+'" transform="'+transform+'">'+cutInk(cut.image,view)+holeGuide(cut,view)+'</g>';
+      if(cut&&!cut.after&&cut.image)targets+=toolTarget(cut,view,transform);
       const pickedFace=surface?.views?.[view];
       const displayed=Boolean(pickedFace)&&surface.kind!=='feature';
       if(pickedFace)color+=`<g transform="${transform}">${projectionInk(pickedFace,view,small)}</g>`;
@@ -88,13 +91,34 @@ export function createSheet(host,pick,onFocus){
       const heightLine=pos.top&&view==='top'&&['all','length'].includes(guides);
       const rightCollision=heightLine&&pos.top[0]-b.left>b.width-28;
       const titleWidth=rightCollision&&b.width>119?b.width-29:b.width;
-      const top=Math.max(2,b.top-layout.label+1);
+      let top=Math.max(2,b.top-layout.label+1);
       // A narrow end view still needs room for its complete result.
       // Extend labels to the outside so they never cover the adjacent view.
       const tight=displayed&&(small||titleWidth<185);
-      const rowWidth=displayed?Math.max(Math.min((w-14)/2, tight?139:185),titleWidth):small?Math.max(85,titleWidth):titleWidth;
-      const left=displayed||small?Math.max(3,Math.min(w-rowWidth-4,view==='side'?b.left:b.left+b.width-rowWidth)):b.left;
-      labels+=`<div class="rd-view-label ${selected?'focus':''} ${tight?'rd-narrow':''}" style="left:${left}px;top:${top}px;width:${rowWidth}px" data-view="${view}">
+      let rowWidth=displayed?Math.max(Math.min((w-16)/2,tight?139:185),titleWidth):small?Math.max(85,titleWidth):titleWidth;
+      let left=displayed||small?Math.max(3,Math.min(w-rowWidth-4,view==='side'?b.left:b.left+b.width-rowWidth)):b.left;
+      if(displayed&&!focus&&view!=='top'){
+        // A wide front view and narrow end view can steal one another's
+        // button space. Reserve a separate strip for each, keeping the
+        // projection scale and the drawing positions untouched.
+        const least=b=>Math.min((w-16)/2,small||b.width<185?139:185);
+        const split=Math.max(least(boxes.front)+8,Math.min(w-least(boxes.side)-8,
+          (boxes.front.left+boxes.front.width+boxes.side.left)/2));
+        if(view==='front'){
+          rowWidth=Math.min(rowWidth,split-8);
+          left=Math.max(4,Math.min(left,split-rowWidth-4));
+        }else{
+          rowWidth=Math.min(rowWidth,w-split-8);
+          left=Math.min(w-rowWidth-4,Math.max(left,split+4));
+        }
+      }
+      if(layout.rail){
+        rowWidth=layout.rail-12;
+        top=Math.max(0,Math.min(h-26,b.top+b.height/2-13));
+        left=view==='side'?b.left+b.width+8:b.left-rowWidth-8;
+      }
+      const rail=layout.rail?'rd-side-label'+(w<360?' rd-short-label':''):'';
+      labels+=`<div class="rd-view-label ${selected?'focus':''} ${tight?'rd-narrow':''} ${rail}" style="left:${left}px;top:${top}px;width:${rowWidth}px" data-view="${view}">
         <button data-r="match" data-v="${view}" title="${detail}看，点击把实体转到${title}方向"><b>${letters[view]}</b>${title}${displayed?'<small class="face-result">'+pickedFace.title+'</small>':compact||titleWidth<158?'':'<small>'+detail+'</small>'}</button>
         <button data-r="focus" data-v="${view}" aria-label="${focus?'显示三张图':'放大'+title}" title="${focus?'显示三张图':'单独放大'}">${icon(focus?'shrink':'full',small?13:15)}</button>
       </div>`;
@@ -103,7 +127,7 @@ export function createSheet(host,pick,onFocus){
       }
       if(selection&&!missing)pins+=`<g opacity="${muted?.25:1}">${dot(pos[view],selection.visible[view],pos[view][1]-b.top<14)}</g>`;
       ink+=`<g data-drawing="${view}" opacity="${muted?.36:1}" transform="${transform}" fill="none">
-        ${hidden?renderPath('rd-hidden',item.hiddenPathData):''}${renderPath('rd-center',item.centerlinePathData)}${renderPath('rd-outline',item.visiblePathData)}
+        ${hidden?renderPath('rd-hidden',hiddenStrokes(item)):''}${renderPath('rd-center',item.centerlinePathData)}${renderPath('rd-outline',item.visiblePathData)}
       </g>`;
     }
     if(!focus&&cut&&!cut.after){
@@ -144,7 +168,7 @@ export function createSheet(host,pick,onFocus){
     }
     // A dashed guide needs contrast over a black edge in the placement exercise.
     if(drill&&!drill.done)svg.innerHTML=color+ink+grid+pins;
-    else svg.innerHTML=color+grid+ink+pins;
+    else svg.innerHTML=color+grid+ink+pins+targets;
     actions.innerHTML=labels;
     host.dataset.single=focus;
     if(drill&&!drill.done){
@@ -152,12 +176,13 @@ export function createSheet(host,pick,onFocus){
       svg.setAttribute('aria-label','在'+names[drill.target]+'中补出 P 点，方向键移动，按住 Shift 微调，按回车核对。');
     }else{
       svg.removeAttribute('tabindex');
-      svg.setAttribute('aria-label',cut&&!cut.after?'黄区是待切除材料，黄色虚线为切刀轮廓。':'第一角三视图。点图中的面或棱，查看它在实体上的位置。');
+      svg.setAttribute('aria-label',cut&&!cut.after?'拖动黄区移动切刀。黄色虚线是切刀轮廓，实心黄区是待切材料。':'第一角三视图。点图中的面或棱，查看它在实体上的位置。');
     }
     host.classList.toggle('rd-thick',strike);
     host.classList.toggle('rd-testing',practice);
   }
   const observer=new ResizeObserver(render);observer.observe(host);
+  dragOnSheet(svg,()=>cut);
   svg.addEventListener('click',e=>{
     if(!layout||cut)return;
     const r=svg.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
@@ -176,7 +201,7 @@ export function createSheet(host,pick,onFocus){
     }
   });
   host.addEventListener('dblclick',e=>{
-    if(drill||e.target!==svg&&!svg.contains(e.target))return;
+    if(drill||e.target.closest('[data-tool-drag]')||e.target!==svg&&!svg.contains(e.target))return;
     if(!layout)return;
     const r=svg.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
     const view=Object.entries(layout.boxes).find(([,b])=>x>b.left&&x<b.left+b.width&&y>b.top&&y<b.top+b.height);
@@ -191,7 +216,8 @@ export function createSheet(host,pick,onFocus){
       if(!cut||cut.after)return;
       for(const item of svg.querySelectorAll('[data-tool-layer]')){
         const view=item.dataset.toolLayer;
-        item.innerHTML=cutInk(cut.image,view);
+        item.innerHTML=cutInk(cut.image,view)+holeGuide(cut,view);
+        svg.querySelector('[data-tool-drag="'+view+'"]')?.setAttribute('d',cut.image.outline[view]);
       }
     },
     nudge(key,fine){

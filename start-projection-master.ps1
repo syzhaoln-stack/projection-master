@@ -7,6 +7,9 @@ param(
     [switch]$Reading,
     [switch]$Construct,
     [switch]$Align,
+    [switch]$Faces,
+    [switch]$Cut,
+    [switch]$ProjectionGuide,
     [switch]$Guide,
     [switch]$Bracket,
     [switch]$Point,
@@ -25,6 +28,9 @@ $previewPort = $Port
 $pageUrl = "http://127.0.0.1:$previewPort/index.html"
 if ($Lesson) { $pageUrl += '?lesson=hinge' }
 elseif ($Guide) { $pageUrl = "http://127.0.0.1:$previewPort/course/index.html" }
+elseif ($ProjectionGuide) { $pageUrl = "http://127.0.0.1:$previewPort/course/index.html?film=projection" }
+elseif ($Faces) { $pageUrl += '?mode=compound&model=textbook51&stage=3&face=1&part=1' }
+elseif ($Cut) { $pageUrl += '?mode=compound&model=textbook56&stage=1&cut=1' }
 elseif ($Bracket) { $pageUrl += '?mode=explore&model=textbook13C' }
 elseif ($Plot) { $pageUrl += '?mode=compound&model=textbook51&stage=4&task=side' }
 elseif ($Construct) { $pageUrl += '?mode=compound&model=textbook51&stage=1&view=free' }
@@ -59,7 +65,7 @@ function Test-ExpectedPreview {
         $hasher = [System.Security.Cryptography.SHA256]::Create()
         $response.RawContentStream.Position = 0
         $servedHash = [Convert]::ToBase64String($hasher.ComputeHash($response.RawContentStream))
-        $pageFile = if ($Guide) { Join-Path $webRoot 'course\index.html' } else { $entryPath }
+        $pageFile = if ($Guide -or $ProjectionGuide) { Join-Path $webRoot 'course\index.html' } else { $entryPath }
         $expectedHash = [Convert]::ToBase64String($hasher.ComputeHash([System.IO.File]::ReadAllBytes($pageFile)))
         return ($servedHash -ceq $expectedHash)
     } catch {

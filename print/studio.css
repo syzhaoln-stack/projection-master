@@ -42,6 +42,17 @@ html:not(.assembling) #pl-assembly{display:none!important}
 :is(#pl-assembly,#print-lab) .pl-nav :is(.current,button:hover){color:var(--blue)}
 :is(#pl-assembly,#print-lab) .pl-nav .current{font-weight:700}
 .pl-nav .current::after{content:"";height:3px;width:100%;position:absolute;bottom:-1px;background:#2261e7;border-radius:4px 4px 0 0;left:0}
+#print-lab.trial-copy .pl-nav [data-desk=compound]{color:#1a51cb;background:#eef4ff;border:1px solid #c5d9ff;border-radius:8px;font-weight:650;padding:0 10px;height:34px;white-space:nowrap}
+@media(max-width:1080px){
+ #print-lab.trial-copy .pl-nav{display:flex}
+ #print-lab.trial-copy .pl-nav button:not([data-desk=compound]){display:none}
+ #print-lab.trial-copy .pl-toast{font-size:12px;bottom:79px;max-width:92%;padding:8px 12px}
+}
+@media(max-width:525px){
+ #print-lab.trial-copy .pl-logo strong{display:none}
+ #print-lab.trial-copy .pl-header{gap:5px}
+ #print-lab.trial-copy .pl-nav [data-desk=compound]{padding:0 6px;font-size:12px;height:31px}
+}
 .pl-actions{gap:12px}
 :is(#pl-assembly,#print-lab) .pl-assist{background:#f0f4ff;color:#2659c8;border:1px solid #d7e2fa;height:36px;font-size:13px;padding:0 13px;font-weight:600}
 :is(#pl-assembly,#print-lab) .compact-nav{display:none}

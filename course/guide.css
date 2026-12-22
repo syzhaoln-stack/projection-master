@@ -235,3 +235,8 @@ nav a{gap:0}
 .resources{flex-wrap:wrap}
 .resources #build51{order:1;white-space:nowrap}
 @media(max-width:390px){.resources #build51{font-size:13px;margin-right:0}}
+.resources #other-film{order:1;white-space:nowrap}
+@media(max-width:420px){
+ .resources #other-film{font-size:13px;margin-inline:0}
+ .resources{column-gap:6px}
+}

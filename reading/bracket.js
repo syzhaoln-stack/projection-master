@@ -1,10 +1,14 @@
 // Chapter 13, Table 13-3. The three supplied STEP bodies use mm, with the
 // front at y=0 and the common bottom datum z=0. Never deform a mesh to fake
 // changes between plans: each has its own checked solid.
-function plan(code,t,h,r,volume,sha256){
+export function bracketProfile(t,h,r){
  const x=43,bore=16,depth=22,web=6;
  const d=h-t,k=x*x+d*d,normal=Math.sqrt(k-r*r);
  const tangent=[x-(r*r*x+d*r*normal)/k,h+(x*r*normal-r*r*d)/k];
+ return {x,h,t,r,bore,depth,web,tangent,length:x+r,height:h+r};
+}
+function plan(code,t,h,r,volume,sha256){
+ const {x,bore,depth,web,tangent}=bracketProfile(t,h,r);
  return {
   id:'textbook13'+code,name:'耳板支座 · '+code,figure:'方案 '+code+' · 第 13 章',chapter:13,code,
   units:'mm',t,h,r,x,bore,depth,web,volume,sha256,tangent,

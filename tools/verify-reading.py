@@ -221,9 +221,10 @@ def compound():
                 assert a!=ev("()=>document.querySelectorAll('.rd-pin')[2].getAttribute('transform')")
                 shot('10_重合棱')
                 rd('hide')
-                assert not see('.rd-hidden').is_visible()
+                assert not p.locator('#read-desk .rd-hidden').count()
                 rd('hide')
-                assert see('.rd-hidden').is_visible()
+                # A single horizontal SVG segment has height zero even when painted.
+                assert p.locator('#read-desk .rd-hidden').first.evaluate("e=>e.getTotalLength()>0&&getComputedStyle(e).strokeDasharray!=='none'")
                 rd('focus','side')
                 assert see('.rd-sheet').get_attribute('data-single')=='side'
                 shot('11_单幅放大')
@@ -1090,13 +1091,670 @@ def screens():
             shot(f'{w}_{name}',120)
 
 
+
+def face_compare():
+    for model,stage,face,label in [(51,3,1,'肋板'),(51,4,1,'圆筒'),(51,4,4,'立板'),(56,3,1,'筒身'),(56,2,1,'底板')]:
+        go(f'?mode=compound&model=textbook{model}&stage={stage}&face={face}')
+        see('#read-desk.rd-has-face').wait_for()
+        assert len(see('#read-desk .rd-sheet').locator('[data-face-view]').all())==3
+        original=see('.rd-selected-name b').inner_text()
+        rd('part')
+        assert label in see('.rd-selected-name b').inner_text()
+        assert query().get('part')=='1'
+        assert p.locator('#read-desk [data-image=part]').count()==3
+        shot('30_整块_'+label)
+        rd('part')
+        assert see('.rd-selected-name b').inner_text()==original
+        assert 'part' not in query()
+        rd('face-point')
+        picked()
+    go('?mode=compound&model=textbook51&stage=3&face=1&part=1')
+    see('.rd-sheet [data-image=part]').wait_for()
+    for x,y in [(320,568),(390,844),(768,1024),(1440,900)]:
+        size(x,y)
+        shot(f'31_{x}_肋板')
+        assert see('.rd-lesson').evaluate('el=>el.getBoundingClientRect().bottom<=innerHeight+2')
+    rd('part')
+    rd('face-next')
+    rd('focus','top')
+    assert p.locator('#read-desk [data-face-view]').count()==1
+    rd('focus','top')
+    assert p.locator('#read-desk [data-face-view]').count()==3
+    rd('face-exit')
+    picked()
+    go('?mode=compound&model=textbook56&stage=1&view=free')
+    p.wait_for_function("()=>document.querySelector('#compound-kernel-status').dataset.tone==='passed'")
+    see('#viewport canvas').click()
+    p.wait_for_function("""()=>[...document.querySelectorAll('[data-compound-selection]')]
+      .filter(el=>el.getClientRects().length&&decodeURIComponent(el.src).includes('data-face-view')).length===3""")
+    shot('32_跟着做选面')
+    tap('[data-study-open=cut]')
+    see('#read-desk.rd-cutting').wait_for()
+    rd('cut-stop')
+    assert query().get('view')=='free' and query().get('stage')=='1' and 'cut' not in query()
+    assert ev('document.activeElement.dataset.studyOpen')=='cut'
+    tap('[data-study-open=face]')
+    see('#read-desk.rd-has-face').wait_for()
+    rd('part')
+    rd('face-exit')
+    assert query().get('view')=='free' and 'face' not in query() and 'part' not in query()
+    assert ev('document.activeElement.dataset.studyOpen')=='face'
+    tap('[data-study-open=cut]')
+    rd('cut-preview')
+    see('#read-desk.rd-cut-after').wait_for()
+    p.keyboard.press('Escape')
+    assert query().get('view')=='free' and query().get('stage')=='1'
+    tap('[data-study-open=cut]')
+    rd('cut-apply')
+    see('#read-desk.rd-has-face').wait_for()
+    assert query()['stage']=='2' and 'view' not in query()
+    rd('prev')
+    ready()
+    assert query()['stage']=='1' and 'view' not in query()
+
+
+def touch_drag(x,y,dx,dy):
+    # Dispatch a real Chromium touch sequence. Do not move a slider with JS.
+    client=p.context.new_cdp_session(p)
+    try:
+        for i in range(8):
+            kind='touchStart' if i==0 else 'touchEnd' if i==7 else 'touchMove'
+            points=[] if i==7 else [dict(x=x+dx*i/6,y=y+dy*i/6,id=0,radiusX=2,radiusY=2)]
+            client.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=points))
+    finally:
+        client.detach()
+
+
+def mouse_drag(x,y,dx,dy):
+    p.mouse.move(x,y)
+    p.mouse.down()
+    p.mouse.move(x+dx,y+dy,steps=7)
+    p.mouse.up()
+
+
+def cutter_workshop():
+    def values():
+        return ev("""()=>Object.fromEntries([...document.querySelectorAll('[data-cut-axis]')]
+              .map(n=>[n.dataset.cutAxis,Number(n.value)]))""")
+    def slide(view,dx,dy,point=None,touch=False):
+        x,y,seen=see('[data-tool-drag='+view+']').evaluate("""(el,pos)=>{
+          const r=el.getBBox();
+          const a=pos?new DOMPoint(...pos):new DOMPoint(r.x+r.width/2,r.y+r.height/2);
+          const {x,y}=a.matrixTransform(el.getScreenCTM());
+          return [x,y,document.elementFromPoint(x,y)?.getAttribute('data-tool-drag')];
+        }""",point)
+        assert view==seen,(view,x,y,seen)
+        (touch_drag if touch else mouse_drag)(x,y,dx,dy)
+        p.wait_for_timeout(140)
+        assert not p.locator('svg[data-dragging]').count()
+    def apply():
+        rd('cut-apply')
+        see('#read-desk:not([aria-busy=true]):not(.rd-cutting).rd-has-face').wait_for()
+        assert p.locator('#read-desk [data-face-view]').count()==3
+    def enter():
+        rd('cut')
+        see('button.rd-cut-handle').wait_for()
+    size(1440,900)
+    go('?mode=compound&model=textbook56&stage=1&cut=1')
+    see('[data-tool-drag=front]').wait_for()
+    initial=values()
+    assert initial=={'x':-1.4,'y':.475,'height':.36}
+    shot('33_拖刀前')
+    for view,dx,dy,key in [('front',12,0,'x'),('top',12,-25,'x'),('side',-25,-6,'y')]:
+        rd('cut-reset')
+        slide(view,dx,dy)
+        assert [k for k,v in values().items() if v!=initial[k]]==[key],values()
+    rd('cut-reset')
+    rd('focus','top')
+    assert p.locator('[data-tool-drag]').count()==1
+    slide('top',18,0)
+    assert values()['x']>initial['x']
+    rd('focus','top')
+    rd('cut-reset')
+    size(390,844)
+    p.wait_for_timeout(220)
+    slide('top',8,-7,touch=True)
+    assert values()['x']>initial['x'] and values()['y']==initial['y']
+    shot('33_触控拖刀')
+    rd('cut-preview')
+    see('.rd-cut-after').wait_for()
+    assert not p.locator('[data-tool-drag]').count()
+    rd('cut-stop')
+    ready()
+    assert query()['stage']=='1' and 'cut' not in query()
+    enter()
+    assert values()==initial
+    size(1366,820)
+    p.wait_for_timeout(300)
+    tab=see('button.rd-cut-handle')
+    tab.focus()
+    p.keyboard.press('ArrowRight')
+    assert values()['x']>initial['x']
+    rd('cut-reset')
+    r=tab.bounding_box()
+    mouse_drag(r['x']+r['width']/2,r['y']+r['height']/2,25,1)
+    assert values()['x']>initial['x'] and values()['y']==initial['y']
+    shot('34_手柄拖刀')
+    rd('cut-preview')
+    see('.rd-cut-after').wait_for()
+    rd('cut-back')
+    assert values()['x']>initial['x']
+    rd('cut-stop')
+    seq={56:['cut-v','cut-iii','cut-iv'],55:['cut-p','cut-q','cut-slot'],51:['bore','base-hole-left','base-hole-right']}
+    for model,tools in seq.items():
+        if model==51:
+            size(320,568)
+        go(f'?mode=compound&model=textbook{model}&stage={3 if model==51 else 1}')
+        for i,tool in enumerate(tools):
+            enter()
+            assert see('#read-desk').get_attribute('data-cut')==tool
+            assert p.locator('.rd-sheet [data-material]').count()==3
+            assert ev("""()=>[...document.querySelectorAll('[data-material]')].every(el=>el.getAttribute('d').length>4)""")
+            if tool=='cut-q':
+                for side in [-1,1]:
+                    slide('side',8,-4,[12*side,-22])
+                    assert values()['z']*side>0 and values()['y']>0
+                    rd('cut-reset')
+            if tool=='base-hole-left':
+                assert values()['z']==1.05
+            shot('35_移刀_'+tool)
+            rd('cut-preview')
+            see('#read-desk.rd-cut-after').wait_for()
+            assert p.locator('.rd-sheet [data-face-view]').count()==3
+            shot('36_预览_'+tool)
+            apply()
+            assert query()['stage']==str(4 if model==51 else i+2)
+            if model==51:
+                assert see('[data-r=prev]').is_visible()
+                assert query().get('holes')==(','.join(tools[:i+1]) if i<2 else None)
+        if model==51:
+            rd('prev')
+            ready()
+            p.wait_for_function("()=>location.search.includes('base-hole-left')")
+            p.reload(wait_until='networkidle')
+            ready()
+            assert query()['holes']=='bore,base-hole-left'
+            rd('prev')
+            p.wait_for_function("()=>!location.search.includes('base-hole-left')")
+            assert query()['holes']=='bore'
+            ready()
+            rd('prev')
+            p.wait_for_function("()=>location.search.includes('stage=3')")
+            assert 'holes' not in query()
+
+
+
+def chapter_gestures():
+    size(1366,830)
+    go('?mode=lab&lesson=point&chapter=2')
+    book='#chapter-book '
+    def button(action):
+        tap(book+f'[data-cmd="{action}"]')
+    def xy(x,y):
+        return ev("""([x,y])=>{
+          const a=new DOMPoint(x,y).matrixTransform(document.querySelector('.cb-drawing').getScreenCTM());
+          return [a.x,a.y];
+        }""",[x,y])
+    def outputs():
+        return p.locator(book+'.cb-fields output').all_text_contents()
+    for n,coords in [(2,(426,167,426,107)),(3,(308,158,374,114)),(8,(378,57,420,57)),
+                     (10,(401,190,356,190)),(12,(166,218,298,130)),(13,(354.2,137.4,354.2,111.8)),
+                     (13,(437.4,234,411.8,234))]:
+        if n==13 and see(book+'article').locator('[data-field=answer]').count():
+            button('alt')
+        else:
+            tap(book+f'[data-n="{n}"]')
+        initial=outputs()
+        a,b=xy(*coords[:2]),xy(*coords[2:])
+        for trial in range(2):
+            (mouse_drag if trial==0 else touch_drag)(a[0],a[1],b[0]-a[0],b[1]-a[1])
+            assert initial!=outputs(),(n,trial)
+            if trial==0:
+                button('undo')
+                assert outputs()==initial,(n,outputs())
+        button('check')
+        assert see('#chapter-book').get_attribute('data-stage')=='ok',(n,outputs())
+        shot('37_直接拖动_'+str(n)+('B' if query().get('variant') else 'A'),920 if n==10 else 130)
+    tap(book+'[data-n="11"]')
+    for point in [(183,218),(328.5,190),(280,78)]:
+        p.mouse.click(*xy(*point))
+    button('check')
+    assert see('#chapter-book').get_attribute('data-stage')=='ok'
+    assert not failures
+
+
+def same_case():
+    size(1366,840)
+    go('?mode=lab&lesson=point&chapter=1')
+    root=see('#chapter-book')
+    viewer='#case-view '
+    def button(action):
+        tap(f'#chapter-book [data-cmd="{action}"]')
+    def cv(r,v=None):
+        tap(viewer+f'[data-r="{r}"]'+(f'[data-v="{v}"]' if v else ''))
+    def check_labels():
+        p.wait_for_timeout(95)
+        check=ev("""()=>{
+           const list=[...document.querySelectorAll('#case-view .rd-view-label')];
+           const [f,s]=list.map(l=>l.getBoundingClientRect());
+           const view=document.querySelector('#case-view');
+           return [list.length,f.right-s.left,Math.max(...list.map(l=>l.scrollWidth-l.clientWidth)),
+             view.scrollWidth-view.clientWidth,view.querySelector('footer').getBoundingClientRect().bottom-innerHeight];
+        }""")
+        assert check[0]==3 and check[1]<0 and max(check[2:])<=2,(query(),check)
+    for n in range(1,14):
+        tap(f'#chapter-book [data-cmd="chapter"][data-n="{n}"]')
+        for alt in (False,True):
+            if alt:
+                button('alt')
+            name=str(n)+('B' if alt else 'A')
+            assert not see('#chapter-book [data-cmd=compare]').is_visible()
+            button('hint')
+            button('hint')
+            button('demo')
+            assert root.get_attribute('data-stage')=='demo'
+            assert not see('.cb-controller').is_visible()
+            if n in [3,11]:
+                p.emulate_media(reduced_motion='reduce')
+                button('fold')
+                assert see('.cb-fold output').inner_text()==('0°' if n==3 else '90°')
+                for angle in [0,45,90]:
+                    setting('#chapter-book .cb-fold input',angle)
+                    assert p.locator('.cb-drawing [data-plane]').count()==3
+                    assert p.locator('.cb-drawing [data-projection]').count()>=3
+                    shot(f'38_展开{name}_{angle}')
+                p.emulate_media(reduced_motion='no-preference')
+                button('fold')
+                p.wait_for_function("()=>document.querySelector('.cb-fold output').textContent==='0°'")
+            elif n in [9,10]:
+                link=see('.cb-related a')
+                assert ('model=fit' if n==9 else 'kit=hinge') in link.get_attribute('href')
+            elif n==12:
+                assert '@' in see('.cb-drawing').text_content()
+                end=see('.cb-drawing .cb-ring').get_attribute('cx')
+                button('basis')
+                assert '原点' in see('.cb-drawing').text_content()
+                assert see('.cb-drawing .cb-ring').get_attribute('cx')==end
+                button('basis')
+            else:
+                button('compare')
+                see(viewer+'.rd-view-label').wait_for()
+                assert not see(viewer+'[data-r=all]').is_visible()
+                assert not see(viewer+'.rd-cut-handle').is_visible()
+                assert p.locator(viewer+'[data-face-view]').count()==3
+                if n in [4,5,7]:
+                    cv('focus','side' if n==7 else 'top')
+                    if n==4:
+                        circle=see(viewer+'.rd-outline')
+                        assert circle.get_attribute('d').count(' A ')==2
+                        assert abs(circle.evaluate('e=>e.getTotalLength()')-2*3.141593*8.6)<.08
+                    elif n==5:
+                        assert p.locator(viewer+'.rd-hidden').count()==(2 if alt else 0)
+                    elif n==7:
+                        assert p.locator(viewer+'.rd-hidden').count()==(10 if alt else 8)
+                    shot('39_轮廓和虚线'+name)
+                    cv('all')
+                original=see(viewer+'footer b').inner_text()
+                check_labels()
+                shot('39_本题三视图'+name)
+                for width,height in [(320,568),(390,844)]:
+                    size(width,height)
+                    check_labels()
+                cv('another')
+                assert original!=see(viewer+'footer b').inner_text()
+                check_labels()
+                shot('40_换面'+name)
+                cv('match','front')
+                see(viewer+'.rd-canvas[data-aligned=front]').wait_for()
+                cv('focus','front')
+                assert p.locator(viewer+'[data-face-view]').count()==1
+                cv('all')
+                check_labels()
+                if alt:
+                    p.keyboard.press('Escape')
+                else:
+                    cv('back')
+                assert root.get_attribute('data-stage')=='demo'
+                assert root.is_visible() and not see(viewer.strip()).is_visible()
+                size(1366,840)
+                p.wait_for_timeout(75)
+                assert query()['chapter']==str(n)
+            assert '0 / 13' in see('.cb-count').inner_text()
+    assert not failures
+
+
+
+
+def drawing_details():
+    """Distinguish co-linear hidden strokes, new material and pending views."""
+    size(1366,768)
+    go('?mode=compound&model=textbook55&stage=4')
+    rd('clean')
+    rd('focus','top')
+    assert p.locator('#read-desk .rd-hidden').count()==2
+    assert all(el.get_attribute('d').count(' L ')==1 for el in p.locator('#read-desk .rd-hidden').all())
+    shot('45_底槽两条虚线')
+    rd('thick')
+    assert p.locator('#read-desk .rd-hidden').first.evaluate("e=>e.getTotalLength()>0&&parseFloat(getComputedStyle(e).strokeWidth)>1")
+    shot('45_底槽加粗')
+    rd('hide')
+    assert not p.locator('#read-desk .rd-hidden').count()
+    size(390,844)
+    for model in [55,56]:
+        go(f'?mode=compound&model=textbook{model}&stage=1&view=free')
+        tap('[data-open-sheet]')
+        assert see('[data-compound-image=front]').is_visible()
+        shot('45_手机先看图'+str(model))
+    size(1366,768)
+    go('?mode=compound&model=textbook56&stage=2&view=free')
+    def exact():
+        p.wait_for_function("""()=>document.querySelector('#compound-kernel-status').dataset.tone==='passed'
+            &&document.querySelectorAll('[data-compound-image][data-projection-source="exact-brep"]').length===3""")
+        return ev("()=>Array.from(document.querySelectorAll('[data-compound-image]'),i=>i.src)")
+    first=exact()
+    tap('#compound-boolean-card summary')
+    tap('[data-compound-cutter=cut-iii]')
+    ev("""()=>{const imgs=[...document.querySelectorAll('[data-compound-image]')];window.historyInk=[];
+      const watch=new MutationObserver(()=>historyInk.push(imgs.map(i=>i.dataset.projectionSource)));
+      imgs.forEach(i=>watch.observe(i,{attributeFilter:['data-projection-source']}))}""")
+    y=see('input[data-cutter-axis=y]')
+    y.press('End')
+    assert y.input_value()=='2.55' and y.get_attribute('aria-valuetext')=='20.25 mm'
+    p.wait_for_function("()=>historyInk.flat().includes('unchanged-brep')")
+    shot('46_移刀未切图样不变',70)
+    assert exact()==first
+    assert 'interactive-preview' not in ev('historyInk.flat()')
+    tap('[data-compound-cutter=cut-v]')
+    assert see('[data-cutter-axis=y]').get_attribute('aria-valuetext')=='4.75 mm'
+    see('[data-cutter-axis=y]').press('ArrowUp')
+    assert see('[data-cutter-axis=y]').get_attribute('aria-valuetext')=='4.8 mm'
+    assert '下方 3 mm' in see('.compound-drag-note').inner_text()
+    p.wait_for_function("()=>historyInk.flat().includes('pending')")
+    assert exact()!=first
+    assert 'interactive-preview' not in ev('historyInk.flat()')
+    go('?mode=compound&model=textbook56&stage=2&cut=1')
+    axis=see('[data-cut-axis=y]')
+    axis.press('End')
+    assert axis.input_value()=='2.55' and axis.get_attribute('aria-valuetext')=='20.25 mm'
+    rd('cut-reset')
+    target=see('[data-tool-drag=front]').bounding_box()
+    mouse_drag(target['x']+target['width']/2,target['y']+target['height']/2,0,-65)
+    assert axis.input_value()=='2.55' and axis.get_attribute('aria-valuetext')=='20.25 mm'
+    go('?mode=compound&model=textbook51&stage=3&cut=1')
+    assert see('[data-cut-advice]').get_attribute('data-wall-mm')=='5'
+    for el in p.locator('[data-cut-axis]').all():
+        el.press('End')
+    assert see('.thin-wall').get_attribute('data-wall-mm')=='0'
+    rd('cut-apply')
+    see('#read-desk.rd-cut-after').wait_for()
+    assert '相切' in see('[data-cut-advice]').inner_text()
+    assert query()['stage']=='3'
+    size(360,640)
+    shot('46_相切先预览')
+    rd('cut-back')
+    rd('cut-reset')
+    assert see('[data-cut-advice]').get_attribute('data-wall-mm')=='5'
+    assert not see('.thin-wall').is_visible()
+    rd('cut-stop')
+    assert 'cut' not in query()
+
+
+def repeat_step():
+    """The old complete URL and a new blank drilling stage must be distinct."""
+    size(1366,768)
+    trigger='#compound-next-stage'
+    def passed():
+        p.wait_for_function("()=>document.querySelector('#compound-kernel-status').dataset.tone==='passed'")
+    def reload_stage(expected):
+        passed()
+        before=p.url
+        assert see(trigger).inner_text()==expected,(p.url,see(trigger).inner_text())
+        p.reload(wait_until='domcontentloaded')
+        passed()
+        assert p.url==before,(p.url,before)
+        assert see(trigger).inner_text()==expected
+    for model,expected in [(55,'沿 Q 面切两侧'),(56,'切出前方槽')]:
+        go(f'?mode=compound&model=textbook{model}&stage=1&view=free')
+        passed()
+        tap(trigger)
+        reload_stage(expected)
+        assert query()['stage']=='2'
+    go('?mode=compound&model=textbook51&stage=3&view=free')
+    passed()
+    tap(trigger)
+    for i,(tool,caption) in enumerate([('bore','切出中心孔'),('base-hole-left','切出左底板孔'),('base-hole-right','切出右底板孔')]):
+        holes=['none','bore','bore,base-hole-left'][i]
+        reload_stage(caption)
+        assert query()['holes']==holes
+        tap('[data-study-open=cut]')
+        see('.rd-cut-handle').wait_for()
+        for replay in range(2):
+            if replay:
+                p.reload(wait_until='domcontentloaded')
+                see('.rd-cut-handle').wait_for()
+            assert see('#read-desk').get_attribute('data-cut')==tool
+            assert query()['stage']=='4' and query()['holes']==holes
+            assert query()['cut']=='1' and query()['from']=='free'
+        rd('cut-stop')
+        assert query()['view']=='free' and 'cut' not in query()
+        assert query()['holes']==holes
+        assert p.locator('.task-holes .cut').count()==i
+        assert see(trigger).inner_text()==caption
+        shot('48_关刀后保留'+str(i)+'孔')
+        tap(trigger)
+    reload_stage('对照三视图')
+    assert 'holes' not in query()
+    go('?mode=compound&model=textbook51&stage=4&view=free&guides=1')
+    passed()
+    assert query()['guides']=='1' and p.locator('.task-holes .cut').count()==3
+    # Opt out of the suggested order and keep that choice on both sides.
+    go('?mode=compound&model=textbook51&stage=4&view=free&holes=none')
+    passed()
+    tap('#compound-boolean-card summary')
+    tap('[data-compound-cutter=base-hole-right]')
+    reload_stage('切出右底板孔')
+    for i in range(2):
+        tap('[data-study-open=cut]')
+        see('.rd-cut-handle').wait_for()
+        assert query()['tool']=='base-hole-right'
+        p.reload(wait_until='domcontentloaded')
+        see('.rd-cut-handle').wait_for()
+        assert see('#read-desk').get_attribute('data-cut')=='base-hole-right'
+        assert '右侧竖直钻孔' in see('[data-cut-advice]').inner_text()
+        if i==0:
+            rd('cut-stop')
+            reload_stage('切出右底板孔')
+    rd('cut-preview')
+    see('#read-desk.rd-cut-after').wait_for()
+    rd('cut-apply')
+    p.wait_for_function("()=>new URL(location).searchParams.get('holes')==='base-hole-right'")
+    assert 'tool' not in query()
+    rd('cut')
+    see('.rd-cut-handle').wait_for()
+    assert see('#read-desk').get_attribute('data-cut')=='bore'
+    rd('cut-apply')
+    p.wait_for_function("()=>new URL(location).searchParams.get('holes')==='base-hole-right,bore'")
+    rd('cut')
+    see('.rd-cut-handle').wait_for()
+    assert see('#read-desk').get_attribute('data-cut')=='base-hole-left'
+    assert '同一条水平线' in see('[data-cut-advice]').inner_text()
+    see('[data-cut-number=z]').fill('9')
+    assert '相差 1.5 mm' in see('[data-cut-advice]').inner_text()
+    see('[data-tool-layer=top] [data-hole-guide=offset]').wait_for()
+    assert p.locator('[data-hole-guide]').count()==1
+    shot('50_第二孔对齐')
+    x,y,dy=see('[data-tool-drag=top]').evaluate("""el=>{
+      const r=el.getBBox(),m=el.getScreenCTM();
+      const pt=new DOMPoint(r.x+r.width/2,r.y+r.height/2).matrixTransform(m);
+      return [pt.x,pt.y,1.5*m.d];
+    }""")
+    mouse_drag(x,y,0,dy)
+    see('[data-hole-guide=aligned]').wait_for()
+    assert see('[data-cut-number=z]').input_value()=='10.5'
+    assert see('[data-cut-axis=z]').input_value()=='1.05'
+    rd('cut-preview')
+    see('#read-desk.rd-cut-after').wait_for()
+    assert not p.locator('[data-hole-guide]').count()
+    rd('cut-back')
+    assert see('[data-cut-number=z]').input_value()=='10.5'
+
+
+def precise_entry():
+    size(1366,768)
+    go('?mode=compound&model=textbook56&stage=1&cut=1')
+    see('.rd-cut-handle').wait_for()
+    num=see('[data-cut-number=y]')
+    slider=see('[data-cut-axis=y]')
+    num.click()
+    num.press_sequentially('5.25')
+    num.press('Enter')
+    assert num.input_value()=='5.25' and slider.input_value()=='0.525'
+    assert '下方 3.45 mm' in see('[data-cut-advice]').inner_text()
+    num.fill('800')
+    assert num.get_attribute('aria-invalid')=='true'
+    rd('cut-apply')
+    assert '范围' in see('[data-cut-advice]').inner_text()
+    num.press('Escape')
+    assert num.input_value()=='5.25' and not num.get_attribute('aria-invalid')
+    num.fill('5,35')
+    num.press('Tab')
+    assert num.input_value()=='5.35' and slider.get_attribute('aria-valuetext')=='5.35 mm'
+    num.press('ArrowDown')
+    assert num.input_value()=='5.3'
+    num.press('Escape')
+    assert num.input_value()=='5.35'
+    rd('cut-reset')
+    assert num.input_value()=='4.75'
+    num.fill('5.25')
+    num.press('Enter')
+    shot('49_按毫米定位')
+    rd('cut-preview')
+    see('#read-desk.rd-cut-after').wait_for()
+    assert '2.45 mm' in see('.cut-note').inner_text() and '3.45 mm' in see('.cut-note').inner_text()
+    rd('cut-back')
+    assert num.input_value()=='5.25'
+    for mode in ['切刀','整件','初始']:
+        if mode=='整件':
+            go('?mode=compound&model=textbook51&stage=3&face=1&part=1')
+            see('#read-desk.rd-has-face').wait_for()
+        if mode=='初始':
+            go('?mode=compound&model=textbook56&stage=1')
+        for width,height in [(320,568),(390,844),(568,320),(667,375),(844,390),(1024,480)]:
+            size(width,height)
+            shot('50_同屏'+mode+str(width),235)
+            assert see('.rd-lesson').evaluate("e=>e.getBoundingClientRect().bottom<=innerHeight+1")
+            assert see('.rd-study').evaluate("e=>e.offsetHeight>145")
+            assert ev("""()=>[...document.querySelectorAll('#read-desk .rd-examples button')].every(b=>b.innerText.trim())
+                &&[...document.querySelectorAll('#read-desk .rd-steps button')].filter(e=>e.offsetWidth)
+                .every(b=>b.getBoundingClientRect().right<=innerWidth+1&&b.scrollWidth<=b.clientWidth+3)""")
+            if mode=='切刀':
+                assert ev("""()=>[...document.querySelectorAll('[data-cut-axis]')].every((el,i,a)=>
+                    Math.abs(el.getBoundingClientRect().top-a[0].getBoundingClientRect().top)<1.1)""")
+                if width in (568,667,844):
+                    assert p.locator('.rd-side-label').count()==3
+                    assert ev("""()=>[...document.querySelectorAll('.rd-side-label button')].every(b=>{
+                      const r=b.getBoundingClientRect();
+                      const shape=document.querySelector('[data-drawing='+b.dataset.v+']').getBoundingClientRect();
+                      return r.width>20 && (r.right<=shape.left || r.left>=shape.right)
+                        && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+                    })""")
+
+
+def handout():
+    size(1440,900)
+    go('course/index.html?film=projection')
+    assert see('#paper').get_attribute('href')=='./projection-sheet.html'
+    for teacher in [False,True]:
+        go('course/projection-sheet.html'+('?teacher=1' if teacher else ''))
+        assert p.locator('svg [data-view]').count()==9
+        assert see('.question').is_visible()!=teacher
+        assert see('svg .solution').is_visible()==teacher
+        assert see('svg .waste').is_visible()==teacher
+        assert see('svg .knife').is_visible()
+        assert p.locator('h2 a').count()==3
+        size(360,640)
+        shot('47_任务单'+('教师' if teacher else '学生'))
+        size(900,1150)
+        p.emulate_media(media='print')
+        shot('47_A4'+('教师' if teacher else '学生'))
+        assert ev("document.querySelector('footer').getBoundingClientRect().bottom<1085")
+        assert not see('nav').is_visible()
+        p.emulate_media(media='screen')
+    tap('section:nth-of-type(2) h2 a')
+    assert query().get('film')=='projection' and query().get('part')=='6'
+    go('course/index.html')
+    assert see('#paper').get_attribute('href')=='./worksheet.html'
+
+
+def projection_tour():
+    def seek_ready():
+        p.wait_for_function('''()=>{const f=document.querySelector('#film');return f&&
+         f.readyState>=2&&!f.seeking&&f.videoWidth===1600&&f.videoHeight===1000&&!f.error}''')
+    go('?mode=compound&model=textbook56&stage=1&cut=1')
+    rd('help')
+    assert see('.rd-help details[open]').get_attribute('data-topic')=='cut'
+    shot('41_移刀帮助')
+    size(375,667)
+    shot('41_移刀帮助小')
+    href=see('.rd-instruction-film').evaluate('a=>a.href')
+    assert href.endswith('course/index.html?film=projection&part=4')
+    tap('[data-topic=face] summary')
+    p.wait_for_function("()=>document.querySelector('.rd-instruction-film').href.endsWith('part=1')")
+    size(1440,900)
+    p.goto(href)
+    seek_ready()
+    assert query()['part']=='4'
+    assert abs(ev('film.duration')-119.08)<.05
+    assert ev('film.paused')
+    for j,correct in enumerate([1,0,1,2,0,1,2,0,2,1,0,2,1]):
+        tap('[data-row="'+str(j)+'"]')
+        seek_ready()
+        assert query()['film']=='projection' and int(query()['part'])==j+1
+        assert see('#try').get_attribute('href').startswith(base+'?')
+        setting('#seek','520')
+        seek_ready()
+        tap('[data-choice="'+str((correct+1)%3)+'"]')
+        assert see('#feedback.no').is_visible()
+        tap('[data-choice="'+str(correct)+'"]')
+        assert see('#feedback.yes').is_visible()
+        if j in [0,5,8,10,12]:
+            shot(f'42_导读{j+1:02d}')
+    for width,height in [(1280,720),(768,1024),(390,844),(320,568)]:
+        size(width,height)
+        if width<880:
+            see('#chooser').select_option('5')
+        else:
+            tap('[data-row="5"]')
+        setting('#seek','625')
+        seek_ready()
+        ev("window.scrollTo(0,0)")
+        shot('43_练习连播'+str(width))
+        assert ev("""()=>['html','.question','#feedback','#try','.player'].every(s=>{
+            const el=document.querySelector(s);return el.scrollWidth<=el.clientWidth+2})""")
+        if width>=375:
+            assert see('#try').evaluate('a=>a.getBoundingClientRect().bottom<=innerHeight+4')
+    size(1440,900)
+    setting('#seek','890')
+    tap('#play')
+    p.wait_for_function("document.querySelector('#play').title==='重播本段'")
+    with p.expect_popup() as popup:
+        tap('#try')
+    tab=popup.value
+    tab.locator('#read-desk [data-tool-drag=front]').wait_for()
+    tab.close()
+    tap('#other-film')
+    seek_ready()
+    assert 'film' not in query() and 'walkthrough.mp4' in ev('film.currentSrc')
+    assert abs(ev('film.duration')-150.12)<.05
+
+
 def run():
     global p
     selected=options.only.split(',') if options.only else []
     with sync_playwright() as w:
         browser=w.chromium.launch(channel=options.channel,headless=True,
             args=['--enable-unsafe-swiftshader','--disable-background-timer-throttling'])
-        for test in [basics,compound,construction,editing,catalog,quiz,drilling,chapters,records,bracket,tour,screens]:
+        for test in [basics,compound,construction,editing,catalog,quiz,drilling,chapters,records,bracket,face_compare,cutter_workshop,chapter_gestures,same_case,drawing_details,repeat_step,precise_entry,tour,projection_tour,handout,screens]:
             if selected and test.__name__ not in selected:
                 continue
             p=browser.new_page(viewport={'width':1536,'height':936},locale='zh-CN')

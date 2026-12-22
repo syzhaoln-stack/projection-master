@@ -113,6 +113,8 @@ export function createPrintLab(root,drawing){
     const match=el=>['action','field','value','i','modekey','view'].every(k=>el.dataset[k]===focused.dataset[k]);
     const oldFocus=focused?.matches(':focus-visible')&&root.contains(focused);
     root.dataset.view=s.mode;root.dataset.stage=s.step;
+    root.classList.toggle('trial-copy',!!s.part.trial);
+    $('.pl-nav [data-desk=compound]').textContent=s.part.trial?'回组合体':'组合体';
     root.classList.toggle('brushing',!!s.brush);
     $('.subject').innerHTML=titleFor(s);
     $('.view-modes').innerHTML=modeBar(s);
@@ -198,6 +200,8 @@ export function createPrintLab(root,drawing){
     if(!s.part||selection&&(selection.type!=='example'||s.part.id!==selection.id)){
       const sel=selection||{type:'example',id:'textbook51'};
       await loading(()=>acceptSelection(sel));
+      if(sel.trial==='before')notice('这是切前件。回组合体点“看切后”可换成切后件。');
+      if(sel.trial==='after')notice('已带入试切副本。回组合体可继续调刀或确认切除。');
       if(sel.type==='geometry'||sel.type==='assembly')dialog('source');
     }else{display();viewport.resize();}
   }

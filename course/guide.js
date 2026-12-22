@@ -2,7 +2,9 @@
 // Keep both the narration transcript and the transfer question available offline.
 (()=>{
 'use strict';
-const rows=[
+const projection=new URLSearchParams(location.search).get('film')==='projection'&&Boolean(window.projectionSteps);
+const title=projection?'选面与移刀':'从读图到装配';
+const rows=projection?window.projectionSteps:[
 {"name":"点的投影与展开","href":"?mode=lab&lesson=point","action":"拖动空间点","q":"只增加 Z 坐标，哪张图里的点不动？","opts":["主视图","左视图","俯视图"],"correct":2,"why":"俯视图由 X 和 Y 定位。高度改变时，主视图和左视图里的点一起上下移动。","hint":"先想象自己从上往下看。点竖直上升，桌面上的投影会移动吗？","start":0,"duration":8.12,"voice":["只改高度，哪两个点会动？","现在展开，正面保持不动。"],"cues":[[0,"点的投影","只改高度，哪些点会动？"],[4.12,"展开投影面","正面不动，展开水平面和侧面"]],"chapter":3,"focus":[0.36,0.45]},
 {"name":"补出侧面投影","href":"?mode=lab&lesson=point&chapter=3","action":"补点看结果","q":"确定左视图中点的高度，该对齐哪张图？","opts":["主视图","俯视图","任选一张"],"correct":0,"why":"主视图和左视图高平齐。宽度再从俯视图沿 45° 转折线传递。","hint":"俯视图提供长度和宽度。找能读出上下位置的那张图。","start":8.12,"duration":9.24,"voice":["轮到你补左视图。先从主视图带出高度，再沿四十五度线，转过来找宽度。"],"cues":[[0,"章节案例","主视图定高度，俯视图沿 45° 线传递宽度"]],"chapter":3,"focus":[0.55,0.45]},
 {"name":"支座的构形步骤","href":"?mode=compound&model=textbook51&stage=1&view=free","action":"分步搭支座","q":"圆筒的中心孔沿前后方向贯穿，哪张图里能看到完整的圆？","opts":["俯视图","左视图","主视图"],"correct":2,"why":"视线沿圆筒轴线看，孔口是圆。转到上面看底板孔，再比较两个方向。","hint":"圆孔正对你的时候才是圆。哪一个视向与孔轴平行？","start":17.36,"duration":13.64,"voice":["先立起一块板，再放上圆筒和肋板。每次加一个，猜猜哪张图会变。","底板孔和圆筒孔，方向一样吗？"],"cues":[[0,"支座构形","逐次加底板、立板、圆筒和肋板"],[8.41,"孔的方向","比较两个孔的轴线方向"]],"chapter":5,"focus":[0.75,0.49]},
@@ -18,10 +20,17 @@ const rows=[
 {"name":"剖开看丝杠传动","href":"?mode=assembly&kit=vice&cut=1&board=1","action":"转动方头","q":"本模型每圈移动 4 mm。沿闭合方向转半圈，开度怎样变？","opts":["减小 4 mm","减小 2 mm","增大 2 mm"],"correct":1,"why":"没碰到行程端点时，半圈移动 2 mm。拖动方头，对照螺母、丝杠和活动钳口的位置。","hint":"一整圈才移动 4 mm。先算半圈的距离，再判断增减。","start":141.76,"duration":8.36,"voice":["剖开看，螺母在哪里？","转一圈，钳口开度减小四毫米。"],"cues":[[0,"剖开看传动","开度 39.34 mm。找到金色螺母，看丝杠从哪里穿过。"],[3.6,"转动一圈","顺时针一圈，开度从 39.34 mm 减至 35.34 mm。"]],"chapter":6,"focus":[0.534,0.25],"scale":1.65}
 ];
 
-const stageLabels={0:'读图与投影',4:'尺寸与制造',9:'试配与装配'};
+const stageLabels=projection?{0:'观察一个面',3:'调整与试切',8:'回到题图'}:{0:'读图与投影',4:'尺寸与制造',9:'试配与装配'};
 const $=s=>document.getElementById(s);
 const film=$('film'), seek=$('seek'), picker=$('chooser');
+film.src=projection?'./faces.mp4':'./walkthrough.mp4';
 const local=location.protocol==='file:';
+if(projection){
+  document.querySelector('aside h2').innerHTML='选面与移刀 <span>13 段 · 1 分 59 秒</span>';
+  $('other-film').textContent='从读图到装配';
+  $('other-film').href='./index.html';
+}
+if(local&&!location.pathname.endsWith('/index.html'))$('other-film').hidden=true;
 const root=local? 'http://127.0.0.1:5187/':new URL('../',location.href).href;
 const icons={
  zoom:'<circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6M6.5 10h7M10 6.5v7"/>',
@@ -60,7 +69,8 @@ phone.addEventListener('change',actionPosition);
 actionPosition();
 const continuous=()=>document.querySelector('input[name="auto"]:checked').value==='yes';
 $('local').hidden=!local;
-if(local&&!location.pathname.endsWith('/index.html'))$('paper').href='./课堂任务单.pdf';
+if(projection)$('paper').href='./projection-sheet.html';
+if(local&&!location.pathname.endsWith('/index.html'))$('paper').href=projection?'./选面与移刀_学生任务单.pdf':'./课堂任务单.pdf';
 for(const a of document.querySelectorAll('a[data-url]')){
  a.href=root+a.dataset.url;a.target='_blank';a.rel='noopener';
 }
@@ -101,7 +111,7 @@ function show(n,move=true){
  $('choices').innerHTML=current.opts.map((a,j)=>`<button type="button" data-choice="${j}">${a}</button>`).join('');
  $('try').innerHTML=current.action+icon('open');
  $('try').href=root+current.href;
- $('build51').hidden=i!==2;
+ $('build51').hidden=projection||i!==2;
  $('related').href=root+'?mode=lab&lesson=point&chapter='+current.chapter;
  $('related').title='第 '+current.chapter+' 章案例 · 可切换全部章节';
  $('notes').textContent=current.voice.join('');
@@ -119,7 +129,7 @@ function show(n,move=true){
    const url=new URL(location.href);url.searchParams.set('part',String(i+1));
    try{history.replaceState(null,'',url);}catch{/* Some file: contexts disallow history updates. */}
  }
- document.title=current.name+' · 从读图到装配';
+ document.title=current.name+' · '+title;
  tick();
 }
 function choose(n){
@@ -190,7 +200,7 @@ film.onended=()=>{ended=true;tick();};
 // covering the instruction. Dragging pans independently of the time slider.
 let enlarged=false,offsetX=0,offsetY=0,down,moved=false,panTimer;
 function zoomScale(){
- return i===12&&matchMedia('(max-width:650px)').matches&&!document.fullscreenElement?1.36:(current.scale||2);
+ return !projection&&i===12&&matchMedia('(max-width:650px)').matches&&!document.fullscreenElement?1.36:(current.scale||2);
 }
 function pan(x,y){
  const scale=zoomScale(),limit=(scale-1)/2;
@@ -203,14 +213,14 @@ function setZoom(value){
  $('screen').classList.toggle('zoomed',value);
  setIcon('zoom',value?'wide':'zoom',value?'恢复全图':'局部放大，拖动查看');
  $('zoom').setAttribute('aria-pressed',String(value));
- $('screen').classList.toggle('vise',i===12);
+ $('screen').classList.toggle('vise',!projection&&i===12);
  const [x,y]=current.focus,k=zoomScale();pan((.5-x)*k,(.5-y)*k);
  clearTimeout(panTimer);
  $('pan-tip').hidden=!value;
  if(value)panTimer=setTimeout(()=>$('pan-tip').hidden=true,1800);
 }
 $('zoom').onclick=()=>setZoom(!enlarged);
-function reframe(){if(enlarged&&i===12)setZoom(true);}
+function reframe(){if(enlarged&&!projection&&i===12)setZoom(true);}
 matchMedia('(max-width:650px)').addEventListener('change',reframe);
 document.addEventListener('fullscreenchange',reframe);
 const frame=$('frame');

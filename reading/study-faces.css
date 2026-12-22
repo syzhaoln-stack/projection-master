@@ -81,3 +81,25 @@
  #read-desk .rd-selection:has([data-r=part]){gap:2px}
  #read-desk .rd-selection:has([data-r=part]) button{padding-inline:3px}
 }
+#read-desk .rd-help{width:min(94vw,554px);max-height:93dvh;scrollbar-width:thin}
+#read-desk .rd-help header,#read-desk .rd-help footer{position:sticky;z-index:1;background:white;justify-content:space-between}
+#read-desk .rd-help header{top:0;padding-block:9px}
+#read-desk .rd-help footer{bottom:0;padding-block:10px}
+#read-desk .rd-instruction-film{display:inline-flex;gap:7px;align-items:center;color:#194fab;font-weight:600;text-decoration:none;font-size:14px;min-height:38px}
+#read-desk .rd-instruction-film:hover{text-decoration:underline}
+#read-desk .rd-intro{padding-block:12px 16px}
+#read-desk .rd-intro p{margin:7px 0 0;line-height:1.65}
+#read-desk .rd-intro details{border-bottom:1px solid #dfe7f1;padding:0 3px}
+#read-desk .rd-intro details:first-of-type{margin-top:12px;border-top:1px solid #dfe7f1}
+#read-desk .rd-intro details[open]{padding-bottom:12px}
+#read-desk .rd-intro summary{color:#1a395f;font-size:15px;font-weight:650;cursor:pointer;padding:10px 0;line-height:1.4}
+#read-desk .rd-intro summary:hover,#read-desk .rd-intro details[open] summary{color:#174fbd}
+#read-desk .rd-intro details[open] summary{padding-bottom:1px}
+#read-desk .rd-intro summary::marker{color:#6791d9;font-size:13px}
+#read-desk .rd-more-tools{font-size:13px;color:#48627d}
+@media(max-width:540px){
+ #read-desk .rd-intro,#read-desk .rd-help header,#read-desk .rd-help footer{padding-inline:13px}
+ #read-desk .rd-help header{font-size:17px}
+ #read-desk .rd-intro summary{font-size:14px}
+ #read-desk .rd-intro .rd-lines{font-size:13px;gap:5px 9px}
+}

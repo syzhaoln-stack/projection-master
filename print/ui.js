@@ -21,7 +21,7 @@ export const field=(s,k,label,min,max,step=1,unit='')=>`<label class="field"><sp
 export const group=(title,body,extra='')=>`<section class="pg"><div class="pg-title"><h3>${title}</h3>${extra}</div>${body}</section>`;
 export const note=(text,tone='')=>`<div class="note ${tone}">${icon(tone==='good'?'check':tone?'warning':'info',16)}<span>${text}</span></div>`;
 export const flow=(mode,label)=>btn('desk',label,'','',`data-desk="${mode}"`);
-export const sourceTag=p=>p.id==='file'?'本地文件':p.id==='modified'?p.figure.split(' · ')[0]+' · 改参副本':p.figure.split(' · ')[0];
+export const sourceTag=p=>p.id==='file'?'本地文件':p.id==='modified'?p.figure.split(' · ')[0]+' · '+(p.trial==='after'?'待确认':p.trial==='before'?'未切除':'改参副本'):p.figure.split(' · ')[0];
 export const badge=s=>s.check.errors.length?note(esc(s.check.errors[0]),'bad'):s.check.warnings.length?note(esc(s.check.warnings[0]),'warn'):'';
 export const shell=()=>`
  <header class="pl-header">

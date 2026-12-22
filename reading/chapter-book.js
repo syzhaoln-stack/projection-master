@@ -2,7 +2,11 @@ import {icon} from '../print/icons.js';
 import {chapters,exercise,matches,coaching} from './chapters.js';
 import {createRecords,itemId} from './chapter-review.js';
 import {figure,pointerValue,slotThumb} from './chapter-figures.js';
+import {chapterCue,chapterGestures} from './chapter-gestures.js';
+import {pointControl} from './coordinate-fold.js';
+import {solidChapters} from './case-models.js';
 import './chapter-book.css';
+import './chapter-focus.css';
 
 const digits=n=>String(n).padStart(2,'0');
 const btn=(key,text,ico='',attrs='')=>`<button type="button" data-cmd="${key}" ${attrs}>${ico?icon(ico,17):''}${text}</button>`;
@@ -33,9 +37,11 @@ function controls(s){
     const sign=n===5?slotThumb(val):n===1?`<svg viewBox="0 0 50 10" aria-hidden="true"><path class="cb-${val}" d="M0 5h50"/></svg>`:'';
     return btn('pick',sign+label,'',`data-pick="${val}"`);
   }).join('')}</div>`;
- return `<div class="cb-fields">${q.fields.map(f=>`<div data-field="${f.key}">
+ const single=q.fields.length===1;
+ return `<div class="cb-fields ${single?'cb-numeric':''}">${q.fields.map(f=>`<div data-field="${f.key}">
    <label>${f.label}</label>
    ${btn('adjust','','minus',`data-d="-1" aria-label="减小${f.label}"`)}
+   ${single?`<input type="range" aria-label="${f.label}" data-slide="${f.key}" min="${f.min}" max="${f.max}" step="${f.step}"/>`:''}
    <output></output>
    ${btn('adjust','','plus',`data-d="1" aria-label="增大${f.label}"`)}
   </div>`).join('')}</div>`;
@@ -45,7 +51,7 @@ export function makeBook(){
  const d=document.createElement('dialog');
  d.id='chapter-book';d.setAttribute('aria-label','章节配套练习');
  const $=k=>d.querySelector(k), all=k=>[...d.querySelectorAll(k)];
- let s,previous;
+ let s,previous,viewer;
  const sessions=new Map(),lastChoice=new Map();
  const review=createRecords(chapters,(n,b,reset)=>load(n,false,reset,b));
  const passed=new Set();
@@ -68,10 +74,20 @@ export function makeBook(){
     <h2 id="cb-title" tabindex="-1"></h2><p id="cb-task"></p>
    </section>
    <div class="cb-illustration">
-    <svg class="cb-drawing" role="img" aria-labelledby="cb-title cb-task" viewBox="0 0 560 344"></svg>
+    <svg class="cb-drawing" role="group" aria-labelledby="cb-title cb-task" viewBox="0 0 560 344"></svg>
+    <div class="cb-preview-caption" aria-live="polite"></div>
     <aside aria-live="polite" hidden></aside>
    </div>
    <div class="cb-controller"></div>
+   <div class="cb-compare" hidden>${btn('compare','看本题三视图','box','aria-haspopup="dialog"')}</div>
+   <div class="cb-fold" hidden>
+      ${btn('fold','展开三面')}
+      <input type="range" min="0" max="90" step="1" aria-label="投影面展开角度"/><output>0°</output>
+   </div>
+   <div class="cb-coordinate" hidden>
+      ${btn('basis','从原点量','rotate')}
+   </div>
+   <div class="cb-related" hidden></div>
    <footer>
     <div class="cb-deep"></div><span></span>
     ${btn('undo','<span class="cb-undo">撤销</span>','back','aria-label="撤销上次调整" title="撤销上次调整"')}
@@ -84,6 +100,7 @@ export function makeBook(){
  </article></div>`;
  document.body.append(d);
  const svg=$('.cb-drawing');
+ const folding=pointControl(d,svg);
  const action=name=>$('[data-cmd="'+name+'"]');
  function link(){
   const url=new URL(location.href);
@@ -106,13 +123,15 @@ export function makeBook(){
   s=reset||!sessions.has(id)?initial(n,b):sessions.get(id);
   sessions.set(id,s);lastChoice.set(n,b);
   const {q}=s,row=chapters[n-1];
+  s.absolute=false;
   $('select').value=n;
   d.querySelector('select').title='第 '+n+' 章　'+row.small;
   d.dataset.chapter=n;
-  const segment=({2:3,3:2,5:4,6:13,9:10,10:11,11:1,13:5})[n];
+  const focused=n===5||n===11;
+  const segment=({2:3,3:2,5:10,6:13,9:10,10:11,11:13,13:5})[n];
   const linkToClip=$('.cb-film');
-  linkToClip.href='./course/index.html'+(segment?'?part='+segment:'');
-  const title=segment?`课堂导览 · 第 ${digits(segment)} 段`:'课堂导览';
+  linkToClip.href='./course/index.html'+(segment?(focused?'?film=projection&part=':'?part=')+segment:'');
+  const title=segment?`${focused?'选面与移刀':'课堂导览'} · 第 ${digits(segment)} 段`:'课堂导览';
   linkToClip.title=title;linkToClip.setAttribute('aria-label',title);
   linkToClip.querySelector('span').textContent=title;
   linkToClip.dataset.short=segment?digits(segment)+' 段':'导览';
@@ -120,6 +139,7 @@ export function makeBook(){
   $('#cb-title').textContent=row.title;
   $('.cb-controller').innerHTML=controls(s);
   $('.cb-deep').innerHTML=jump(q.href||row.href,row.more);
+  $('.cb-related').innerHTML=jump(q.href||row.href,row.more);
   $('article').scrollTop=0;
   action('check').innerHTML=icon('check',17)+(q.verify||'核对');
   action('advance').innerHTML=(n===chapters.length?'回到工作台':'下一章')+icon('next',17);
@@ -133,7 +153,27 @@ export function makeBook(){
  function paint(){
   const {q,n,values,stage,level,blocked}=s,done=Boolean(stage);
   d.dataset.stage=stage;
-  $('#cb-task').textContent=done&&q.after?q.after:q.task;
+  $('#cb-task').innerHTML=chapterCue(s);
+  const changed=s.records.length>0;
+  d.dataset.interacted=changed?'yes':'no';
+  d.dataset.variant=s.b?'b':'a';
+  const caption=$('.cb-preview-caption');
+  caption.hidden=done||!!level||![2,3,5,6,7,8,10,11,12,13].includes(n);
+  if(!caption.hidden){
+    const v=values;
+    caption.textContent=({
+      2:'总高 = 底板厚度 + 凸台高度',
+      3:'从 O 向右量宽度，向上量高度',
+      5:'左视图的高度跟主视图对齐，宽度看俯视图',
+      6:'已选 '+['l','c','r'].filter(k=>v[k]).length+' 区',
+      7:'孔数包含最开始的那个孔',
+      8:'量全长时，起点和终点都要落在外轮廓上',
+      10:'蓝线是固定孔轴线，橙线随右叶移动',
+      11:'可直接点轴上的刻度，下方按钮可微调。',
+      12:'ΔX 和 ΔY 从 A 点量起，可为负数。',
+      13:s.b?'外弧半径已改为 9 mm':'底板已加厚到 10 mm'
+    })[n];
+  }
   svg.innerHTML=figure(n,q,values,{help:level>=2,done,blocked,checked:s.checked});
   const tip=$('aside');
   tip.hidden=!done&&!level;
@@ -144,7 +184,14 @@ export function makeBook(){
   }
   for(const f of q.fields||[]){
     const e=$('[data-field="'+f.key+'"]'),v=fieldValue(s,f),unit=f.unit;
-    e.querySelector('output').textContent=v+(unit?' '+unit:'');
+    const shown=v+(unit?' '+unit:'');
+    e.querySelector('output').textContent=shown;
+    const range=e.querySelector('input');
+    if(range){
+      range.disabled=done;
+      range.value=String(v);range.setAttribute('aria-valuetext',shown);
+      range.style.setProperty('--cb-fill',((v-f.min)/(f.max-f.min)*100)+'%');
+    }
     e.querySelector('[data-d="-1"]').disabled=done||values[f.key]<=f.min;
     e.querySelector('[data-d="1"]').disabled=done||values[f.key]>=f.max;
   }
@@ -152,17 +199,28 @@ export function makeBook(){
   action('hint').hidden=done||level>=2;
   action('demo').hidden=done||level<2;
   action('check').hidden=action('undo').hidden=done;
-  action('check').disabled=Boolean(q.choices&&!q.multi&&!values.pick);
+  action('check').disabled=Boolean(q.choices&&(q.multi?!Object.values(values).some(Boolean):!values.pick));
   action('undo').disabled=!s.records.length;
+  const compare=done&&solidChapters.includes(n),point=done&&(n===3||n===11);
+  const related=done&&(n===9||n===10);
+  $('.cb-related').hidden=!related;
+  $('.cb-deep').hidden=related;
+  $('.cb-fold').hidden=!point;
+  folding.init(point?s:null);
+  $('.cb-coordinate').hidden=!(done&&n===12);
+  if(done&&n===12)showBasis(false);
+  $('.cb-compare').hidden=!compare;
+  $('.cb-controller').hidden=done;
   action('retry').hidden=stage!=='demo';
   action('advance').hidden=!done;
  }
- function move(patch){
+ function move(patch,gesture=null){
    if(s.stage||!patch)return;
    const next={...s.values,...patch};
    if(matches(s.values,next))return;
    review.mark(s,'active');s.checked=false;
-   s.records.push(s.values);
+   if(!gesture?.marked)s.records.push(s.values);
+   if(gesture)gesture.marked=true;
    s.values=next;s.blocked=false;
    if(s.level===1)s.level=0;
    paint();
@@ -189,10 +247,29 @@ export function makeBook(){
    }
    paint();
  }
+ function showBasis(absolute){
+   s.absolute=absolute;
+   svg.innerHTML=figure(12,{...s.q,absolute},s.values,{done:true});
+   action('basis').innerHTML=icon('rotate',17)+(absolute?'改从 A 量相对位移':'改从 O 量绝对坐标');
+   $('#cb-task').innerHTML=absolute?
+     '<strong>从原点 O 量</strong>橙色线段 AB 不动。蓝色折线从 O 出发，终点是 B。':
+     '<strong>从起点 A 量</strong>绿色折线表示相对位移。改从原点量，看看终点会不会变。';
+ }
  function act(e){
    const b=e.target.closest('button');
    if(!b||b.disabled)return;
    switch(b.dataset.cmd){
+    case 'fold':return folding.animate();
+    case 'basis':if(s.stage&&s.n===12)showBasis(!s.absolute);return;
+    case 'compare':{
+      if(s.stage&&solidChapters.includes(s.n)){
+        const item=s;
+        import('./case-viewer.js').then(({caseViewer})=>{
+          if(d.open&&s===item)(viewer??=caseViewer()).open(item.n,item.b);
+        }).catch(()=>{b.textContent='图样暂不可用，点此重试';});
+      }
+      return;
+    }
     case 'review':return review.open(s,passed);
     case 'chapter':return load(+b.dataset.n);
     case 'close':return d.close();
@@ -212,14 +289,18 @@ export function makeBook(){
  }
  d.addEventListener('click',act);
  d.addEventListener('keydown',e=>e.stopPropagation());
- d.addEventListener('close',()=>{link();previous?.focus?.({preventScroll:true});});
+ d.addEventListener('close',()=>{folding.stop();link();previous?.focus?.({preventScroll:true});});
  $('select').addEventListener('change',e=>load(+e.target.value));
- svg.addEventListener('click',e=>{
-   if(s.stage)return;
-   const m=e.target.closest('[data-mark]');
-   if(m)return select(m.dataset.mark);
-   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
-   move(pointerValue(s.n,[p.x,p.y]));
+ chapterGestures(svg,{current:()=>s,move,select,pointerValue});
+ let slide=null;
+ const controller=$('.cb-controller');
+ controller.addEventListener('pointerdown',e=>{
+   if(e.target.dataset.slide)slide={id:e.pointerId};
+ });
+ for(const k of ['pointerup','pointercancel','lostpointercapture'])controller.addEventListener(k,()=>{slide=null;});
+ controller.addEventListener('input',e=>{
+   const key=e.target.dataset.slide;
+   if(key)move({[key]:Number(e.target.value)},slide);
  });
  return {open(n,alternate=false){
   if(d.open)return;

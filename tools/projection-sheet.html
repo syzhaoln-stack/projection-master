@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>选面与移刀 · 学生任务单</title>
+<link rel="icon" href="data:,">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;background:#eaf0f7;color:#142e4c;font:10.5pt/1.5 "Microsoft YaHei","PingFang SC",sans-serif;--blue:#114da8;--line:#b7c7d8;--green:#005d50;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+main{width:210mm;min-height:297mm;margin:16px auto;padding:11mm 14mm 9mm;background:#fff}
+nav,header,h2,footer{display:flex;align-items:center;justify-content:space-between;gap:4mm}
+nav{padding:10px 16px;justify-content:center;background:#fff;box-shadow:0 2px 6px #102e4b14}
+nav a,nav button{color:var(--blue);font:inherit}
+nav button{padding:8px 20px;background:#1856bb;border:none;border-radius:6px;color:white;cursor:pointer}
+a{text-decoration:none}
+h1,h2,p{margin:0}
+header{border-bottom:.9mm solid var(--blue);align-items:end;padding-bottom:3mm}
+h1{font-size:21pt;font-weight:700;letter-spacing:.2mm}
+header small{font-size:10pt;color:var(--blue)}
+header p{font-size:10pt;padding-bottom:1mm}
+i{display:inline-block;min-width:12mm;height:1.1em;vertical-align:-1px;border-bottom:1px solid #627d98}
+i.long{min-width:28mm}
+.intro{margin-top:3mm;color:#324d6c;font-size:10pt}
+section{padding:4mm 0 3mm;border-bottom:.32mm solid var(--line);break-inside:avoid}
+h2{font-size:13pt;line-height:1.35;justify-content:flex-start;gap:2.5mm}
+h2 b{font:700 14pt "Segoe UI",sans-serif;color:var(--blue)}
+h2 small{font-size:9.5pt;margin-left:auto;font-weight:400;color:var(--blue)}
+h2 a{color:inherit}
+.pair{display:grid;grid-template-columns:81mm minmax(0,1fr);gap:5.5mm;align-items:center;margin-top:2mm}
+p+p,.answer{margin-top:2.5mm}
+.answer{color:var(--green)}
+svg{display:block;width:100%;font:600 17px "Microsoft YaHei","PingFang SC",sans-serif}
+svg text{fill:#38567b;text-anchor:middle}
+svg path{fill:none;stroke:#13283c;stroke-linejoin:round;stroke-width:2.6;vector-effect:non-scaling-stroke}
+svg .axis{stroke:#385571;stroke-width:1;stroke-dasharray:14 2 2 2}
+svg .invisible-edge{stroke:#405773;stroke-width:1.25;stroke-dasharray:5.4 2.8}
+svg .trace{stroke:#0ac19a;stroke-width:8;stroke-linecap:round}
+svg .region{fill:#7cd5bf;stroke:none}
+svg .knife{stroke:#a74800;stroke-width:1.7;stroke-dasharray:6 2}
+svg .waste{fill:#ffd065;stroke:none}
+footer{padding-top:3mm;font-size:9pt;color:#415a77}
+.answer,svg .solution,.teacher .question{display:none}
+.teacher .answer{display:block}
+.teacher svg .solution{display:inline}
+@media screen and (max-width:800px){
+ main{margin:0 auto;width:100%;min-height:0;padding:16px}
+ header,h2,footer{flex-wrap:wrap;gap:1mm 3mm}
+ h2{font-size:12pt}
+ h2 small{font-size:9pt}
+ .pair{grid-template-columns:1fr;gap:2mm}
+ svg{max-width:390px;margin:auto}
+}
+@media print{
+ body{background:white}
+ main{margin:0}
+ nav{display:none}
+}
+</style>
+</head>
+<body>
+<nav><a href="./index.html?film=projection">返回分段演示</a><button type="button" onclick="window.print()">打印 A4</button></nav>
+<main>
+ <header>
+  <div><small>现代机械制图　/　第 5 章　·　组合体</small><h1>选面与移刀</h1></div>
+  <p class="question">班级 <i></i>　姓名 <i class="long"></i>　日期 <i></i></p>
+  <div class="answer">教师核对页　·　建议用时 10 分钟</div>
+ </header>
+ <p class="intro question">先标出预测，再到网页验证。电子版可点每题右上方的段号回看操作。图样按第一角画法摆放。</p>
+ <p class="intro answer">绿色标出面或构件的投影，黄色标出待切材料。让学生先说出观察方向，再说明判断依据。</p>
+ <section>
+  <h2><b>01</b> 圆筒顶面在哪儿？ <small><a href="./index.html?film=projection&amp;part=1">例 5-6 · 第 01 至 03 段</a></small></h2>
+  <div class="pair">
+   <!--ring-->
+   <div>
+    <p>选中圆筒最上方的环形平面。请在三张图中描出这个面的投影。</p>
+    <div class="question">
+     <p>能看见完整圆环的是 <i></i> 视图。</p>
+     <p>另外两图中，这个面都投成 <i></i>。</p>
+     <p>再点“看上段圆筒”。俯视图中最内侧的圆内要不要涂色？为什么？</p>
+     <p><i style="width:100%"></i></p>
+    </div>
+    <div class="answer">
+     <p><strong>俯视图看实形。</strong>视线垂直于顶面，可以看到完整圆环。</p>
+     <p>主视、左视方向与顶面平行，顶面分别积聚为顶端的一条线段。</p>
+     <p>孔内留白。沿孔轴看过去，这段筒身的中间没有材料。</p>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section>
+  <h2><b>02</b> 切刀抬高，哪些图会变？ <small><a href="./index.html?film=projection&amp;part=6">例 5-6 · 第 04 至 08 段</a></small></h2>
+  <div class="pair">
+   <!--slot-->
+   <div>
+    <p>给刀框内待切的材料涂色。保持槽深 6.5&nbsp;mm、槽高 3.6&nbsp;mm。向上拖黄区，再点“中心高度”的数字，从 4.75 调到 5.25&nbsp;mm。</p>
+    <div class="question">
+     <p>担心拖偏时，可在 <i></i> 视图向上拖。哪张图中的黄区不动？ <i></i></p>
+     <p>槽底距底板下表面还有多厚？ <i></i> mm</p>
+     <p>点“看切后”，找出新形成的下表面。在主视图中标出它的新高度。</p>
+    </div>
+    <div class="answer">
+     <p>推荐在左视图向上拖，横向稍有偏移也不会改变槽深。主视图竖直拖动也可以。主、左视图黄区上移 0.5&nbsp;mm，俯视图不变。</p>
+     <p><strong>下方余厚 5.25 − 3.6 ÷ 2 = 3.45 mm。</strong>从底面向上量，原高度为 2.95 mm。</p>
+     <p>左图用黄色标出初始待切范围。超出工件的刀框内没有材料。</p>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section>
+  <h2><b>03</b> 从一个侧面找到整块肋板 <small><a href="./index.html?film=projection&amp;part=9">例 5-1 · 第 09 段</a></small></h2>
+  <div class="pair">
+   <!--rib-->
+   <div>
+    <p>在第 3 步找到圆筒下方的矩形肋板。先选肋板侧面，再点“看整块肋板”。</p>
+    <div class="question">
+     <p>先在主视图和左视图里描出肋板侧面。再把三图中的整块肋板涂出来。</p>
+     <p>俯视图中，肋板两侧的棱为什么要用虚线？哪一部分挡住了它？</p>
+     <p><i style="width:100%"></i></p>
+    </div>
+    <div class="answer">
+     <p>侧面在主视图中积聚成竖线，在左视图中反映实形。整块肋板在主视图中有宽度。</p>
+     <p>俯视时<strong>圆筒</strong>挡住下方肋板，两侧的棱用虚线。投影范围在两条虚线之间。</p>
+     <p>左图用绿色标出整个构件。可再问学生，哪些轮廓对应肋板的厚度？</p>
+    </div>
+   </div>
+  </div>
+ </section>
+ <footer><span>先预测　→　动手调　→　说出图上的证据</span><span>图样供读图练习，请勿直接量取尺寸</span></footer>
+</main>
+<script>
+if(new URLSearchParams(location.search).get('teacher')==='1'){
+  document.body.classList.add('teacher');
+  document.title='选面与移刀 · 教师核对页';
+}
+</script>
+</body>
+</html>

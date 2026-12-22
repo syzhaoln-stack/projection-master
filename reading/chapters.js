@@ -2,14 +2,14 @@
 // dimensions of any textbook reconstruction or imported CAD file.
 const chapter=(name,small,title,more,href)=>({name,small,title,more,href});
 export const chapters=[
- chapter('机械制图的基本知识','图线','孔的轮廓用什么线','看轮盘三视图','?mode=explore&model=textbookFlange&stage=2'),
- chapter('形体形状的由来与三维建模','特征建模','从底板叠出凸台','分步构造支座','?mode=compound&model=textbook51&stage=1'),
+ chapter('机械制图的基本知识','图线','孔的轮廓用什么线','看轮盘三视图','?mode=explore&model=textbookFlange&stage=2&face=1'),
+ chapter('形体形状的由来与三维建模','特征建模','从底板叠出凸台','分步构造支座','?mode=compound&model=textbook51&stage=1&face=1'),
  chapter('工程图的投影基础','点的投影','补出 A 的侧面投影','展开投影面','?mode=lab&lesson=point'),
- chapter('基本体截切与相贯','斜截圆柱','找出截交线的最高点','转动斜截圆柱','?mode=explore&model=textbookObliqueCylinder&stage=1'),
- chapter('组合体投影图','补第三视图','判断通槽开口','找例 5-5 的底槽','?mode=compound&model=textbook55&stage=4'),
+ chapter('基本体截切与相贯','斜截圆柱','找出截交线的最高点','看斜截面投影','?mode=explore&model=textbookObliqueCylinder&stage=1&face=1'),
+ chapter('组合体投影图','补第三视图','判断通槽开口','动手切底槽','?mode=compound&model=textbook55&stage=3&cut=1'),
  chapter('图样的基本表达方法','剖视图','给剖到的材料画剖面线','看虎钳剖视','?mode=assembly&kit=vice&cut=1&board=1'),
  chapter('零件建模','圆周阵列','沿分布圆均布安装孔','核对轮盘孔组','?mode=explore&model=textbookFlange&stage=1'),
- chapter('零件图','尺寸标注','量出圆头键槽总长','找轴上的键槽','?mode=explore&model=textbookKeyedShaft&stage=2'),
+ chapter('零件图','尺寸标注','量出圆头键槽总长','找轴上的键槽','?mode=explore&model=textbookKeyedShaft&stage=1&face=1'),
  chapter('标准件与常用件','销和销联接','给销轴留出试配间隙','看孔轴试片','?mode=print&model=fit6'),
  chapter('装配体建模与装配图','合页装配','把销轴穿过两片合页','动手装合页','?mode=assembly&kit=hinge'),
  chapter('轴测投影图','正等轴测','沿三条轴找到空间点','回到空间点','?mode=lab&lesson=point'),

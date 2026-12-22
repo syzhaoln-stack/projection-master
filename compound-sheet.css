@@ -281,3 +281,46 @@ html body.mode-compound #statusbar{display:none}
  #compound-demo header{padding:4px 9px}
  #compound-demo footer{font-size:13px;min-height:52px;padding:6px 10px}
 }
+/* On the shortest phones the model and the primary action must remain
+   visible together, including the three hole indicators in Example 5-1. */
+@media(max-width:850px) and (max-height:782px) {
+ #compound-shell .compound-workspace[data-mobile-panel=model] .compound-step-card:has(.task-direct){
+   position:relative;padding-block:6px 8px
+ }
+ #compound-shell .compound-workspace[data-mobile-panel=model] .compound-step-card:has(.task-direct) .task-heading{min-height:33px;gap:5px}
+ #compound-shell .compound-workspace[data-mobile-panel=model] .compound-step-card:has(.task-direct) #compound-task-count{display:none}
+ #compound-shell .compound-workspace[data-mobile-panel=model] #compound-stage-note .task-direct{position:absolute;top:6px;right:10px;gap:5px;margin:0}
+ #compound-shell .compound-workspace[data-mobile-panel=model] #compound-stage-note .task-direct button{padding-inline:7px}
+ #compound-shell .compound-workspace[data-mobile-panel=model] .compound-step-card #compound-sequence{
+   margin:4px -1px 0;gap:3px;border-bottom:1px solid #d6e2f1
+ }
+ #compound-shell .compound-workspace[data-mobile-panel=model] .compound-step-card #compound-sequence .compound-stage{min-height:34px;gap:4px;flex-direction:row;border-radius:6px 6px 0 0;padding:2px 0}
+ #compound-shell .compound-workspace[data-mobile-panel=model] .compound-step-card #compound-sequence .compound-stage:before{display:none}
+ #compound-shell .compound-workspace[data-mobile-panel=model] .compound-step-card #compound-sequence .compound-stage span{font-size:11px;width:16px;height:16px;box-shadow:none}
+ #compound-shell .compound-workspace[data-mobile-panel=model] .compound-step-card #compound-sequence .compound-stage.active{background:#eaf2ff;box-shadow:inset 0 -2px #1a55cf}
+ #compound-shell .compound-workspace[data-mobile-panel=model] .compound-step-card #compound-stage-note{padding-top:5px;border:0}
+ #compound-shell .compound-workspace[data-mobile-panel=model] .compound-step-card .compound-stage-actions{margin-top:6px}
+}
+@media(max-width:354px) and (max-height:782px){
+ #compound-shell .compound-workspace[data-mobile-panel=model] #compound-sequence:has(:nth-child(5)) .compound-stage span{display:none}
+ #compound-shell .compound-workspace[data-mobile-panel=model] #compound-sequence .compound-stage b{font-size:12px}
+}
+/* Keep the same actions at the top on the drawing tab. Below 772 px
+   the "next" button is already placed first in the drawing tab. */
+@media(max-width:850px) and (min-height:772px) {
+ #compound-shell .compound-workspace[data-mobile-panel=paper] .compound-step-card:has(.task-direct){
+   position:relative;padding-block:7px 8px
+ }
+ #compound-shell .compound-workspace[data-mobile-panel=paper] .compound-step-card:has(.task-direct) .task-heading{min-height:33px;gap:5px}
+ #compound-shell .compound-workspace[data-mobile-panel=paper] .compound-step-card:has(.task-direct) #compound-task-count{display:none}
+ #compound-shell .compound-workspace[data-mobile-panel=paper] #compound-stage-note .task-direct{position:absolute;top:7px;right:10px;gap:5px;margin:0}
+ #compound-shell .compound-workspace[data-mobile-panel=paper] #compound-stage-note .task-direct button{padding-inline:7px}
+}
+#compound-shell [data-task] #compound-boolean-workbench .compound-drag-note.thin-wall{color:#a23a00;font-weight:650}
+#compound-shell .compound-projection-board.is-forming .compound-view-image img{visibility:hidden}
+#compound-shell .compound-projection-board.is-forming .compound-view-image::after{
+ content:"生成图线中";display:grid;place-items:center;position:absolute;inset:0;
+ font-size:12px;font-weight:500;color:#546e8b;background:#f6f9fd;
+ animation:show-sheet-wait .12s ease-out .12s both;pointer-events:none
+}
+@keyframes show-sheet-wait{from{opacity:0}to{opacity:1}}
