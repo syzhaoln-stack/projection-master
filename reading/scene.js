@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {faceBook} from './face-map.js';
 import {featureLines,setLineWeight} from './feature-lines.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
@@ -23,7 +24,7 @@ export function createStudyScene(host,onSelect){
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   const dom=renderer.domElement;
   dom.tabIndex=0;
-  dom.setAttribute('aria-label','实体。单击选棱或取点，拖动旋转，方向键转动，Home 复位。');
+  dom.setAttribute('aria-label','实体。点面看投影，点棱看 P，按 Shift 点击取点，拖动旋转，方向键转动，Home 复位。');
   host.prepend(dom);
   const scene=new T.Scene();
   const cam=new T.OrthographicCamera(-1,1,1,-1,.01,20000);
@@ -46,7 +47,7 @@ export function createStudyScene(host,onSelect){
   ray.firstHitOnly=true;
   const marker=host.querySelector('.rd-point'),tag=host.querySelector('.rd-bearing');
   let w=0,h=0,span=1,mid=V(),frame=0,fitScale=1,body,edges=[],picked,down;
-  let sharedFrame=false;
+  let sharedFrame=false,faces;
   const direction=()=>cam.position.clone().sub(controls.target).normalize();
   const screen=p=>{
     const a=V(...p).project(cam);
@@ -129,12 +130,13 @@ export function createStudyScene(host,onSelect){
     const keepView=sharedFrame&&source.facts?.commonFrame;
     sharedFrame=!!source.facts?.commonFrame;
     free(shape);free(selection);picked=null;marker.hidden=true;
-    const {faces,edges:raw}=source.renderMesh;
+    faces=faceBook(source.renderMesh.faces);
+    const {faces:meshFaces,edges:raw}=source.renderMesh;
     edges=edgesOnSheet(raw);
     const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(faces.vertices,3));
-    g.setIndex(Array.from(faces.triangles));
-    if(faces.normals?.length===faces.vertices.length)g.setAttribute('normal',new T.Float32BufferAttribute(faces.normals,3));
+    g.setAttribute('position',new T.Float32BufferAttribute(meshFaces.vertices,3));
+    g.setIndex(Array.from(meshFaces.triangles));
+    if(meshFaces.normals?.length===meshFaces.vertices.length)g.setAttribute('normal',new T.Float32BufferAttribute(meshFaces.normals,3));
     else g.computeVertexNormals();
     g.computeBoundingBox();g.computeBoundingSphere();
     mid=g.boundingBox.getCenter(V());span=g.boundingSphere.radius*2;
@@ -153,8 +155,68 @@ export function createStudyScene(host,onSelect){
     a.near=.1;a.far=span*8;a.updateProjectionMatrix();
     resize();if(keepView)request();else orient();
   }
+  function aimed(direction,tilt=false){
+    if(!body||!direction)return;
+    const d=V(...direction).normalize();
+    if(tilt){
+      if(Math.abs(d.z)<.85)d.z+=.35;
+      d.x+=.17;
+      d.y-=.3;
+    }
+    if(Math.hypot(d.x,d.y)<1e-6)d.y=-.000001;
+    controls.target.copy(mid);
+    cam.position.copy(mid).addScaledVector(d.normalize(),span*6);
+    cam.up.set(0,0,1);controls.update();fit();
+  }
+  function presentFace(hit){
+    const n=hit.group.normal;
+    const point=hit.point;
+    if(!point)return;
+    const dir=direction();
+    if(!blocked(point,dir.toArray())&&(!n||Math.abs(dir.dot(V(...n)))>.2))return;
+    // Pick a clear oblique viewing direction for a previously hidden groove.
+    // Do not rotate the object when the user taps an already visible patch.
+    const tri=hit.group,local=V(...point).sub(mid).normalize();
+    const candidates=[];
+    if(n)candidates.push(V(...n).add(V(.35,-.48,.32)),V(...n));
+    candidates.push(local.add(V(.18,-.12,.36)),V(-1,-.1,.18),V(.25,1,.64),
+     V(.2,-1,.5),V(.13,-.27,1),V(.16,.3,-1),V(-1,-.12,.68),V(.05,-.01,1),V(.02,.01,-1));
+    const choice=candidates.map(q=>q.normalize()).find(d=>(!n||d.dot(V(...n))>.11)&&!blocked(point,d.toArray()));
+    if(choice)aimed(choice.toArray());
+    else if(tri.normal)aimed(n,true);
+  }
+  function inkFace(hit){
+    const base=body.geometry;
+    const groups=hit.groups||[hit.group];
+    const indices=[];
+    for(const g of groups)for(let i=g.start;i<g.start+g.count;i++)indices.push(base.index.getX(i));
+    for(const behind of [true,false]){
+      // Give each overlay its own buffers so clearing it cannot dispose the body.
+      const xyz=[],normals=[];
+      const positions=base.getAttribute('position'),normal=base.getAttribute('normal');
+      for(const i of indices){
+        xyz.push(positions.getX(i),positions.getY(i),positions.getZ(i));
+        normals.push(normal.getX(i),normal.getY(i),normal.getZ(i));
+      }
+      const geometry=new T.BufferGeometry();
+      geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+      geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+      const params={color:behind?0x2eeed4:0x20c9b2,depthWrite:false,side:T.DoubleSide,
+        depthFunc:behind?T.GreaterDepth:T.LessEqualDepth,transparent:true,
+        opacity:behind?.23:.94,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2};
+      const ink=new T.Mesh(geometry,behind?new T.MeshBasicMaterial(params):new T.MeshStandardMaterial({...params,roughness:.65,metalness:.03}));
+      ink.renderOrder=behind?1:2;
+      selection.add(ink);
+    }
+  }
+  function faceFromHit(hit){
+    const group=faces?.byTriangle(hit.faceIndex);
+    const face=faces?.select(group);
+    return face&&{...face,point:hit.point.toArray()};
+  }
   function highlight(hit){
     free(selection);picked=hit;
+    if(hit?.group){picked=null;marker.hidden=true;inkFace(hit);request();return hit;}
     if(hit?.kind==='edge'){
       const line=edges[hit.edge].points.flat();
       for(const [behind,color,width] of [[true,0xd57204,3],[false,0xff980c,4.5]]){
@@ -175,11 +237,15 @@ export function createStudyScene(host,onSelect){
     request();
     return hit;
   }
-  function pickDrawing(view,q,radius){
+  function pickDrawing(view,q,radius,mode='auto'){
     const dir=V(...directions[view]);
     ray.set(V(...rayOrigin(q,view,span*8+mid.length())),dir.clone().negate());
     const surface=ray.intersectObject(body,false)[0];
-    const candidates=nearEdges(edges,view,q,radius);
+    if(surface&&mode==='face'){
+      const pick=faceFromHit(surface);
+      if(pick)return [pick];
+    }
+    const candidates=mode==='point'?[]:nearEdges(edges,view,q,radius);
     if(candidates.length){
       const nearest=candidates[0].distance;
       const close=candidates.filter(a=>a.distance-nearest<Math.max(radius*.18,span*.0006));
@@ -187,7 +253,8 @@ export function createStudyScene(host,onSelect){
       const distinct=close.filter((item,i)=>!close.slice(0,i).some(hit=>V(...item.point).distanceTo(V(...hit.point))<span*.0002));
       return distinct;
     }
-    if(surface)return [{kind:'point',point:surface.point.toArray()}];
+    if(surface)return [mode==='point'?{kind:'point',point:surface.point.toArray()}:
+       faceFromHit(surface)||{kind:'point',point:surface.point.toArray()}];
     return [];
   }
   function zoom(delta){
@@ -201,11 +268,12 @@ export function createStudyScene(host,onSelect){
     down=null;
     const box=dom.getBoundingClientRect();
     ray.setFromCamera({x:2*(e.clientX-box.left)/box.width-1,y:1-2*(e.clientY-box.top)/box.height},cam);
-    const p=ray.intersectObject(body,false)[0]?.point;
+    const target=ray.intersectObject(body,false)[0],p=target?.point;
     if(!p){onSelect([]);return;}
     const hit=landmark(edges,p.toArray());
     const close=hit&&hit.distance<(e.pointerType==='touch'?13:8)*fitScale/cam.zoom;
-    onSelect([close?hit:{kind:'point',point:p.toArray()}]);
+    const face=!e.shiftKey&&faceFromHit(target);
+    onSelect([face&&(!close||host.dataset.inspect==='face')?face:close&&!e.shiftKey?hit:{kind:'point',point:p.toArray()}]);
   });
   dom.addEventListener('keydown',e=>{
     if(!body)return;
@@ -217,5 +285,5 @@ export function createStudyScene(host,onSelect){
     cam.position.sub(controls.target).applyAxisAngle(axis,['ArrowLeft','ArrowUp'].includes(e.key)?.15:-.15).add(controls.target);
     controls.update();
   });
-  return {attach,highlight,orient,zoom,resize,emphasize,pickDrawing,mark:q=>landmark(edges,q)};
+  return {attach,highlight,orient,zoom,resize,emphasize,pickDrawing,presentFace,aimed,mark:q=>landmark(edges,q)};
 }

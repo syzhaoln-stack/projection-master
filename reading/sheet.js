@@ -1,5 +1,6 @@
 import {sheetLayout,drawingFrames,pointsOnSheet,letters,names} from './projection.js';
 import {icon} from '../print/icons.js';
+import {projectionInk} from './face-map.js';
 import {plotDrill,keyboardPlace} from './locate-point.js';
 
 const path=pts=>pts.map(([x,y],i)=>(i%2?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)).join(' ');
@@ -37,7 +38,7 @@ function drawKey(boxes,small,corner){
 }
 export function createSheet(host,pick,onFocus){
   const svg=host.querySelector('svg'),actions=host.querySelector('.rd-view-buttons');
-  let layout,source,selection,evidence,drill,active='',focus='',guides='all',hidden=true,strike=false,practice=false,scale=1;
+  let layout,source,selection,surface,evidence,drill,active='',focus='',guides='all',hidden=true,strike=false,practice=false,scale=1;
   function render(){
     const w=host.clientWidth,h=host.clientHeight;
     if(!source||!w||!h)return;
@@ -77,14 +78,22 @@ export function createSheet(host,pick,onFocus){
       const selected=drill?drill.target===view:active===view&&!focus;
       const title=names[view],detail={front:'从前向后',side:'从左向右',top:'从上向下'}[view];
       const compact=b.width<158;
+      const pickedFace=surface?.views?.[view];
+      const displayed=Boolean(pickedFace);
+      if(pickedFace)color+=`<g transform="${transform}">${projectionInk(pickedFace,view,small)}</g>`;
       const muted=!focus&&guides!=='off'&&guides!=='all'&&
         ({length:'side',height:'top',width:'front'})[guides]===view;
       const heightLine=pos.top&&view==='top'&&['all','length'].includes(guides);
       const rightCollision=heightLine&&pos.top[0]-b.left>b.width-28;
       const titleWidth=rightCollision&&b.width>119?b.width-29:b.width;
       const top=Math.max(2,b.top-layout.label+1);
-      labels+=`<div class="rd-view-label ${selected?'focus':''}" style="left:${b.left}px;top:${top}px;width:${titleWidth}px" data-view="${view}">
-        <button data-r="match" data-v="${view}" title="${detail}看，点击把实体转到${title}方向"><b>${letters[view]}</b>${title}${compact||titleWidth<158?'':'<small>'+detail+'</small>'}</button>
+      // A narrow end view still needs room for its complete result.
+      // Extend labels to the outside so they never cover the adjacent view.
+      const tight=displayed&&(small||titleWidth<185);
+      const rowWidth=displayed?Math.max(Math.min((w-14)/2, tight?133:185),titleWidth):titleWidth;
+      const left=displayed?Math.max(3,Math.min(w-rowWidth-4,view==='side'?b.left:b.left+b.width-rowWidth)):b.left;
+      labels+=`<div class="rd-view-label ${selected?'focus':''} ${tight?'rd-narrow':''}" style="left:${left}px;top:${top}px;width:${rowWidth}px" data-view="${view}">
+        <button data-r="match" data-v="${view}" title="${detail}看，点击把实体转到${title}方向"><b>${letters[view]}</b>${title}${displayed?'<small class="face-result">'+pickedFace.title+'</small>':compact||titleWidth<158?'':'<small>'+detail+'</small>'}</button>
         <button data-r="focus" data-v="${view}" aria-label="${focus?'显示三张图':'放大'+title}" title="${focus?'显示三张图':'单独放大'}">${icon(focus?'shrink':'full',small?13:15)}</button>
       </div>`;
       if(selection?.line&&!missing){
@@ -95,7 +104,7 @@ export function createSheet(host,pick,onFocus){
         ${hidden?renderPath('rd-hidden',item.hiddenPathData):''}${renderPath('rd-center',item.centerlinePathData)}${renderPath('rd-outline',item.visiblePathData)}
       </g>`;
     }
-    if(!focus&&!grid&&!drill){
+    if(!focus&&!grid&&!drill&&!surface){
       const b=boxes.top,a=boxes.side;
       if(a.width>84&&b.height>46){
         grid=`<g fill="#7084a0" font-weight="500" font-size="${small?11:14}" text-anchor="middle">
@@ -103,6 +112,15 @@ export function createSheet(host,pick,onFocus){
           <text x="${a.left+a.width/2}" y="${b.top+b.height/2+15}" font-size="${small?10:12}">三图同尺度</text>
         </g>`;
       }
+    }
+    if(surface&&!focus){
+      const a=boxes.side,b=boxes.top;
+      const x=a.left+.5*a.width,y=b.top+.5*b.height;
+      if(b.height>=30)grid+=`<g font-size="${small?10.8:13}" fill="#385972" pointer-events="none" transform="translate(${x-(small?25:34)} ${y})">
+        <rect x="0" y="-14" width="14" height="9" rx="2" fill="#65d4be" stroke="#15a98d"/>
+        <rect x="0" y="6" width="14" height="9" rx="2" fill="#d0f4ed" stroke="#73c2b4"/>
+        <text x="20" y="-5">可见</text><text x="20" y="15">被挡住</text>
+      </g>`;
     }
     if(evidence==='flange'&&boxes.top){
       const b=boxes.top,[cx,cy]=b.map([0,0]),r=75*k;
@@ -122,7 +140,7 @@ export function createSheet(host,pick,onFocus){
       svg.setAttribute('aria-label','在'+names[drill.target]+'中补出 P 点，方向键移动，按住 Shift 微调，按回车核对。');
     }else{
       svg.removeAttribute('tabindex');
-      svg.setAttribute('aria-label','第一角三视图。点击棱线可定位到模型。');
+      svg.setAttribute('aria-label','第一角三视图。点图中的面或棱，查看它在实体上的位置。');
     }
     host.classList.toggle('rd-thick',strike);
     host.classList.toggle('rd-testing',practice);
@@ -140,7 +158,7 @@ export function createSheet(host,pick,onFocus){
     }
     for(const [v,b] of Object.entries(layout.boxes)){
       if(x>=b.left-4&&x<=b.left+b.width+4&&y>=b.top-3&&y<=b.top+b.height+4){
-        pick(v,b.inverse([x,y]),(e.pointerType==='touch'?10:5.2)/scale);
+        pick(v,b.inverse([x,y]),(e.pointerType==='touch'?10:5.2)/scale,e.shiftKey?'point':surface?'face':'auto');
         break;
       }
     }
@@ -154,7 +172,7 @@ export function createSheet(host,pick,onFocus){
   });
   return {
     refresh(settings){
-      ({source,selection,evidence,drill,active,focus,guides,hidden,strike,practice}=settings);
+      ({source,selection,surface,evidence,drill,active,focus,guides,hidden,strike,practice}=settings);
       render();
     },
     nudge(key,fine){

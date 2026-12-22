@@ -9,7 +9,10 @@ import {createSheet} from './sheet.js';
 import {createStudyScene} from './scene.js';
 import {views,names} from './projection.js';
 import {createDrill,attempt,prompt} from './locate-point.js';
+import {faceBook,explainSurface} from './face-map.js';
+import {studySet,namePick} from './face-lessons.js';
 import './desk.css';
+import './study-faces.css';
 import './quiz.css';
 import './bracket.css';
 import {positionTask,trackChoice,practiceReport} from './practice.js';
@@ -50,10 +53,11 @@ const layout=`<nav class="rd-nav" aria-label="选择教材案例"></nav>
     <header><strong>怎样读这三张图</strong>${tool('dismiss','','close','',false,'关闭')}</header>
     <div class="rd-intro">
       <div class="rd-planes"><b>V　主视图<br><small>从前往后看</small></b><b>W　左视图<br><small>从左往右看</small></b><b>H　俯视图<br><small>从上往下看</small></b><em>第一角画法</em></div>
+      <p>点实体的面或图中轮廓内部，绿色表示整个面的投影。填色较浅的部分被挡住了。沿着平面看时，它会积聚成线。点“取点”或再点这个面可单独看 P 点。点棱线可追踪对应的线。</p>
       <p>先在实体上找到橙色棱。点图名，实体会正对这张图。点角上的放大键，可单独看一张。</p>
       <div class="rd-lines"><b></b>粗实线　可见轮廓<b></b>细虚线　被挡住的棱或轮廓<b></b>细点画线　中心或对称位置</div>
       <p>橙色只指示所选棱投到哪里。图线以黑色为准。P 是取样点，实心表示可见，空心表示被遮挡。点在棱上的可见性按三角网格近似判断。</p>
-      <p>点图上的线，查看对应空间棱；同一投影位置可能有多条棱。没有对应棱时，点在实体表面可取前方一点。辅助线不属于零件图样。</p>
+      <p>点图上的线，查看对应空间棱；同一投影位置可能有多条棱。没有对应棱时，按住 Shift 点实体表面可取前方一点。辅助线不属于零件图样。</p>
       <p>点“补点”会暂时隐藏一张图的 P。根据另外两图点选位置，或在图板上用方向键移动，按住 Shift 微调，回车核对。点选允许少量屏幕误差，用于练习对应关系。</p>
       <p class="rd-more-tools"></p>
     </div>
@@ -84,7 +88,7 @@ export function createReadingDesk(adapter){
   let active=false,session=0,chapterMode=false,caseId='',number=0,scene,toastTimer;
   let item,tasks,custom=false,practice=false,answer=null,revealed=false,alternate=false,variants=[],which=0;
   const sheet=createSheet($('.rd-sheet'),pickDrawing,toggleFocus);
-  const state={source:null,selection:null,active:'',focus:'',guides:'all',hidden:true,strike:false,practice:false};
+  const state={source:null,selection:null,surface:null,active:'',focus:'',guides:'all',hidden:true,strike:false,practice:false};
   const locate=id=>catalog.find(entry=>entry.id===id);
   const available=()=>['compound','explore'].includes(getMode());
   const isOpen=()=>active&&!root.hidden;
@@ -129,7 +133,7 @@ export function createReadingDesk(adapter){
     if(!on){session++;if(modal.open)modal.close();if(compareBracket.detail.open)compareBracket.detail.close();if(compareBracket.modal.open)compareBracket.modal.close();adapter.resize();}
     else{
       fitTop();
-      if(!scene)scene=createStudyScene($('.rd-canvas'),select);
+      if(!scene)scene=createStudyScene($('.rd-canvas'),inspectPick);
       scene.resize();
     }
   }
@@ -141,6 +145,10 @@ export function createReadingDesk(adapter){
       u.searchParams.set('stage',number+1);
     }
     if(!active)u.searchParams.set('view','free');
+    else if(state.surface){
+      const n=faceList.findIndex(row=>row.group===state.surface.group);
+      if(n>=0)u.searchParams.set('face',n+1);
+    }
     if(state.drill?.link)u.searchParams.set('task',state.drill.target);
     history.replaceState(null,'',u);
   }
@@ -209,49 +217,111 @@ export function createReadingDesk(adapter){
         (d.mistakes>1?key('worked','看作法'):'')+('<button type="button" data-r="verify" '+(d.guess?'':'disabled')+'>核对位置</button>')}
       </div>`;
   }
+  let faceList=[],lastBook,lastRow;
+  function faceGroups(){
+    const book=faceBook(state.source?.renderMesh?.faces);
+    const row=[caseId,number,chapterMode,custom].join('.');
+    if(book!==lastBook||row!==lastRow){
+      lastBook=book;lastRow=row;
+      faceList=custom?[]:studySet(book,caseId,number,chapterMode);
+    }
+    return book;
+  }
+  function recommendFace(rank=0){
+    if(!state.source||state.drill||practice||exam)return;
+    const book=faceGroups();
+    if(!book)return;
+    const list=faceList.length?faceList:book.groups.filter(g=>!!g.normal).sort((a,b)=>b.area-a.area).map(group=>({group}));
+    if(!list.length)return;
+    const from=state.surface?list.findIndex(f=>f.group===state.surface.group):-1;
+    const row=list[rank>0&&rank<=list.length?rank-1:(from+1)%list.length];
+    const point=row.point||row.group.point;
+    const face={...book.select(row.group),point};
+    state.focus='';state.active='';
+    scene.presentFace(face);
+    select([face]);
+  }
+  function surfaceTools(){
+    const h=state.surface;
+    const two=(faceList.length||lastBook?.groups.length)>1;
+    $('.rd-selection').innerHTML=`<div><i></i><b>${h.name}</b></div>
+      ${two?tool('face-next','换个面','rotate'):''}
+      ${tool('face-point','取点','pin','',false,'在选中面上取 P 点')}
+      ${tool('face-exit','','close','',false,'回到本步棱线')}`;
+    $('.rd-navline').innerHTML=`<p class="face-trace"><span>点实体或图内换面</span><span>点图名，转到对应视角</span></p>`;
+  }
+  function exitFace(){
+    state.guides='all';
+    if(custom)select([]);else showTarget();
+  }
+  function inspectPick(hits){
+    if(!state.source||state.drill)return;
+    const first=hits[0];
+    if(first?.kind==='face'){
+      if(exam||practice)return select([{kind:'point',point:first.point}]);
+      if(state.surface?.group===first.group&&first.point){
+        // A second tap on the face places P at the new tap, useful on touch.
+        return select([{kind:'point',point:first.point}]);
+      }
+    }
+    select(hits);
+  }
   function paper(){
     state.evidence=!exam&&practice&&answer!==null&&item?.name==='四孔分布'?'flange':'';
     root.classList.toggle('rd-placing',!!state.drill);
     root.classList.toggle('rd-enlarge',!!state.drill?.large);
+    root.classList.toggle('rd-has-face',!!state.surface);
+    $('.rd-canvas').dataset.inspect=state.surface?'face':'auto';
     scene?.emphasize(state.strike);
     sheet.refresh(state);
     if(state.drill){drillTools();return;}
     $('.rd-tools').innerHTML=`<strong>${state.focus?names[state.focus]:'第一角画法'}</strong>
       <span>${state.focus?'单图放大':'三图同尺度'}</span><i></i>
       ${state.focus?tool('focus','三图对照','shrink',state.focus):
-        tool('clean',state.selection?'净图':'看标记','eye','',!state.selection,'切换图样与本步标记')}
+        tool('clean',state.selection||state.surface?'净图':'看标记','eye','',!state.selection&&!state.surface,'切换图样与本步标记')}
       ${tool('hide','虚线','','',state.hidden,'显示或隐藏虚线')}
       ${tool('thick','加粗','','',state.strike,'同时加粗模型特征边和三视图图线')}
-      ${!exam&&!practice&&state.selection&&!state.focus?tool('drill','补点','goal','side',false,'根据两张图补出另一张图的 P 点'):''}`;
+      ${!exam&&!practice&&(state.selection||state.surface)&&!state.focus?tool('drill','补点','goal','side',false,'根据两张图补出另一张图的 P 点'):''}`;
+    if(state.surface){surfaceTools();return;}
     const tag=state.focus?names[state.focus]+' · '+{front:'从前向后，看长和高',side:'从左向右，看宽和高',top:'从上向下，看长和宽'}[state.focus]:'';
     $('.rd-navline').innerHTML=state.focus?tag+'　'+tool('match','正对这张图','goal',state.focus):
       `<div>${Object.entries(sheetTitle).map(([k,v])=>tool('law',v,'',k,state.guides===k,laws[k])).join('')}</div>${tool('lines',state.guides==='all'?'隐藏辅助':'显示全部','','all')}`;
     const sel=state.selection,compare=!exam&&item?.name==='三个贯穿孔'&&!custom;
-    const badge='● 可见　○ 被遮挡';
+    const faceAction=!practice&&!exam&&faceGroups()?tool('face','看面投影','layers','',false,'选中本步的面，查看它在三视图中的投影'):'';
+    const badge=sel?.kind==='edge'?'点面看投影　点棱追踪':'● 可见　○ 被遮挡';
     $('.rd-selection').innerHTML=sel?
-      `<div><i></i><b>${sel.kind==='edge'?'棱上 P 点':'表面取点 P'}</b><small>${variants.length>1?'此处重合 '+(which+1)+' / '+variants.length:badge}</small></div>
+      `${faceAction}<div><i></i><b>${sel.kind==='edge'?'棱上 P 点':'表面取点 P'}</b><small>${variants.length>1?'此处重合 '+(which+1)+' / '+variants.length:badge}</small></div>
       ${compare?tool('compare',alternate?'看底板孔':'看中心孔','rotate'):''}
       ${variants.length>1?tool('variant','换一条','rotate'):''}
       ${!custom&&!exam&&variants.length<2&&!compare?tool('locate','定位本步','goal'):''}
       ${tool('clear','','close','',false,'清除选择')}`:
-      `<span>点实体或图线，查看三面投影</span>${!custom&&!exam?tool('locate','定位本步','goal'):''}`;
+      `${faceAction}<span>点实体或图线，查看三面投影</span>${!custom&&!exam?tool('locate','定位本步','goal'):''}`;
   }
   function select(hits){
     if(!state.source||state.drill)return;
+    const hadFace=!!state.surface;
+    if(hits[0]?.kind==='face'){
+      faceGroups();variants=[];which=0;alternate=false;
+      state.selection=null;
+      state.surface=scene.highlight(namePick(hits[0],faceList));
+      paper();renderTask();setLink();return;
+    }
+    state.surface=null;
     variants=hits;which=0;
     alternate=Boolean(hits[0]?.alternate);
     state.selection=scene.highlight(hits[0]||null);paper();
+    if(hadFace){renderTask();setLink();}
   }
-  function pickDrawing(view,q,radius){
+  function pickDrawing(view,q,radius,mode){
     if(!state.source)return;
     if(state.drill){
       if(!view){notice('请在'+names[state.drill.target]+'的蓝框内点选。');return;}
       Object.assign(state.drill,{guess:q,radius,checked:false});
       paper();return;
     }
-    const hits=scene.pickDrawing(view,q,radius);
+    const hits=scene.pickDrawing(view,q,radius,mode);
     if(!hits.length){notice('此处没有可取的实体。请点选图线或实体表面。');return;}
-    state.active=view;select(hits);
+    state.active=view;inspectPick(hits);
   }
   function toggleFocus(view){
     if(state.drill)return;
@@ -314,12 +384,13 @@ export function createReadingDesk(adapter){
   function renderTask(){
     if(exam)return;
     const multiple=tasks.length>1,total=tasks.length;
-    const heading=custom?'核对修改后的形体':item.name;
+    const h=state.surface;
+    const heading=h?(h.type===h.name?h.name:h.name+' · '+h.type):custom?'核对修改后的形体':item.name;
     const insight=laws[state.guides]||item.look;
     const question=practice&&!custom;
-    const text=custom?'图样已按你的操作更新。点选修改处，追踪三张图中的棱。恢复教材参数后可答题。':insight;
+    const text=h?explainSurface(h):custom?'图样已按你的操作更新。点选修改处，追踪三张图中的棱。恢复教材参数后可答题。':insight;
     const solved=answer===item.answer,solution=solved||revealed;
-    const enlarge=planFor(caseId)&&number===0&&(!question||solution)?tool('detail','孔边放大','zoomIn'):'';
+    const enlarge=!h&&planFor(caseId)&&number===0&&(!question||solution)?tool('detail','孔边放大','zoomIn'):'';
     const feedback=answer===null?'':solution?
       `<p role="status">${solved?'答对了。':'解析　'}${item.why}${enlarge}</p>`:
       `<p class="rd-hint" role="status">再试一次。${item.hint||hints[item.name]} ${tool('reveal','查看解析')}</p>`;
@@ -343,7 +414,8 @@ export function createReadingDesk(adapter){
   }
   async function load(id,step=0,follow=false){
     const ticket=++session;
-    state.drill=null;
+    const keepFace=active&&caseId===id&&!!state.surface&&!practice;
+    state.drill=null;state.surface=null;
     if(!locate(id))return;
     caseId=id;number=step;custom=false;currentTasks();
     const wait=$('.rd-wait');wait.hidden=false;
@@ -379,7 +451,7 @@ export function createReadingDesk(adapter){
       state.source=source;state.focus='';state.guides=practice?'off':'all';state.active='';
       state.practice=practice;answer=null;revealed=false;
       tabs();renderTask();
-      await next(()=>{if(ticket===session){scene.attach(source);introduce();}});
+      await next(()=>{if(ticket===session){scene.attach(source);introduce();if(keepFace)recommendFace(1);}});
       if(ticket===session)setLink();
     }catch(e){
       if(ticket!==session)return;
@@ -392,7 +464,8 @@ export function createReadingDesk(adapter){
   function move(i){
     if(chapterMode)return load(caseId,i);
     number=i;currentTasks();answer=null;revealed=false;state.focus='';state.guides=practice?'off':'all';state.active='';
-    renderTask();introduce();
+    const keepFace=!!state.surface&&!practice;
+    renderTask();introduce();if(keepFace)recommendFace(1);
     setLink();
   }
   function advance(){
@@ -416,7 +489,11 @@ export function createReadingDesk(adapter){
     const target=params?.get('task');
     setVisible(true);
     const loaded=load(id,n),ticket=session;
-    return loaded.then(()=>{if(ticket===session&&active&&views.includes(target)&&!custom)startDrill(target,true);});
+    return loaded.then(()=>{
+      if(ticket!==session||!active||!state.source)return;
+      if(views.includes(target)&&!custom)startDrill(target,true);
+      else if(Number(params?.get('face'))>0)recommendFace(Math.trunc(+params.get('face')));
+    });
   }
   function free(){
     guided=false;setVisible(false);setLink();
@@ -439,7 +516,9 @@ export function createReadingDesk(adapter){
     if(!b||b.disabled)return;
     const {r,v}=b.dataset;
     switch(r){
-      case 'drill':return startDrill(v);
+      case 'drill':
+        if(state.surface)select([{kind:'point',point:state.surface.point}]);
+        return startDrill(v);
       case 'stop-drill':return closeDrill();
       case 'enlarge':state.drill.large=!state.drill.large;return paper();
       case 'line':state.drill.hint=state.drill.hint===v?'':v;return paper();
@@ -452,7 +531,10 @@ export function createReadingDesk(adapter){
       case 'prev':return move(number-1);
       case 'next':return advance();
       case 'default':compound.reset();return load(caseId,0);
-      case 'clean':if(state.selection)select([]);else if(exam)notice('点选实体上的一条棱或图中的线。');else if(custom)notice('点击图样或实体选取一条棱。');else showTarget();return;
+      case 'face':case 'face-next':return recommendFace();
+      case 'face-point':if(state.surface)return select([{kind:'point',point:state.surface.point}]);return;
+      case 'face-exit':return exitFace();
+      case 'clean':if(state.selection||state.surface)select([]);else if(exam)notice('点选实体上的一条棱或图中的线。');else if(custom)notice('点击图样或实体选取一条棱。');else showTarget();return;
       case 'compare':return showTarget(!alternate);
       case 'variant':
         which=(which+1)%variants.length;state.selection=scene.highlight(variants[which]);paper();return;
@@ -493,7 +575,7 @@ export function createReadingDesk(adapter){
     }
     if(e.key==='Escape'){
       if(state.drill){closeDrill();return;}
-      if(state.focus)toggleFocus(state.focus);else select([]);
+      if(state.focus)toggleFocus(state.focus);else if(state.surface)exitFace();else select([]);
     }
     if(e.code==='Space'&&!e.target.closest('button,a,input,summary')){e.preventDefault();e.stopImmediatePropagation();}
   },true);

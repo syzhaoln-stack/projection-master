@@ -1,0 +1,65 @@
+/* A face is green. Orange remains reserved for a point or edge. */
+#read-desk .rd-selection:has([data-r=face]){padding-left:5px}
+#read-desk .rd-selection [data-r=face]{background:#e1f9f3;border:1px solid #a9ded5;color:#006d5e;font-weight:670;padding:6px 11px}
+#read-desk .rd-selection [data-r=face]:hover{background:#c3f3e7;color:#005a50}
+#read-desk.rd-has-face .rd-selection{border-color:#b2dcd5}
+#read-desk.rd-has-face .rd-selection b{color:#005949}
+#read-desk.rd-has-face .rd-selection i{background:#25c3aa;height:14px;width:15px;border-radius:3px}
+#read-desk.rd-has-face .rd-selection button{color:#006d5e}
+#read-desk.rd-has-face [data-r=face-next]{background:#e0f8f3}
+#read-desk .rd-selection [data-r=face-exit]{padding:3px 6px;color:#466081}
+#read-desk .rd-view-label .face-result{background:#ddf8f3;font-size:12px;color:#006252;font-weight:640;line-height:1.7;border-radius:4px;padding-inline:6px}
+#read-desk.rd-has-face .rd-explain strong{color:#006756}
+#read-desk.rd-has-face .rd-canvas canvas{cursor:crosshair}
+#read-desk.rd-has-face .rd-canvas canvas:active{cursor:grabbing}
+@media(max-width:1250px){
+ #read-desk .rd-selection{gap:6px}
+ #read-desk .rd-selection:has([data-r=face]):has([data-r=compare]) small{display:none}
+}
+@media(max-width:1050px){
+ #read-desk .rd-selection button{padding:3px 6px}
+ #read-desk .rd-selection:has([data-r=face]) small{display:none}
+ #read-desk .rd-selection:has([data-r=face]) .pi,#read-desk.rd-has-face .rd-selection .pi{display:none}
+ #read-desk .rd-selection :is([data-r=face-exit],[data-r=clear]) .pi{display:block}
+}
+@media(max-width:800px) and (orientation:portrait),(max-width:700px){
+ #read-desk .rd-selection:has([data-r=face]),#read-desk .rd-selection:has([data-r=face-next]){max-width:100%;min-height:32px;padding:1px 5px;gap:6px;margin-bottom:3px}
+ #read-desk .rd-selection [data-r=face]{padding:3px 8px}
+ #read-desk .rd-selection:has([data-r=face]) [data-r=locate]{display:none}
+ #read-desk .rd-selection [data-r=face-exit]{padding:3px}
+ #read-desk .rd-selection [data-r=face-exit] svg{display:block}
+ #read-desk .rd-selection:has([data-r=face]):not(:has([data-r=variant])) small{display:none}
+}
+@media(max-width:418px){
+ #read-desk .rd-selection:has([data-r=face]):has([data-r=variant])>div{display:none}
+}
+@media(max-width:355px){
+ #read-desk .rd-selection:has([data-r=face-next])>div i{display:none}
+ #read-desk .rd-selection:has([data-r=face-next]) button{padding-inline:4px}
+}
+
+#read-desk .rd-view-label .face-result{display:inline-flex;align-items:center;white-space:nowrap}
+#read-desk .rd-view-label.rd-narrow{gap:0}
+#read-desk .rd-view-label.rd-narrow [data-r=match]{gap:4px;font-size:13px;padding-inline:2px;margin-left:0}
+#read-desk .rd-view-label.rd-narrow b{display:none}
+#read-desk .rd-view-label.rd-narrow .face-result{font-size:11px;padding-inline:3px}
+#read-desk .rd-view-label.rd-narrow [data-r=focus]{width:25px}
+#read-desk .face-trace{display:flex;align-items:center;gap:8px;margin:0;line-height:28px;font-size:14px;color:#49667c}
+#read-desk .face-trace span+span:before{content:"·";color:#298d82;padding-right:8px}
+#read-desk:not(.rd-placing) .rd-tools [data-r=drill]{color:#13489c;background:#f6faff;border-color:#bad2f2}
+#read-desk:not(.rd-placing) .rd-tools [data-r=drill]:hover{background:#e5f1ff}
+@media(max-width:800px) and (orientation:portrait),(max-width:700px){
+ #read-desk.rd-has-face .rd-navline{display:none}
+ #read-desk .rd-view-label.rd-narrow [data-r=match]{font-size:12px}
+ #read-desk .rd-view-label.rd-narrow [data-r=focus]{width:23px}
+}
+@media(max-width:700px) and (max-height:680px){
+ #read-desk:not(.rd-placing) .rd-study{min-height:348px;grid-template-rows:minmax(140px,39fr) minmax(208px,61fr)}
+ #read-desk .rd-lesson{padding:6px 8px;gap:4px}
+ #read-desk .rd-instruction p{font-size:12px;line-height:1.4}
+ #read-desk .rd-nav{min-height:37px;padding-block:2px}
+ #read-desk .rd-zoom{left:4px}
+ #read-desk .rd-top{padding-top:3px}
+ #read-desk .rd-tools{padding-top:2px}
+ #read-desk .rd-selection:has([data-r=face]),#read-desk .rd-selection:has([data-r=face-next]){min-height:26px;margin-bottom:0}
+}
