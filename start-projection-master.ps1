@@ -4,6 +4,13 @@ param(
     [switch]$Lesson,
     [switch]$Vise,
     [switch]$Section,
+    [switch]$Reading,
+    [switch]$Guide,
+    [switch]$Bracket,
+    [switch]$Point,
+    [switch]$Plot,
+    [switch]$Practice,
+    [ValidateRange(0,13)][int]$Chapter = 0,
     [switch]$Classroom,
     [ValidateRange(1024,65535)][int]$Port = 5187
 )
@@ -15,6 +22,13 @@ $entryPath = Join-Path $webRoot 'index.html'
 $previewPort = $Port
 $pageUrl = "http://127.0.0.1:$previewPort/index.html"
 if ($Lesson) { $pageUrl += '?lesson=hinge' }
+elseif ($Guide) { $pageUrl = "http://127.0.0.1:$previewPort/course/index.html" }
+elseif ($Bracket) { $pageUrl += '?mode=explore&model=textbook13C' }
+elseif ($Plot) { $pageUrl += '?mode=compound&model=textbook51&stage=4&task=side' }
+elseif ($Reading) { $pageUrl += '?mode=compound&model=textbook51&stage=1' }
+elseif ($Point) { $pageUrl += '?mode=lab&lesson=point' }
+elseif ($Practice) { $pageUrl += '?mode=quiz' }
+elseif ($Chapter) { $pageUrl += "?mode=lab&lesson=point&chapter=$Chapter" }
 elseif ($Section) { $pageUrl += '?mode=assembly&kit=vice&cut=1' }
 elseif ($Vise) { $pageUrl += '?mode=assembly&kit=vice' }
 $serverProcess = $null
@@ -41,7 +55,8 @@ function Test-ExpectedPreview {
         $hasher = [System.Security.Cryptography.SHA256]::Create()
         $response.RawContentStream.Position = 0
         $servedHash = [Convert]::ToBase64String($hasher.ComputeHash($response.RawContentStream))
-        $expectedHash = [Convert]::ToBase64String($hasher.ComputeHash([System.IO.File]::ReadAllBytes($entryPath)))
+        $pageFile = if ($Guide) { Join-Path $webRoot 'course\index.html' } else { $entryPath }
+        $expectedHash = [Convert]::ToBase64String($hasher.ComputeHash([System.IO.File]::ReadAllBytes($pageFile)))
         return ($servedHash -ceq $expectedHash)
     } catch {
         return $false

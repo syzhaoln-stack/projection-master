@@ -1,3 +1,4 @@
+import {plans} from '../reading/bracket.js';
 import {specimenLog,specimenCsv} from './fit.js';
 import {stepPath} from '../assembly/dimensions.js';
 import {normal,prepareMesh} from './geometry.js';
@@ -8,7 +9,7 @@ import {zipSync,strToU8,strFromU8,unzlibSync} from 'three/addons/libs/fflate.mod
 import catalog from '../textbook-mechanical-contract.json' with { type:'json' };
 
 export const examples=['textbook51','textbook55','textbook56','textbookFlange','textbookKeyedShaft',
-  'textbookValveAdapter','textbookObliqueCylinder','textbookSlotCylinder'].map(id=>catalog.models.find(d=>d.id===id));
+  'textbookValveAdapter','textbookObliqueCylinder','textbookSlotCylinder'].map(id=>catalog.models.find(d=>d.id===id)).concat(plans);
 export const escapeText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function partFromSource(entry,source){
   const {renderMesh:{faces},projections,facts}=source;
@@ -108,8 +109,10 @@ export function comparisonRows(info){
   ];
 }
 export function promptFor(info) {
+  const plan=plans.find(p=>p.id===info.id);
+  const addition=plan?'第 13 章原始 STEP 体积 '+plan.volume.toFixed(2)+' mm³。示例为板厚 '+plan.t+' mm、孔高 '+plan.h+' mm。请先根据同心圆和板面基准核对孔顶余厚与孔底到板面距离。区分实心件质量和切片耗材。':'';
   const safety='请只做教学分析。先区分模型数据、估算与未知项，不给出未经验证的设备指令或机器代码。';
-  return `我正在用《现代机械制图》练习 FDM 打印。请对照附图和参数，解释孔轴与成层方向的关系，指出最值得检查的悬垂、平台接触和拆支撑问题。给出一项可验证的修改，告诉我在 ${brands[devices[info.settings.device].brand].slicer} 的哪一层或哪个视图核对。${safety}
+  return `我正在用《现代机械制图》练习 FDM 打印。请对照附图和参数，解释孔轴与成层方向的关系，指出最值得检查的悬垂、平台接触和拆支撑问题。给出一项可验证的修改，告诉我在 ${brands[devices[info.settings.device].brand].slicer} 的哪一层或哪个视图核对。${safety}${addition}
 ${comparisonRows(info).map(row=>row.join('  ')).join('\n')}
 尺寸依据  ${info.dimensionalBasis}  ${info.printAdaptation||''}
 支撑标记  ${info.settings.marks.length} 处。检查结果  ${[...info.checks.errors,...info.checks.warnings].join(' / ')||'几何初筛未发现明显问题，须复核切片'}

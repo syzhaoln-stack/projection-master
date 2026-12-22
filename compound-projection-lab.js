@@ -6,6 +6,7 @@ import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeomet
 import { syncFaces, syncLines } from 'replicad-threejs-helper';
 import { createFaceSelection, disposeFaceSelection, isVisibleModelMesh } from './projection-selection.js';
 import { auditLessonWithExactKernel } from './replicad-kernel-client.js?v=8.3.0';
+import { preparedLesson } from './reading/reference.js';
 import { createDrawingStyle, centerlineSvgPath, DRAWING_PAPER_STYLE } from './drawing-style.js';
 import { example55SlotPresentation, formatCompoundParameter, example55Measurements, example55DimensionSvg, example55DimensionProjection } from './compound-mechanical-presentation.js';
 import {
@@ -67,7 +68,7 @@ export function createCompoundProjectionLab({
   projectionImageProvider,
   projectionPointProvider,
   selectionProjectionProvider,
-  auditKernel = auditLessonWithExactKernel,
+  auditKernel = payload => preparedLesson(payload, auditLessonWithExactKernel),
   setProjectionHidden,
   clearFocus,
   setStatus
@@ -1251,7 +1252,7 @@ export function createCompoundProjectionLab({
       return;
     }
     const positions = projectionPointProvider(state.pickedPoint);
-    if (lesson.id === 'example-5-5' && state.display.showDimensions && exactKernelResultReady()) {
+    if (exactKernelResultReady()) {
       const [x, y, z] = state.pickedPoint.map(value => value * 10);
       const points = { front: [x, -y], side: [z, -y], top: [x, z] };
       const projections = displayExactProjections();
@@ -1791,6 +1792,7 @@ export function createCompoundProjectionLab({
       return `${stage.label}：已拿开 ${detachedVisible.length} 个叠加构件；模型与三视图同步显示当前装配状态。`;
     }
     const count = state.appliedCutters.length;
+    if (!count && !state.showCutter) return stage.note;
     return `${stage.label}：${stage.note} 当前已执行 ${count}/${lesson.cutters.length} 个切除特征。`;
   }
 
@@ -1820,6 +1822,11 @@ export function createCompoundProjectionLab({
       return `<span>${label}</span>`;
     }).join('');
     const assemblyMode = Boolean(lesson.assembly && state.stageIndex >= 2);
+    if (!assemblyMode && !state.showCutter) {
+      if (dom.axisNote) dom.axisNote.textContent = presentedStage().label;
+      if (dom.modelHelp) dom.modelHelp.textContent = '拖动旋转 · 滚轮缩放 · 点“读图引导”对照三张图';
+      return;
+    }
     if (dom.axisNote) dom.axisNote.textContent = assemblyMode ? '蓝色为装配构件 · 选中后可拖动移位' : '黄色为刀具 B · 蓝色为实体 A';
     if (dom.modelHelp) dom.modelHelp.textContent = assemblyMode
       ? '拖动蓝色构件 · 逐件拿开或装回 · 滚轮缩放 · 三视图同步'
@@ -1864,6 +1871,10 @@ export function createCompoundProjectionLab({
     const assemblyMode = Boolean(lesson.assembly && state.stageIndex >= 2);
     if (dom.booleanCard) dom.booleanCard.hidden = assemblyMode;
     if (assemblyMode) return;
+    if (!state.appliedCutters.length && !state.showCutter) {
+      dom.booleanWorkbench.innerHTML = '<button type="button" class="compound-secondary-action" data-boolean-action="toggle-tool">预览后续切除工具</button>';
+      return;
+    }
     const activeCutter = cutterDefinition(state.activeCutterId) || lesson.cutters[0];
     const values = cutterValues(activeCutter.id);
     const applied = isApplied(activeCutter.id);
@@ -2076,7 +2087,7 @@ export function createCompoundProjectionLab({
       renderComponents();
     }
     setStatus?.(`第5章构形实验 · ${lesson.label}：${stageStatus()}`);
-    if (options.exact !== false) scheduleExactKernelAudit(options.exactDelay ?? 360);
+    if (options.exact !== false) scheduleExactKernelAudit(options.exactDelay ?? (doc?.body?.classList?.contains('reading-now') ? 12 : 360));
   }
 
   function scheduleRebuild(options = {}) {
@@ -2558,6 +2569,7 @@ export function createCompoundProjectionLab({
       state.showCutter = !state.showCutter;
       applyVisibility();
       refreshProjections();
+      renderLessonHeader();
       renderBooleanWorkbench();
       return;
     }
@@ -2939,6 +2951,9 @@ export function createCompoundProjectionLab({
     getAiContext,
     applyAiParameters,
     restoreAiSnapshot,
+    canRead: exactKernelVisualEligible,
+    getReadingSource: () => active && exactKernelResultReady()
+      ? { source: exactKernelAudit.result, payload: exactKernelPayload() } : null,
     getFabricationSource: () => active && exactKernelResultReady() && exactKernelAudit.result.facts.solidCount === 1
       ? {source:exactKernelAudit.result, payload:exactKernelPayload(), key:exactKernelStateKey()} : null,
     getVerification: () => ({

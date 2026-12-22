@@ -1,3 +1,4 @@
+import {chapterLink} from '../reading/chapter-entry.js';
 import {icon,logo} from './icons.js';
 import {devices,materials,supportNames,fmt,formatTime,formatSize} from './profiles.js';
 import {escapeText as esc} from './files.js';
@@ -24,7 +25,7 @@ export const sourceTag=p=>p.id==='file'?'本地文件':p.id==='modified'?p.figur
 export const badge=s=>s.check.errors.length?note(esc(s.check.errors[0]),'bad'):s.check.warnings.length?note(esc(s.check.warnings[0]),'warn'):'';
 export const shell=()=>`
  <header class="pl-header">
-  <div class="pl-logo">${logo}<strong>现代机械制图</strong></div>
+  <div class="pl-logo">${logo}<strong>现代机械制图</strong>${chapterLink}</div>
   <nav class="pl-nav" aria-label="课程导航">
     ${flow('lab','投影基础')}${flow('compound','组合体')}${flow('explore','模型与三视图')}
     ${btn('home','3D 打印','','current','aria-current="page"')}

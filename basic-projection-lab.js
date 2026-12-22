@@ -2,11 +2,8 @@ import {
   classifyLineLine,
   classifyLineProjection,
   classifyPlaneProjection,
-  engineeringToWorld,
   pointInPlane,
-  pointOnLine,
-  projectPoint,
-  projectPointFirstAngle
+  pointOnLine
 } from './basic-projection-math.js';
 import {
   LAB_LESSONS,
@@ -19,13 +16,10 @@ import {
   getLabQuestion
 } from './basic-projection-lessons.js';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
+import { createFoundations } from './reading/foundations.js';
+import {worldPoint} from './reading/trihedron.js';
 const VIEWS = Object.freeze(['front', 'top', 'side']);
-const VIEW_META_DEFAULTS = Object.freeze({
-  front: 'V 面 x-z',
-  top: 'H 面 x-y',
-  side: 'W 面 y-z'
-});
+const VIEW_META_DEFAULTS = Object.freeze({ front: '长 × 高', top: '长 × 宽', side: '宽 × 高' });
 const TASK_TITLES = Object.freeze({
   projection: '先观察投射线',
   point: '先判断坐标对应',
@@ -46,7 +40,7 @@ const COLORS = Object.freeze({
   guide: 0x77a8ba,
   guideSoft: 0xa7bbc8,
   plane: 0x8fb7cf,
-  secondary: 0xc1664d,
+  secondary: 0x7952a2,
   point: 0xd89b2b
 });
 
@@ -128,6 +122,20 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
   scene.add(labRootGroup);
 
   let state = createLabState();
+  const entry=new URLSearchParams(globalThis.location?.search||'');
+  if(entry.get('mode')==='lab'){
+    state.lessonId=getLabLesson(entry.get('lesson')).id;
+    const selected=entry.get('case');
+    const preset={
+      line:['linePreset',LINE_PRESETS],plane:['planePreset',PLANE_PRESETS],
+      projection:['projectionType',PROJECTION_TYPES],relation:['relationPreset',RELATION_PRESETS]
+    }[state.lessonId];
+    if(preset&&preset[1].some(p=>p.id===selected))state[preset[0]]=selected;
+    const point=entry.get('point')?.split(',').map(Number);
+    if(state.lessonId==='point'&&point?.length===3&&point.every(v=>Number.isFinite(v)&&v>=-1.6&&v<=1.8)){
+      const [x,y,z]=point.map(v=>Math.round(v*20)/20);state.point={x,y,z};
+    }
+  }
   let analysis = {};
   let question = null;
   let active = false;
@@ -178,13 +186,22 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
     }
   } : {};
 
+  const learning=dom.shell?createFoundations({
+    dom,THREE,camera,controls,vector3,group:labRootGroup,isActive:()=>active,
+    next(){
+      const next=LAB_LESSONS[LAB_LESSONS.findIndex(l=>l.id===state.lessonId)+1];
+      if(next)selectLesson(next.id);else doc.querySelector('#doc-tabs [data-mode=compound]')?.click();
+    },
+    retry(){resetAnswer();renderAll();}
+  }):null;
+
   function ensureUsable() {
     if (disposed) throw new Error('The basic projection lab has been disposed.');
   }
 
   function vector3(point) {
-    // 教材工程坐标 (X 长、Y 宽、Z 高) → Three.js 世界坐标 (x, z, y)。
-    return new THREE.Vector3(...engineeringToWorld(point));
+    // Book figure 3-10. Positive X runs to the left on a front-facing sheet.
+    return new THREE.Vector3(...worldPoint(point));
   }
 
   function disposeMaterial(material, disposedTextures) {
@@ -248,32 +265,6 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
     return mesh;
   }
 
-  function addLabel(text, point, color = '#36536b') {
-    if (!doc) return null;
-    const canvas = doc.createElement('canvas');
-    canvas.width = 160;
-    canvas.height = 80;
-    const context = canvas.getContext('2d');
-    context.font = '700 42px Arial, sans-serif';
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillStyle = color;
-    context.fillText(text, 80, 42);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const material = new THREE.SpriteMaterial({
-      map: texture,
-      transparent: true,
-      depthTest: false
-    });
-    const sprite = new THREE.Sprite(material);
-    sprite.position.copy(vector3(point));
-    sprite.scale.set(0.58, 0.29, 1);
-    sprite.renderOrder = 8;
-    labRootGroup.add(sprite);
-    return sprite;
-  }
-
   function addSurface(points, color = COLORS.object, opacity = 0.2, renderOrder = 1) {
     const vertices = points.flatMap(point => {
       const p = vector3(point);
@@ -326,24 +317,32 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
     return plane;
   }
 
-  function addCoordinateAxes() {
-    addLine([{ x: -2.15, y: 0, z: 0 }, { x: 2.15, y: 0, z: 0 }], 0xb8796f, { opacity: 0.72 });
-    addLine([{ x: 0, y: -1.85, z: 0 }, { x: 0, y: 2.15, z: 0 }], 0x6b9676, { opacity: 0.72 });
-    addLine([{ x: 0, y: 0, z: -1.0 }, { x: 0, y: 0, z: 2.25 }], 0x648ba8, { opacity: 0.72 });
-    addLabel('O', { x: 0.16, y: 0.12, z: 0.16 });
-    addLabel('X', { x: 2.28, y: 0, z: 0 }, '#a75f55');
-    addLabel('Y', { x: 0, y: 2.28, z: 0 }, '#527c61');
-    addLabel('Z', { x: 0, y: 0, z: 2.38 }, '#4f7898');
+  function onSheet(name,build){
+    const before=labRootGroup.children.length;
+    build();
+    const plane=new THREE.Group();
+    plane.userData.sheet=name;
+    for(const item of labRootGroup.children.slice(before))plane.add(item);
+    labRootGroup.add(plane);
   }
 
   function addTrihedralFrame() {
-    addReferencePlane(4.9, 4.4, { x: 0, y: FRAME.frontY, z: 0 }, { x: 0, y: 0, z: 0 });
-    addReferencePlane(4.9, 4.4, { x: 0, y: 0, z: FRAME.topZ }, { x: -Math.PI / 2, y: 0, z: 0 });
-    addReferencePlane(4.4, 4.4, { x: FRAME.sideX, y: 0, z: 0 }, { x: 0, y: Math.PI / 2, z: 0 });
-    addCoordinateAxes();
-    addLabel('V', { x: -1.9, y: 0.03, z: 1.75 }, '#54758c');
-    addLabel('H', { x: -1.9, y: 1.7, z: 0.03 }, '#54758c');
-    addLabel('W', { x: 0.03, y: 1.7, z: 1.75 }, '#54758c');
+    const b=2.55;
+    const lower=axis=>state.lessonId==='point'?Math.min(0,state.point[axis]-.25):0;
+    const [x,y,z]=['x','y','z'].map(lower);
+    const o={x:0,y:0,z:0},px={x:b,y:0,z:0},py={x:0,y:b,z:0},pz={x:0,y:0,z:b};
+    onSheet('front',()=>{
+      addReferencePlane(b-x,b-z,{x:(b+x)/2,y:0,z:(b+z)/2},{x:0,y:0,z:0});
+      addLine([o,px],0x567596);addLine([o,pz],0x567596);
+    });
+    onSheet('top',()=>{
+      addReferencePlane(b-x,b-y,{x:(b+x)/2,y:(b+y)/2,z:0},{x:-Math.PI/2,y:0,z:0});
+      addLine([o,py],0x567596);
+    });
+    onSheet('side',()=>{
+      addReferencePlane(b-y,b-z,{x:0,y:(b+y)/2,z:(b+z)/2},{x:0,y:Math.PI/2,z:0});
+      addLine([o,py],0x567596);
+    });
   }
 
   function pointOnProjectionPlane(point, view) {
@@ -354,31 +353,30 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
   }
 
   function addPointProjection(point, options = {}) {
-    const evidenceColor = state.evaluated ? COLORS.evidence : COLORS.guide;
+    const evidenceColor = 0x3878bd;
     addPoint(point, options.pointColor ?? COLORS.object, options.radius ?? 0.1);
     VIEWS.forEach(view => {
       const projected = pointOnProjectionPlane(point, view);
       addLine([point, projected], COLORS.guide, { dashed: true, opacity: 0.48 });
-      addPoint(projected, evidenceColor, 0.052);
+      onSheet(view,()=>addPoint(projected, evidenceColor, 0.052));
     });
   }
 
-  function addProjectedLine(a, b) {
-    const evidenceColor = state.evaluated ? COLORS.evidence : COLORS.guide;
+  function addProjectedLine(a, b, evidenceColor=0x3576bc) {
     VIEWS.forEach(view => {
       const first = pointOnProjectionPlane(a, view);
       const second = pointOnProjectionPlane(b, view);
-      addLine([first, second], evidenceColor, { opacity: 0.86, renderOrder: 5 });
+      onSheet(view,()=>addLine([first, second], evidenceColor, { opacity: 0.9, renderOrder: 5 }));
       addLine([a, first], COLORS.guide, { dashed: true, opacity: 0.25 });
       addLine([b, second], COLORS.guide, { dashed: true, opacity: 0.25 });
     });
   }
 
   function addProjectedPlane(points) {
-    const evidenceColor = state.evaluated ? COLORS.evidence : COLORS.guide;
+    const evidenceColor = 0x3576bc;
     VIEWS.forEach(view => {
       const projected = points.map(point => pointOnProjectionPlane(point, view));
-      addSurface(projected, evidenceColor, 0.105, 4);
+      onSheet(view,()=>addSurface(projected, evidenceColor, 0.105, 4));
       points.forEach((point, index) => {
         addLine([point, projected[index]], COLORS.guide, { dashed: true, opacity: 0.22 });
       });
@@ -402,8 +400,7 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
   function buildProjectionScene() {
     const planeY = -1.6;
     addReferencePlane(5.0, 4.5, { x: 0, y: planeY, z: 0.45 }, { x: 0, y: 0, z: 0 });
-    addCoordinateAxes();
-
+    // The first lesson needs the object, projection plane and rays only.
     const objectPoints = [
       { x: -0.95, y: 0.55, z: 0.15 },
       { x: 0.95, y: 0.55, z: 0.35 },
@@ -419,7 +416,6 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
     if (state.projectionType === 'central') {
       const center = { x: 0, y: 3.25, z: 2.45 };
       addPoint(center, COLORS.secondary, 0.12);
-      addLabel('S', { x: -0.22, y: 3.25, z: 2.73 }, '#a85a46');
       projectedPoints = objectPoints.map(point => projectFromCenter(point, center, planeY + 0.014));
       projectedPoints.forEach((projectedPoint, index) => {
         // 射线 S—A—a 穿过物体点并一直到达投影面。
@@ -447,7 +443,7 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
         : ['投射线彼此平行', '投射线倾斜于投影面'];
     }
 
-    const projectionColor = state.evaluated ? COLORS.evidence : COLORS.guide;
+    const projectionColor = 0xda740b;
     addSurface(projectedPoints, projectionColor, 0.27, 5);
     projectedPoints.forEach(point => addPoint(point, projectionColor, 0.06));
     entities.push({ type: 'plane', points: projectedPoints, label: '投影', tone: 'evidence' });
@@ -572,7 +568,7 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
     addPoint(b, COLORS.objectDark, 0.075);
     addPoint(c, COLORS.objectDark, 0.075);
     addPointProjection(a, {
-      pointColor: state.evaluated ? COLORS.evidence : COLORS.secondary,
+      pointColor: COLORS.secondary,
       radius: 0.105
     });
     addProjectedLine(b, c);
@@ -595,12 +591,12 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
     const d = interpolatePoint(plane[0], plane[1], 0.35);
     const e = interpolatePoint(plane[0], plane[2], 0.72);
     addSurface(plane, COLORS.object, 0.21, 2);
-    const relationColor = state.evaluated ? COLORS.evidence : COLORS.secondary;
+    const relationColor = COLORS.secondary;
     addLine([d, e], relationColor, { renderOrder: 5 });
     addPoint(d, relationColor, 0.075);
     addPoint(e, relationColor, 0.075);
     addProjectedPlane(plane);
-    addProjectedLine(d, e);
+    addProjectedLine(d, e, COLORS.secondary);
     return {
       entities: [
         { type: 'plane', points: plane, label: 'α', pointLabels: ['A', 'B', 'C'] },
@@ -624,7 +620,7 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
     [a, b].forEach(point => addPoint(point, COLORS.objectDark, 0.07));
     [c, d].forEach(point => addPoint(point, COLORS.secondary, 0.07));
     addProjectedLine(a, b);
-    addProjectedLine(c, d);
+    addProjectedLine(c, d, COLORS.secondary);
     const actual = classifyLineLine(a, b, c, d);
     return {
       entities: [
@@ -666,205 +662,8 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
     question = getLabQuestion(state, analysis);
   }
 
-  function svgElement(tag, attributes = {}) {
-    const element = doc.createElementNS(SVG_NS, tag);
-    Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, String(value)));
-    return element;
-  }
-
-  function svgCoordinates(point, view) {
-    const [u, v] = projectPointFirstAngle(point, view);
-    return [90 + u * 22, 68 - v * 22];
-  }
-
-  function addSvgAxes(svg) {
-    svg.append(
-      svgElement('line', { x1: 8, y1: 68, x2: 172, y2: 68, class: 'axis' }),
-      svgElement('line', { x1: 90, y1: 8, x2: 90, y2: 112, class: 'axis' })
-    );
-  }
-
-  function projectedArea2D(points, view) {
-    const [a, b, c] = points.map(point => projectPoint(point, view));
-    return Math.abs(
-      (b[0] - a[0]) * (c[1] - a[1])
-      - (b[1] - a[1]) * (c[0] - a[0])
-    ) / 2;
-  }
-
-  function farthestProjectedPair(points, view) {
-    let best = [points[0], points[1]];
-    let bestDistance = -1;
-    for (let i = 0; i < points.length; i += 1) {
-      for (let j = i + 1; j < points.length; j += 1) {
-        const first = projectPoint(points[i], view);
-        const second = projectPoint(points[j], view);
-        const distance = Math.hypot(second[0] - first[0], second[1] - first[1]);
-        if (distance > bestDistance) {
-          bestDistance = distance;
-          best = [points[i], points[j]];
-        }
-      }
-    }
-    return best;
-  }
-
-  function styleSvgEntity(element, entity) {
-    if (entity.tone === 'secondary') element.style.stroke = '#c1664d';
-    if (entity.tone === 'guide') {
-      element.style.stroke = '#8ca5b5';
-      element.style.strokeDasharray = '4 3';
-      element.style.opacity = '0.72';
-    }
-    if (entity.tone === 'evidence' && state.evaluated) element.style.stroke = '#d39b18';
-  }
-
-  function addSvgLabel(svg, x, y, text, tone) {
-    if (!text) return;
-    const label = svgElement('text', { x: x + 5, y: y - 5 });
-    label.textContent = text;
-    if (tone === 'secondary') label.style.fill = '#a54d38';
-    if (tone === 'evidence' && state.evaluated) label.style.fill = '#9a6b00';
-    svg.append(label);
-  }
-
-  function projectedLabel(label, view) {
-    if (!label) return label;
-    const suffix = view === 'front' ? '′' : view === 'side' ? '″' : '';
-    if (/^[A-Z]$/.test(label)) return `${label.toLowerCase()}${suffix}`;
-    if (label === 'α') return `${label}${suffix}`;
-    return label;
-  }
-
-  function drawSvgEntity(svg, entity, view) {
-    const evidenceClass = state.evaluated && entity.evidence !== false ? ' evidence' : '';
-    if (entity.type === 'point') {
-      const [x, y] = svgCoordinates(entity.points[0], view);
-      const point = svgElement('circle', { cx: x, cy: y, r: 3.8, class: `shape${evidenceClass}` });
-      styleSvgEntity(point, entity);
-      svg.append(point);
-      addSvgLabel(svg, x, y, projectedLabel(entity.label, view), entity.tone);
-      return;
-    }
-
-    if (entity.type === 'line') {
-      const [first, second] = entity.points.map(point => svgCoordinates(point, view));
-      const length = Math.hypot(second[0] - first[0], second[1] - first[1]);
-      let shape;
-      if (length < 0.8) {
-        shape = svgElement('circle', {
-          cx: first[0],
-          cy: first[1],
-          r: 4,
-          class: `shape${evidenceClass}`
-        });
-      } else {
-        shape = svgElement('line', {
-          x1: first[0],
-          y1: first[1],
-          x2: second[0],
-          y2: second[1],
-          class: `shape${evidenceClass}`
-        });
-      }
-      styleSvgEntity(shape, entity);
-      svg.append(shape);
-      if (length < 0.8) {
-        const firstLabel = projectedLabel(entity.pointLabels?.[0], view);
-        const secondLabel = projectedLabel(entity.pointLabels?.[1], view);
-        addSvgLabel(
-          svg,
-          first[0],
-          first[1],
-          firstLabel && secondLabel ? `${firstLabel}≡${secondLabel}` : entity.label,
-          entity.tone
-        );
-      } else {
-        addSvgLabel(svg, first[0], first[1], projectedLabel(entity.pointLabels?.[0], view), entity.tone);
-        addSvgLabel(
-          svg,
-          second[0],
-          second[1],
-          projectedLabel(entity.pointLabels?.[1], view) || entity.label,
-          entity.tone
-        );
-      }
-      return;
-    }
-
-    if (entity.type === 'plane') {
-      const collapsed = projectedArea2D(entity.points, view) < 1e-8;
-      const projectedPoints = entity.points.map(point => svgCoordinates(point, view));
-      let shape;
-      let labelPosition;
-      if (collapsed) {
-        const pair = farthestProjectedPair(entity.points, view).map(point => svgCoordinates(point, view));
-        shape = svgElement('line', {
-          x1: pair[0][0],
-          y1: pair[0][1],
-          x2: pair[1][0],
-          y2: pair[1][1],
-          class: `shape${evidenceClass}`
-        });
-        labelPosition = pair[1];
-      } else {
-        shape = svgElement('polygon', {
-          points: projectedPoints.map(point => point.join(',')).join(' '),
-          class: `surface${evidenceClass}`
-        });
-        labelPosition = projectedPoints[2];
-      }
-      styleSvgEntity(shape, entity);
-      svg.append(shape);
-      if (entity.pointLabels?.length) {
-        projectedPoints.forEach((point, index) => {
-          addSvgLabel(svg, point[0], point[1], projectedLabel(entity.pointLabels[index], view), entity.tone);
-        });
-      } else {
-        addSvgLabel(svg, labelPosition[0], labelPosition[1], projectedLabel(entity.label, view), entity.tone);
-      }
-    }
-  }
-
   function renderProjectionBoard() {
-    if (!doc) return;
-    VIEWS.forEach(view => {
-      const svg = dom.views?.[view];
-      if (!svg) return;
-      svg.replaceChildren();
-      addSvgAxes(svg);
-      (analysis.entities || []).forEach(entity => drawSvgEntity(svg, entity, view));
-      if (dom.viewMeta?.[view]) {
-        const liveMeta = state.lessonId === 'projection'
-          ? analysis.viewMeta?.[view]
-          : VIEW_META_DEFAULTS[view];
-        dom.viewMeta[view].textContent = state.evaluated
-          ? analysis.viewMeta?.[view] || VIEW_META_DEFAULTS[view]
-          : liveMeta || VIEW_META_DEFAULTS[view];
-      }
-
-      const expectedViews = new Set((question?.answer || []).filter(answer => VIEWS.includes(answer)));
-      const highlight = state.evaluated && (expectedViews.size === 0 || expectedViews.has(view));
-      dom.viewCards?.[view]?.classList.toggle('evidence', highlight);
-    });
-
-    if (dom.boardState) {
-      dom.boardState.textContent = state.lessonId === 'projection'
-        ? state.evaluated ? '规律已核对' : '实时观察'
-        : state.evaluated ? '证据已核对' : '实时对应';
-    }
-    if (dom.correspondence) {
-      dom.correspondence.replaceChildren();
-      const correspondence = state.evaluated
-        ? analysis.correspondence || []
-        : ['先观察图形并作出判断，核对后显示对应规律'];
-      correspondence.forEach(text => {
-        const chip = doc.createElement('span');
-        chip.textContent = text;
-        chip.classList.toggle('verified', state.evaluated);
-        dom.correspondence.append(chip);
-      });
-    }
+    learning?.render(state,analysis,question);
   }
 
   function makeSegmentControl(label, setting, options, current) {
@@ -879,7 +678,7 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
       button.type = 'button';
       button.dataset.labSetting = setting;
       button.dataset.value = option.id;
-      button.textContent = state.evaluated ? option.label : `案例 ${String.fromCharCode(65 + index)}`;
+      button.textContent = state.evaluated ? option.label : `案例 ${index+1}`;
       button.classList.toggle('active', option.id === current);
       button.setAttribute('aria-pressed', String(option.id === current));
       segment.append(button);
@@ -891,6 +690,7 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
   function makeCoordinateControl(axis) {
     const group = doc.createElement('div');
     group.className = 'lab-coordinate';
+    group.dataset.axis=axis;
     const label = doc.createElement('label');
     const input = doc.createElement('input');
     const output = doc.createElement('output');
@@ -920,7 +720,10 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
       group.className = 'lab-control-group lab-point-controls';
       const caption = doc.createElement('span');
       caption.textContent = '点 A 坐标';
-      group.append(caption, ...['x', 'y', 'z'].map(makeCoordinateControl));
+      const keys=doc.createElement('div');
+      keys.className='bf-axes';
+      keys.innerHTML=['x','y','z'].map((v,i)=>`<button type="button" data-b="axis" data-key="${v}">${['X 长','Y 宽','Z 高'][i]}</button>`).join('');
+      group.append(caption,keys,...['x','y','z'].map(makeCoordinateControl));
       dom.controls.append(group);
     } else if (state.lessonId === 'line') {
       dom.controls.append(makeSegmentControl('直线位置', 'linePreset', LINE_PRESETS, state.linePreset));
@@ -938,7 +741,7 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
     if (dom.title) dom.title.textContent = lesson.title;
     const projectionLesson = state.lessonId === 'projection';
     if (dom.boardKicker) dom.boardKicker.textContent = projectionLesson ? '投影形成' : '第一角投影';
-    if (dom.boardTitle) dom.boardTitle.textContent = projectionLesson ? '单面投影观察板' : '三视图证据板';
+    if (dom.boardTitle) dom.boardTitle.textContent = projectionLesson ? '投射方向与轮廓' : '第一角三视图';
     const viewLabels = projectionLesson
       ? { front: '正面观察', top: '俯视观察', side: '侧面观察' }
       : { front: '主视图（V）', top: '俯视图（H）', side: '左视图（W）' };
@@ -960,10 +763,10 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
     const expected = new Set(question.answer);
     const lessonIndex = LAB_LESSONS.findIndex(lesson => lesson.id === state.lessonId);
 
-    if (dom.phase) dom.phase.textContent = state.evaluated ? '核对' : '观察判断';
+    if (dom.phase) dom.phase.textContent = state.evaluated ? '核对' : question.type==='multiple'?'多选':'单选';
     if (dom.progress) dom.progress.textContent = `${lessonIndex + 1} / ${LAB_LESSONS.length}`;
     if (dom.taskTitle) dom.taskTitle.textContent = TASK_TITLES[state.lessonId];
-    if (dom.taskPrompt) dom.taskPrompt.textContent = question.prompt;
+    if (dom.taskPrompt) dom.taskPrompt.textContent = question.prompt.replace('综合三个视图判断：','');
     if (dom.answers) {
       dom.answers.replaceChildren();
       dom.answers.dataset.selection = question.type;
@@ -1032,15 +835,7 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
     announce(state.resultExact
       ? `判断正确：${question.evidence}`
       : `请根据三视图证据继续核对：${question.evidence}`);
-    const viewport = doc?.defaultView;
-    if (viewport?.innerWidth <= 680 && dom.board) {
-      const behavior = viewport.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-        ? 'auto'
-        : 'smooth';
-      viewport.requestAnimationFrame(() => {
-        dom.board.scrollIntoView({ behavior, block: 'start' });
-      });
-    }
+    dom.feedback?.scrollIntoView?.({block:'nearest',inline:'nearest'});
   }
 
   function changeCondition() {
@@ -1077,6 +872,7 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
     state = createLabState();
     state.lessonId = lessonId;
     renderAll();
+    learning?.resetView();
     announce(`${getLabLesson(lessonId).label}已复位。`);
     return cloneLabState(state);
   }
@@ -1136,7 +932,10 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
       active = true;
     }
     labRootGroup.visible = true;
-    if (options.resetCamera !== false) applyLabCamera();
+    if (options.resetCamera !== false) {
+      applyLabCamera();
+      if(!labCameraView)learning?.resetView();
+    }
     renderAll();
     const lesson = getLabLesson(state.lessonId);
     announce(`教材实验 · ${lesson.label}：${lesson.status}`);
@@ -1146,6 +945,7 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
   function leave(options = {}) {
     if (disposed) return controller;
     labRootGroup.visible = false;
+    learning?.pause();
     if (active) {
       labCameraView = {
         position: camera.position.clone(),
@@ -1220,6 +1020,7 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
     if (disposed) return;
     leave();
     eventController?.abort();
+    learning?.dispose();
     clearLabGeometry();
     scene.remove(labRootGroup);
     disposed = true;
@@ -1227,6 +1028,8 @@ export function createBasicProjectionLab({ THREE, scene, camera, controls, setSt
 
   const controller = {
     rootGroup: labRootGroup,
+    cameraForBoard: () => learning?.frame()||camera,
+    updateLink: () => learning?.link(),
     enter,
     leave,
     reset,

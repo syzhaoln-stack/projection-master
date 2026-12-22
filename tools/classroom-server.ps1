@@ -10,6 +10,8 @@ $types = @{
     '.js' = 'text/javascript; charset=utf-8'
     '.css' = 'text/css; charset=utf-8'
     '.html' = 'text/html; charset=utf-8'
+    '.mp4' = 'video/mp4'
+    '.srt' = 'text/plain; charset=utf-8'
     '.wasm' = 'application/wasm'
     '.webmanifest' = 'application/manifest+json'
     '.json' = 'application/json; charset=utf-8'
@@ -64,6 +66,67 @@ try {
             } elseif ($files.ContainsKey($key)) {
                 $file = $files[$key]
                 $response.ContentType = $types[[IO.Path]::GetExtension($file)]
+                if ([IO.Path]::GetExtension($file) -eq '.mp4') {
+                    $length = [IO.FileInfo]::new($file).Length
+                    $offset = 0L
+                    $last = $length - 1
+                    $range = $request.Headers['Range']
+                    $response.Headers['Accept-Ranges'] = 'bytes'
+                    if ($range) {
+                        if ($range.Trim() -match '^bytes=([0-9]{0,15})-([0-9]{0,15})
+            } else {
+                $response.StatusCode = 404
+                continue
+            }
+            $response.ContentLength64 = $bytes.Length
+            if ($request.HttpMethod -eq 'GET') {
+                $response.OutputStream.Write($bytes,0,$bytes.Length)
+            }
+        } catch [Net.HttpListenerException] {
+            # The tab may close or replace its document during a request.
+        } catch {
+            try { $response.StatusCode = 500 } catch {}
+        } finally {
+            try { $response.Close() } catch {}
+        }
+    }
+} finally {
+    $listener.Close()
+}
+) {
+                            if ($Matches[1]) {
+                                $offset = [long]$Matches[1]
+                                if ($Matches[2]) { $last = [Math]::Min($last, [long]$Matches[2]) }
+                            } elseif ($Matches[2]) {
+                                $offset = [Math]::Max(0L, $length - [long]$Matches[2])
+                            } else { $offset = $length }
+                        } else { $offset = $length }
+                        if ($offset -gt $last) {
+                            $response.StatusCode = 416
+                            $response.Headers['Content-Range'] = "bytes */$length"
+                            $response.ContentLength64 = 0
+                            continue
+                        }
+                        $response.StatusCode = 206
+                        $response.Headers['Content-Range'] = "bytes $offset-$last/$length"
+                    }
+                    $left = $last - $offset + 1
+                    $response.ContentLength64 = $left
+                    if ($request.HttpMethod -eq 'GET') {
+                        $video = [IO.File]::OpenRead($file)
+                        try {
+                            $video.Position = $offset
+                            $buffer = [byte[]]::new(65536)
+                            while ($left -gt 0) {
+                                $count = $video.Read($buffer,0,[int][Math]::Min(65536L,$left))
+                                if ($count -eq 0) { break }
+                                $response.OutputStream.Write($buffer,0,$count)
+                                $left -= $count
+                            }
+                        } finally { $video.Dispose() }
+                    }
+                    continue
+                }
                 $bytes = [IO.File]::ReadAllBytes($file)
             } else {
                 $response.StatusCode = 404

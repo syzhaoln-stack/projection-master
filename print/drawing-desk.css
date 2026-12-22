@@ -104,3 +104,75 @@ html body .unfold-fab:hover{background:#134fc6}
 @media(max-width:360px){
  html body #doc-tabs :is(.mode-tab,#open-print,#open-assembly){font-size:11.5px}
 }
+
+/* Free modelling: keep construction controls in the order in which they are used. */
+#compound-shell .compound-coursebar{box-shadow:none;min-height:62px;padding-block:8px}
+#compound-shell .compound-course-title>span{font-size:12px}
+#compound-shell .compound-course-title small{display:none}
+#compound-shell .compound-lesson{grid-template-columns:29px auto 1fr;align-items:center;grid-template-rows:1fr;padding:7px 10px;gap:8px}
+#compound-shell .compound-lesson>span{grid-row:1;background:white;border-color:#c3d1e7;color:#435d7f}
+#compound-shell .compound-lesson.active>span{background:#215bd2;color:white}
+#compound-shell .compound-lesson b{font-size:14px}
+#compound-shell .compound-lesson small{font-size:13px;color:#495f7b}
+#compound-shell .compound-card,#compound-shell .compound-model-panel,#compound-shell .compound-projection-panel{border-color:#d5e1ef;box-shadow:none}
+#compound-shell .compound-card{padding:12px}
+#compound-shell .compound-example-head{order:8}
+#compound-shell .compound-example-head :is(h2,.compound-source),#compound-shell .compound-step-card .compound-card-title>span,#compound-shell #compound-operation-tags{display:none}
+#compound-shell .compound-panel-head{min-height:51px}
+#compound-shell #compound-source,#compound-shell .compound-model-help,#compound-shell #compound-objective{font-size:12px}
+#compound-shell #compound-title{white-space:normal;line-height:1.4;overflow:visible;font-size:15px}
+#compound-shell #compound-sequence{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:5px;overflow:visible}
+#compound-shell .compound-stage{gap:6px;padding:4px 6px;min-height:40px}
+#compound-shell .compound-stage:nth-child(4):last-child{grid-column:span 3}
+#compound-shell .compound-stage>span{font-size:11px;box-shadow:none}
+#compound-shell .compound-stage b{font-size:12px;display:block;overflow:visible;line-height:1.4}
+#compound-shell #compound-stage-note{font-size:13px;color:#344e6c;background:#f1f6fe;border-radius:1px 6px 6px 1px;line-height:1.62}
+#compound-shell .compound-step-card>div:first-child strong{font-size:14px}
+#compound-shell .compound-axis-note{font-size:12px;background:#fffffff0}
+#compound-shell :is(.compound-stage-actions,.compound-boolean-actions) button{min-height:38px;font-size:13px}
+#compound-shell :is(.compound-secondary-action,.compound-primary-action){font-size:13px}
+#compound-shell #compound-boolean-workbench>[data-boolean-action=toggle-tool]{width:100%;min-height:34px;border:1px dashed #bdcde3;background:white}
+#compound-shell .compound-boolean-card{border-color:#e4eaf3}
+#compound-shell .compound-tool-disclosure>summary strong{font-size:13px}
+#compound-shell .compound-tool-disclosure>summary span{font-size:12px}
+#compound-shell .compound-view-card header strong{font-size:13px}
+#compound-shell .compound-view-card header span{font-size:11px}
+#compound-shell .compound-alignment-checks span{font-size:11px}
+@media(max-width:1240px){
+ #compound-shell .compound-lesson{gap:5px;padding-inline:6px}
+ #compound-shell .compound-lesson small{font-size:12px}
+ #compound-shell .compound-stage b{font-size:11px}
+}
+@media(max-width:1120px){
+ #compound-shell .compound-lesson{display:flex;justify-content:center}
+ #compound-shell .compound-lesson>span{display:none}
+}
+@media(max-width:850px){
+ #compound-shell .compound-workspace{display:flex;flex-direction:column;padding:7px;overflow-x:hidden;min-height:0}
+ #compound-shell .compound-control-rail{display:contents;overflow:visible}
+ #compound-shell .compound-control-rail>*{order:4}
+ #compound-shell .compound-coursebar{grid-template-columns:1fr auto;padding:6px 9px;gap:6px;min-height:0}
+ #compound-shell .compound-course-title>span{display:none}
+ #compound-shell .compound-course-title strong{font-size:14px}
+ #compound-shell #compound-lesson-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;overflow:visible}
+ #compound-shell .compound-lesson{padding:6px 3px;min-height:34px}
+ #compound-shell .compound-lesson b{font-size:13px}
+ #compound-shell .compound-lesson small{display:none}
+ #compound-shell #compound-reset{font-size:12px;min-height:29px;padding:5px 10px}
+ #compound-shell .compound-model-panel{order:1;min-height:274px}
+ #compound-shell .compound-step-card{order:2}
+ #compound-shell .compound-projection-panel{order:3;min-height:342px}
+ #compound-shell .compound-stage-actions{position:static;padding:0;border:0;box-shadow:none;margin:8px 0 0}
+ #compound-shell #compound-title{font-size:14px}
+ #compound-shell .compound-axis-note{display:none}
+ #compound-shell .compound-model-help{font-size:11px;text-align:center}
+ #compound-shell .compound-card{padding:9px}
+ #compound-shell #compound-sequence{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #compound-shell #compound-sequence:has(:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #compound-shell .compound-stage:nth-child(4):last-child{grid-column:auto}
+ #compound-shell .compound-stage b{font-size:12px}
+ #compound-shell .compound-mobile-view-tabs button{font-size:13px}
+ #compound-shell .compound-mobile-view-tabs button.active{color:#154cae}
+ #compound-shell .compound-panel-head{min-height:44px}
+ body.mode-compound #statusbar{display:none}
+}

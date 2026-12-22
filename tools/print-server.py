@@ -255,11 +255,61 @@ class Lab(SimpleHTTPRequestHandler):
         port = self.server.server_port
         return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
 
+    def movie_head(self, path):
+        # A single requested time interval suffices for the chapter player.
+        size = path.stat().st_size
+        requested = self.headers.get("Range")
+        start, end = 0, size - 1
+        if requested:
+            match = re.fullmatch(r"bytes=([0-9]{0,15})-([0-9]{0,15})", requested.strip())
+            if match and match.group(1):
+                start = int(match.group(1))
+                if match.group(2):
+                    end = min(end, int(match.group(2)))
+            elif match and match.group(2):
+                start = max(0, size - int(match.group(2)))
+            else:
+                start = size
+            if start > end:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return None
+        stream = path.open("rb")
+        stream.seek(start)
+        self._movie_length = end - start + 1
+        self.send_response(206 if requested else 200)
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(self._movie_length))
+        if requested:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        return stream
+
+    def copyfile(self, source, outputfile):
+        try:
+            left = getattr(self, "_movie_length", None)
+            if left is None:
+                return super().copyfile(source, outputfile)
+            while left:
+                block = source.read(min(65536, left))
+                if not block:
+                    break
+                outputfile.write(block)
+                left -= len(block)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            pass  # A seek can abandon the previous HTTP request.
+
     def send_head(self):
+        self._movie_length = None
         resolved = Path(self.translate_path(self.path)).resolve()
         if not self._valid_host() or (resolved != WEB and WEB not in resolved.parents):
             self.send_error(403)
             return None
+        if resolved.suffix == ".mp4" and resolved.is_file():
+            return self.movie_head(resolved)
         return super().send_head()
 
     def reply(self, code, data, mime="text/plain; charset=utf-8"):

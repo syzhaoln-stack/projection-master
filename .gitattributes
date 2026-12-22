@@ -5,3 +5,7 @@ assets/textbook-bridges/** -text -whitespace
 assets/textbook-bridges/model.js text eol=crlf -whitespace
 assets/drawing-bridges/** -text -whitespace
 assets/vice-lab/** -text -whitespace
+# Validate the supplied STEP bytes and compressed toolpath recordings unchanged.
+assets/chapter13/*.step -text -whitespace
+assets/print-cases/*.plz -text -whitespace
+course/*.mp4 -text -whitespace

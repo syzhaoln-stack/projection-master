@@ -1,5 +1,7 @@
+import {sceneURL} from '../reading/chapter-link.js';
 import {icon,logo} from './icons.js';
 import './drawing-desk.css';
+import {chapterEntry} from '../reading/chapter-entry.js';
 
 const html=document.documentElement, root=document.getElementById('print-lab');
 const printButton=document.getElementById('open-print');
@@ -7,6 +9,7 @@ const assemblyRoot=document.getElementById('pl-assembly');
 let workbench,studio,assembly,opening=false;
 document.getElementById('logo').innerHTML=logo;
 document.querySelector('#brand h1').textContent='现代机械制图';
+chapterEntry();
 const nav=document.getElementById('doc-tabs');
 const assemblyButton=document.getElementById('open-assembly');
 const legacy=nav.querySelector('[data-mode="vice"]');
@@ -31,7 +34,7 @@ const focusTitle=()=>{
 };
 function route(mode,modelId){
   if(html.classList.contains('lesson-active'))return;
-  const u=new URL(location.href);u.search='';
+  const u=sceneURL();
   u.searchParams.set('mode',mode);
   if(mode==='print'&&modelId?.startsWith('case-'))u.searchParams.set('case',modelId.slice(5));
   if(modelId?.startsWith('textbook')||/^fit[68]$|^(hinge|pulley)-/.test(modelId))u.searchParams.set('model',modelId);
@@ -98,7 +101,7 @@ printButton.addEventListener('click',async()=>{
 });
 document.getElementById('open-assembly').addEventListener('click',()=>assembling().catch(console.error));
 document.getElementById('doc-tabs').addEventListener('click',e=>{
-  const tab=e.target.closest('[data-mode]');if(tab){route(tab.dataset.mode);tab.scrollIntoView({inline:'nearest',block:'nearest'});}
+  const tab=e.target.closest('[data-mode]');if(tab){if(tab.dataset.mode!=='lab'||new URLSearchParams(location.search).get('mode')!=='lab')route(tab.dataset.mode);tab.scrollIntoView({inline:'nearest',block:'nearest'});}
 });
 document.addEventListener('keydown',e=>{
   if(html.classList.contains('printing')&&e.target.closest?.('#print-lab')){

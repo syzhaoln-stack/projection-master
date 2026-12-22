@@ -230,7 +230,7 @@ function buildModel(entry, result) {
   return root;
 }
 
-export function createTextbookMechanicalModels({ auditLesson = auditLessonWithExactKernel, auditMechanical = auditTextbookMechanicalModel } = {}) {
+export function createTextbookMechanicalModels({ auditLesson = auditLessonWithExactKernel, auditMechanical = auditTextbookMechanicalModel, prepared = null } = {}) {
   const results = new Map(), pending = new Map();
   const models = {};
   for (const entry of contract.models) {
@@ -244,7 +244,10 @@ export function createTextbookMechanicalModels({ auditLesson = auditLessonWithEx
       async load() {
         if (results.has(entry.id)) return;
         if (!pending.has(entry.id)) {
-          const request = Promise.resolve().then(() => entry.lessonId ? auditLesson(lessonRequest(entry)) : auditMechanical(entry.id))
+          const request = Promise.resolve().then(() => {
+            const build = () => entry.lessonId ? auditLesson(lessonRequest(entry)) : auditMechanical(entry.id);
+            return prepared && typeof document !== 'undefined' ? prepared(entry.id).catch(build) : build();
+          })
             .then(result => {
               if (!result?.facts?.passed || result.facts.solidCount !== 1) throw new Error(`${entry.name}尚未通过实体校核。`);
               results.set(entry.id, result);
@@ -262,4 +265,5 @@ export function createTextbookMechanicalModels({ auditLesson = auditLessonWithEx
   return models;
 }
 
-export const TEXTBOOK_MECHANICAL_MODELS = Object.freeze(createTextbookMechanicalModels());
+import { loadReference } from './reading/reference.js';
+export const TEXTBOOK_MECHANICAL_MODELS = Object.freeze(createTextbookMechanicalModels({ prepared: loadReference }));

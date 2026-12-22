@@ -8,6 +8,8 @@ import { loadExactKernel } from '../tests/helpers/exact-kernel.mjs';
 import { createTextbookMechanicalModels } from '../textbook-mechanical-models.js';
 import { auditTextbookMechanicalShape,buildTextbookMechanicalShape } from '../textbook-mechanical-geometry.js';
 import { devices, materials } from '../print/profiles.js';
+import { prepareBrackets } from './prepare-brackets.mjs';
+import { prepareReadings } from './prepare-readings.mjs';
 import { prepareAssemblyParts } from './assembly-parts.mjs';
 import { prepareSpecimens } from './fit-specimen.mjs';
 
@@ -16,6 +18,7 @@ const parts = join(dir, 'parts');
 const occt = join(dir, 'occt');
 const api = join(dir, '_print');
 await Promise.all([parts, occt, api].map(p => mkdir(p, { recursive: true })));
+await cp('course',join(dir,'course'),{recursive:true});
 await cp('assets/print-cases',join(dir,'cases'),{recursive:true});
 // Static hosts have the visual lab and file import. The loopback service
 // replaces this one response with the capabilities of the local computer.
@@ -59,5 +62,7 @@ if (await readFile(stamp, 'utf8').catch(() => '') === hash &&
   }
   await writeFile(stamp, hash);
 }
+await prepareReadings(dir, async()=>kernel??=await loadExactKernel());
+await prepareBrackets(dir, async()=>kernel??=await loadExactKernel());
 await prepareAssemblyParts(dir, async()=>kernel??=await loadExactKernel());
 await prepareSpecimens(dir, async()=>kernel??=await loadExactKernel());

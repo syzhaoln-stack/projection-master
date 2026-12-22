@@ -1,3 +1,4 @@
+import {sceneURL} from '../reading/chapter-link.js';
 import './studio.css';
 import {available,ordered,restoreProgress,demoKey,duration,models,meta} from './catalog.js';
 import {showScrollHint} from '../print/controls.js';
@@ -42,7 +43,7 @@ export function createAssembly(root,{drawing,printing}){
  }
  function link(){
    if(lessonMode()||!data)return;
-   const u=new URL(location.href);u.search='';
+   const u=sceneURL();
    u.searchParams.set('mode','assembly');u.searchParams.set('kit',data.key);
    if(section&&p.mode==='operate'&&data.key==='vice')u.searchParams.set('cut','1');
    if(data.fit?.suffix)u.searchParams.set('gap',data.fit.gap.toFixed(2));

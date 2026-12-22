@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f8fd">
+<title>从读图到装配 · 现代机械制图</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./guide.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="31" height="33" viewBox="0 0 32 34" aria-hidden="true"><path d="M16 1 31 9 16 17 1 9Z" fill="#448afa"/><path d="M1 11 15 19V33L1 25Z" fill="#1059dd"/><path d="M31 11 17 19V33L31 25V18L22 23V21L31 16Z" fill="#003697"/></svg>
+    现代机械制图<span>课堂导览</span>
+  </div>
+  <nav aria-label="直接进入实验"><a id="related" data-url="?mode=lab&lesson=point&chapter=3">章节案例</a>
+    <a data-url="?lesson=hinge&stage=1">合页项目课</a><a class="desktop" data-url="?mode=print">打印工作台</a>
+  </nav>
+</header>
+<main>
+  <section class="stage" aria-labelledby="title">
+    <div class="heading">
+      <h1 id="title"><b id="index"></b><span id="name"></span></h1>
+      <select class="mobile" id="chooser" aria-label="选择演示片段"></select>
+      <fieldset><legend>播放方式</legend><label><input type="radio" name="auto" checked value="no">分段</label><label><input type="radio" name="auto" value="yes">连播</label></fieldset>
+    </div>
+    <div class="screen" id="screen">
+      <div id="frame"><video aria-label="机械制图操作实录，画面下方含要点字幕" id="film" playsinline preload="auto" src="./walkthrough.mp4"></video></div>
+      <div class="cue" id="cue" aria-hidden="true"></div>
+      <div class="player">
+        <button id="play" aria-label="播放"></button>
+        <span id="clock">0:00</span>
+        <input id="seek" aria-label="拖动查看本段演示" type="range" value="0" min="0" max="1000" step="1">
+        <span id="length"></span>
+        <select id="rate" aria-label="播放速度">
+          <option value=".5">0.5×</option><option value=".75">0.75×</option><option selected value="1">1×</option>
+          <option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+        </select>
+        <button id="zoom" aria-label="局部放大"></button>
+        <button id="sound" aria-label="静音"></button>
+        <button id="full" aria-label="全屏"></button>
+      </div>
+      <span id="pan-tip" hidden>拖动画面查看局部</span>
+      <p id="issue" role="status" hidden></p>
+    </div>
+    <div class="compact mobile">
+      <button data-go="-1">上一段</button>
+      <span id="count"></span>
+      <button data-go="1">下一段</button>
+    </div>
+    <article>
+      <div class="question">
+        <strong id="ask"></strong>
+        <div id="choices" role="group" aria-labelledby="ask"></div>
+        <p id="feedback" role="status" hidden></p>
+      </div>
+      <div class="actions">
+        <a id="try" target="_blank" rel="noopener"></a>
+        <button data-go="1" class="desktop" id="forward">下一段</button>
+      </div>
+    </article>
+    <details class="transcript">
+      <summary>文字讲解</summary>
+      <div id="notes"></div>
+      <small>网页操作实录，普通话由本机合成。打印数据来自教学切片或几何估算，试制前请用目标机型复核。</small>
+    </details>
+    <p class="local" id="local" hidden>本地文件可直接看视频。动手前请先双击“打开新版”，保持本机预览运行。</p>
+  </section>
+  <aside aria-label="导览目录" class="desktop">
+    <h2>从读图到装配 <span>13 段 · 2 分 30 秒</span></h2>
+    <div id="contents"></div>
+  </aside>
+</main>
+<script src="./guide.js"></script>
+</body>
+</html>

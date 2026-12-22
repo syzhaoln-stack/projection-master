@@ -1,3 +1,4 @@
+import {chapterLink} from '../reading/chapter-entry.js';
 import {btn,glyph,flow,tab,row,note} from '../print/ui.js';
 import {icon,logo} from '../print/icons.js';
 import {models,meta,motionAt,poseAt,ordered} from './catalog.js';
@@ -11,7 +12,7 @@ const heading={build:'装配',take:'拆卸',operate:'运动',inspect:'零件'};
 const action=(key,name,current)=>tab('switch-model',name,current===key,`data-id="${key}"`);
 export const shell=()=>`
  <header class="pl-header">
-  <div class="pl-logo">${logo}<strong>现代机械制图</strong></div>
+  <div class="pl-logo">${logo}<strong>现代机械制图</strong>${chapterLink}</div>
   <nav class="pl-nav" aria-label="课程导航">${flow('lab','投影基础')}${flow('compound','组合体')}${flow('explore','模型与三视图')}
     ${flow('print','3D 打印')}${btn('home','装配实验','','current','aria-current="page"')}${flow('quiz','空间练习')}</nav>
   <div class="pl-actions">${glyph('help','help','装配指南')}${btn('old-vice','原版虎钳','box','pl-assist')}${btn('navigation','课程','grid','compact-nav')}</div>

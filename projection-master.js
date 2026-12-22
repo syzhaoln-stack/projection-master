@@ -26,6 +26,7 @@ import { createCompoundProjectionLab } from './compound-projection-lab.js?v=8.3.
 import { createGalleryEntries, createModelGallery } from './model-gallery.js';
 import { cameraFromGalleryHandoff } from './model-gallery-room.js';
 import { TEXTBOOK_MECHANICAL_MODELS, TEXTBOOK_MECHANICAL_CATALOG } from './textbook-mechanical-models.js';
+import { createReadingDesk } from './reading/desk.js';
 import { createViceLab } from './vice-lab.js';
 import { computeTiledProjectionLayout } from './tiled-projection-layout.js';
 import { applyGeometryVariation, geometryVariationVector } from './ai-geometry-variation.js';
@@ -119,6 +120,7 @@ scene.add(floorGroup, projectionGroup, modelGroup, axesGroup, projLinesGroup, fo
 
 let labController = null;
 let compoundController = null;
+let readingDesk = null;
 const viceController = createViceLab();
 let modelLoadRequest = 0;
 let galleryInspectionHost = null;
@@ -1572,7 +1574,7 @@ function bindControls() {
   document.addEventListener('keydown', (e) => {
     if (document.documentElement?.matches?.('.printing,.assembling')) return;
     if (e.repeat || e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
-    if (e.code === 'Space' && state.mode === 'explore') { e.preventDefault(); toggleUnfold(); }
+    if (e.code === 'Space' && state.mode === 'explore' && !document.body?.classList?.contains?.('reading-now')) { e.preventDefault(); toggleUnfold(); }
   });
 }
 
@@ -1626,6 +1628,7 @@ function bindMobileUI() {
 
 // ===== 空间练习：题库驱动，模型和真实三视图始终作为判断证据 =====
 let practiceIndex = 0;
+let practiceQueue = QUESTION_BANK;
 let practiceSelected = new Set();
 let practiceAnswered = false;
 let practiceHintUsed = false;
@@ -1643,7 +1646,7 @@ const TILED_VIEW_ORDER = [
 ];
 
 function currentPracticeQuestion() {
-  return QUESTION_BANK[practiceIndex];
+  return practiceQueue[practiceIndex];
 }
 
 function isChoiceQuestion(question) {
@@ -1866,10 +1869,10 @@ function renderPracticeQuestion() {
   document.getElementById('quiz-question-text').textContent = question.prompt;
   document.getElementById('quiz-skill').textContent = `${MODELS[question.modelId]?.name || ''} · ${question.skill}`;
   document.getElementById('quiz-difficulty').textContent = `难度 ${question.difficulty}`;
-  document.getElementById('quiz-stage-pill').textContent = `第 ${practiceIndex + 1} / ${QUESTION_BANK.length} 题`;
+  document.getElementById('quiz-stage-pill').textContent = `第 ${practiceIndex + 1} / ${practiceQueue.length} 题`;
   renderPracticeMemory(question);
-  document.getElementById('quiz-progress-fill').style.width = `${((practiceIndex + 1) / QUESTION_BANK.length) * 100}%`;
-  next.textContent = practiceIndex === QUESTION_BANK.length - 1 ? '查看练习小结' : '下一题';
+  document.getElementById('quiz-progress-fill').style.width = `${((practiceIndex + 1) / practiceQueue.length) * 100}%`;
+  next.textContent = practiceIndex === practiceQueue.length - 1 ? '查看练习小结' : '下一题';
   feedback.textContent = '先观察模型与真实三视图，选择后再提交判断。';
   feedback.dataset.tone = 'info';
   evidence.hidden = true;
@@ -1892,13 +1895,17 @@ function renderPracticeQuestion() {
       if (question.type === 'single') practiceSelected = new Set([option.id]);
       else if (practiceSelected.has(option.id)) practiceSelected.delete(option.id);
       else practiceSelected.add(option.id);
-      feedback.textContent = practiceSelected.size ? '已选择，可提交判断。' : '请选择答案。';
+      if (!practiceHintUsed) feedback.textContent = practiceSelected.size ? '已选择，可提交判断。' : '请选择答案。';
       updatePracticeOptionUI();
     });
     return button;
   }) : []));
 
-  setPracticeModeModel(question);
+  setPracticeModeModel(question).then(loaded => {
+    if (loaded && isChoiceQuestion(question) && currentPracticeQuestion() === question) {
+      readingDesk?.beginExam(question, practiceIndex, practiceQueue.length);
+    }
+  });
   updatePracticeInteractionUI();
   updatePracticeOptionUI();
   updatePracticeSubmitState();
@@ -1928,6 +1935,7 @@ function submitPracticeAnswer() {
   evidence.textContent = question.evidence;
   feedback.textContent = formatPracticeFeedback(question, response, result);
   feedback.dataset.tone = result.exact ? 'success' : 'error';
+  readingDesk?.guideExam(true);
 }
 
 function finishPracticeQuestion() {
@@ -1940,7 +1948,7 @@ function finishPracticeQuestion() {
     hintUsed: practiceHintUsed
   }));
 
-  if (practiceIndex < QUESTION_BANK.length - 1) {
+  if (practiceIndex < practiceQueue.length - 1) {
     practiceIndex += 1;
     renderPracticeQuestion();
     return;
@@ -1949,7 +1957,15 @@ function finishPracticeQuestion() {
   const summary = summarizePractice(practiceRecords);
   const summaryEl = document.getElementById('quiz-summary');
   summaryEl.hidden = false;
-  summaryEl.textContent = `本轮完成 ${summary.completed} 题，正确 ${summary.correct} 题。提示使用 ${summary.hintsUsed} 次。建议回顾出现错误的图学关系，再重新练习。`;
+  summaryEl.textContent = `本轮答对 ${summary.correct} / ${summary.completed} 题，用过 ${summary.hintsUsed} 次提示。`;
+  readingDesk?.reportExam(practiceRecords.map((r,i)=>({
+    ...r,question:practiceQueue[i],number:QUESTION_BANK.indexOf(practiceQueue[i])+1
+  })),questions=>{
+    practiceIndex=0;
+    practiceQueue=questions;
+    practiceRecords=[];
+    renderPracticeQuestion();
+  });
   document.getElementById('quiz-next-view').textContent = '重新练习';
   practiceIndex = -1;
 }
@@ -2088,6 +2104,7 @@ function syncModeUI(mode) {
   });
   quizOverlay.style.display = mode === 'quiz' ? 'block' : 'none';
   quizOverlay.setAttribute('aria-hidden', mode === 'quiz' ? 'false' : 'true');
+  readingDesk?.mode();
 }
 
 function isTeachingMode(mode) {
@@ -2150,6 +2167,7 @@ function setAppMode(nextMode, options = {}) {
   setProductEnvironmentVisible(true);
   if (nextMode === 'quiz') {
       hudMode.textContent = '空间练习 · 预测与核对';
+    practiceQueue = QUESTION_BANK;
     practiceIndex = 0;
     practiceRecords = [];
     renderPracticeQuestion();
@@ -2204,6 +2222,7 @@ function bindQuizUI() {
     const question = currentPracticeQuestion();
     if (!question) return;
     practiceHintUsed = true;
+    readingDesk?.guideExam();
     const feedback = document.getElementById('quiz-feedback');
     feedback.textContent = `提示：${question.hint}`;
     feedback.dataset.tone = 'info';
@@ -2211,6 +2230,7 @@ function bindQuizUI() {
   document.getElementById('quiz-submit')?.addEventListener('click', submitPracticeAnswer);
   document.getElementById('quiz-next-view')?.addEventListener('click', () => {
     if (practiceIndex === -1) {
+      practiceQueue = QUESTION_BANK;
       practiceIndex = 0;
       practiceRecords = [];
       renderPracticeQuestion();
@@ -2506,6 +2526,7 @@ function zoomGalleryInspection(factor) {
 
 function animate() {
   requestAnimationFrame(animate);
+  if (document.body?.classList?.contains?.('reading-now')) return;
   if (document.documentElement?.matches?.('.printing,.assembling')) return;
   advanceGalleryProjectionTurn();
   if (state.mode === 'vice') return;
@@ -2528,7 +2549,8 @@ function animate() {
     updatePracticeInteractionUI();
     updatePracticeSubmitState();
   }
-  renderer.render(scene, camera);
+  renderer.render(scene, state.mode === 'lab' && typeof labController !== 'undefined' && labController?.cameraForBoard
+    ? labController.cameraForBoard() : camera);
 }
 
 // ===== 启动 =====
@@ -2590,12 +2612,15 @@ animate();
 // Only this edition's textbook models can be opened through a shared URL.
 const entryParameters = new URLSearchParams(location.search);
 const entryMode = entryParameters.get('mode');
+let entrySelection = null;
 if (entryMode && ['lab', 'compound', 'explore', 'quiz', 'vice'].includes(entryMode)) setAppMode(entryMode);
 if (!entryMode || entryMode === 'explore' || !['lab', 'compound', 'quiz', 'vice'].includes(entryMode)) {
   const entryModel = entryParameters.get('model');
   const entryButton = modelButtons.find(button => button.dataset.model === entryModel)
     || modelButtons.find(button => button.dataset.model === 'textbookFlange');
-  selectLibraryModel(entryButton).then(loaded => {
+  entrySelection = { id: entryButton.dataset.model, request: selectLibraryModel(entryButton) };
+  entrySelection.request.then(loaded => {
+    entrySelection = null;
     if (loaded && entryParameters.get('gallery') === 'mechanical' && state.mode === 'explore') modelGallery.open('mechanical');
   });
 }
@@ -2628,6 +2653,19 @@ createMechanicalWorkflow({
   workbench: aiWorkbench,
   onResize
 });
+
+readingDesk = createReadingDesk({
+  catalog: TEXTBOOK_MECHANICAL_CATALOG,
+  compound: compoundController,
+  chooseModel: id => entrySelection?.id === id ? entrySelection.request
+    : selectLibraryModel(modelButtons.find(button => button.dataset.model === id)),
+  getMode: () => state.mode,
+  modelId: () => state.currentModel,
+  modelSource: id => TEXTBOOK_MECHANICAL_MODELS[id]?.getFabricationSource(),
+  resize: onResize,
+  notify: setStatus
+});
+readingDesk.start();
 
 // BEGIN AI VIEW CAPTURE
 async function captureAiImages() {
@@ -2756,12 +2794,14 @@ async function aiDrawingImagePng({ src, label, source, element }) {
 // Transfer geometry by value at the application boundary. The projection desk
 // owns its display transform, its undo stack and the current Boolean result.
 export function printSelection(){
+  const bracket=readingDesk?.bracket();
+  if(bracket)return {type:'example',id:bracket};
   if(state.mode==='compound'){
     const current=compoundController.getFabricationSource();
     if(!current)throw new Error('请合拢构件、退出独立观察，待单一实体校核完成后再转入打印。');
     return {type:'compound',...current};
   }
-  if(state.mode!=='explore')return null;
+  if(state.mode!=='explore'&&state.mode!=='quiz')return null;
   if(state.currentModel==='imported'&&state.importedGeometry) {
     const geometry=state.importedGeometry.clone();
     const extension=getModelExtension(state.importedName);
@@ -2777,8 +2817,9 @@ export async function openDrawingDesk(mode,part){
   if(state.mode==='quiz' && mode!=='quiz')exitPractice(mode);
   else setAppMode(mode);
   if(mode==='vice')viceController.enter();
+  if(mode==='lab')labController?.updateLink();
   onResize();
-  if(mode!=='explore'||!part)return;
+  if(mode!=='explore'||!part)return readingDesk?.sync();
   if(part.id==='file' || part.id==='modified' || part.id==='assembly' || part.specimen){
     const mesh=part.mesh;
     const geom=new THREE.BufferGeometry();
@@ -2794,4 +2835,5 @@ export async function openDrawingDesk(mode,part){
     const btn=modelButtons.find(b=>b.dataset.model===part.id);
     if(btn)await selectLibraryModel(btn);
   }
+  await readingDesk?.sync(part);
 }

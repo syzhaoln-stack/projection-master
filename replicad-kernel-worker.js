@@ -148,6 +148,18 @@ function textbookCenterlines(lessonId, payload = {}) {
   return result;
 }
 
+// OpenCascade also emits the face boundaries where the R4.2 front
+// rounds meet the flat sides. Those four smooth joins are not outlines.
+// Only split these particular segments. Coincident sharp edges stay intact.
+function baseOutlines(paths, view) {
+  if (view === 'top') return paths;
+  const seam = view === 'front' ? '(-?17\\.8)' : '(11\\.8)';
+  const split = new RegExp('([ML]) ' + seam + ' (0|-3\\.2) L \\2 (0|-3\\.2)(?= |$)', 'g');
+  return paths.map(d => d.replace(split, (original, op, x, a, b) =>
+    a === b ? original : op + ' ' + x + ' ' + a + ' M ' + x + ' ' + b))
+    .filter(d => / [LAQC] /.test(d));
+}
+
 function projection(shape, sheetView, cameraPlane, lessonId, centerlinePathData = []) {
   let { visible, hidden } = drawProjection(shape, cameraPlane);
   const horizontalMirrored = TEXTBOOK_PROJECTION_HORIZONTAL_MIRRORS[sheetView] === true;
@@ -155,7 +167,8 @@ function projection(shape, sheetView, cameraPlane, lessonId, centerlinePathData 
     visible = visible.mirror([0, 1], [0, 0], 'plane');
     hidden = hidden.mirror([0, 1], [0, 0], 'plane');
   }
-  const visiblePathData = visible.toSVGPaths().flat(Infinity).filter(Boolean);
+  const paths = visible.toSVGPaths().flat(Infinity).filter(Boolean);
+  const visiblePathData = lessonId === 'example-5-1' ? baseOutlines(paths, sheetView) : paths;
   const hiddenPathData = hidden.toSVGPaths().flat(Infinity).filter(Boolean);
   const frame = textbookProjectionFrame(lessonId, sheetView);
   return {

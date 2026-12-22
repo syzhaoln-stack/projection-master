@@ -54,6 +54,19 @@ class PrintService(unittest.TestCase):
         c.close()
         return r.status,data
 
+    @patch.object(lab, "WEB", (ROOT/".cache/print-public").resolve())
+    def test_chapter_media(self):
+        path = '/course/walkthrough.mp4'
+        data = (lab.WEB / path[1:]).read_bytes()
+        self.assertEqual(self.req(path, 'HEAD'), (200, b''))
+        for req, expected in [('0-1',data[:2]),('43-78',data[43:79]),('-84',data[-84:]),
+                              (str(len(data)-833)+'-',data[-833:]),
+                              (str(len(data)-5)+'-99999999',data[-5:])]:
+            self.assertEqual(self.req(path, Range='bytes='+req),(206,expected))
+        for req in ['10-6','-0','-','1-2,4-5','999999999999999999999-','bad']:
+            self.assertEqual(self.req(path, Range='bytes='+req),(416,b''))
+        self.assertEqual(self.req(path, Range='bytes=0-12',Host='unknown')[0],403)
+
     def test_options(self):
         self.assertEqual(lab.verify_options(OK),([256,256,256],1.26))
         for change in [dict(device="x"),dict(material="abs"),dict(nozzle=.1),

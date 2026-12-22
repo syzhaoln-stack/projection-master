@@ -38,7 +38,7 @@ export const QUESTION_BANK = Object.freeze([
       "below"
     ],
     "evidence": "第一角投影展开后，俯视图位于主视图下方，左视图位于主视图右侧。",
-    "hint": "水平投影面绕与正面投影面的交线向下展开。",
+    "hint": "把正面固定。想象水平投影面像书页一样绕两面的交线展开，落在主视图的哪一侧？",
     "misconception": "first-angle-layout"
   },
   {
@@ -371,7 +371,7 @@ export const QUESTION_BANK = Object.freeze([
       "front-flat-rear-arc"
     ],
     "evidence": "切除体Ⅲ形成前壁方槽，切除体Ⅳ形成后壁倒置拱形槽，主视图须区分前后可见性。",
-    "hint": "前壁槽底平直，后壁槽底带圆弧。",
+    "hint": "先正对前壁找出可见边，再转到背面，比较两个槽底是直线还是曲线。",
     "misconception": "front-rear-slot-confusion"
   }
 

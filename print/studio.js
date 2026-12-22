@@ -1,3 +1,4 @@
+import {sceneURL} from '../reading/chapter-link.js';
 import {shell,modeBar,viewTools,titleFor,legend,stepNav,statusBar,dock,levelText,btn} from './ui.js';
 import {recordedConfig,recordedSource,loadRecording,hingeRecording} from './cases.js';
 import {modelId,clearances} from '../assembly/dimensions.js';
@@ -92,6 +93,9 @@ export function createPrintLab(root,drawing){
       spacing:Math.max(c.nozzle*3.8,Math.max(...s.mesh.size)/32),gap:c.layer});
     s.metrics=estimate(s.mesh,s.faces,s.support,c);
     s.check=checks(s.mesh,s.faces,s.support,c);
+    if(s.part.id==='textbook13C'){
+      s.check.warnings.unshift(`方案 C 的孔顶余厚和孔底到板面的距离均为 1 mm。缩放后约 ${(c.scale/100).toFixed(2)} mm。点“尺寸依据”看位置，切片时检查两处路径。`);
+    }
     if(s.part.items){
       s.check.warnings=s.check.warnings.filter(m=>!m.startsWith('网格含 '+s.part.items.length+' 个独立壳体'));
       if(c.scale!==100||c.pose!=='base')s.check.errors.push('多件排盘需保持原大和指定方向。');
@@ -140,7 +144,7 @@ export function createPrintLab(root,drawing){
     s.step=0;s.mode='solid';s.brush=null;s.xray=false;s.single=false;s.byLine=false;s.layer=1;
     compute();display({refit:true,top:true});
     if(part.specimen)viewport.fit('test');
-    const u=new URL(location.href);u.search='';u.searchParams.set('mode','print');
+    const u=sceneURL();u.searchParams.set('mode','print');
     if(part.id.startsWith('textbook')||part.specimen)u.searchParams.set('model',part.id);
     if(part.assembly)u.searchParams.set('model',modelId(part));
     if(!document.documentElement.classList.contains('lesson-active'))history.replaceState(null,'',u);
@@ -159,8 +163,8 @@ export function createPrintLab(root,drawing){
   }
   function recordLink(id){
     if(document.documentElement.classList.contains('lesson-active'))return;
-    const url=new URL(location.href);
-    if(id){url.search='';url.searchParams.set('mode','print');url.searchParams.set('case',id);}
+    const url=id?sceneURL():new URL(location.href);
+    if(id){url.searchParams.set('mode','print');url.searchParams.set('case',id);}
     else{
       if(!url.searchParams.has('case'))return;
       url.searchParams.delete('case');url.searchParams.set('model',modelId(s.part));

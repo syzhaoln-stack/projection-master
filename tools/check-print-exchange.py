@@ -170,7 +170,7 @@ def run():
         print(key, expected["solids"], "solids", round(v,3), "mm3",flush=True)
         results.append({"key":key,"solids":expected["solids"],"volume":v})
     parses = read_step.cache_info().currsize
-    require(parses==31, "expected 8 textbook, 19 components and 4 coupon files", parses)
+    require(parses==34, "expected 8 textbook, 3 chapter 13, 19 components and 4 coupon files", parses)
     summary = {"STEP":parses,"STL":len(results),"3MF":len(results),
                "slicer_reads":len(results)*2 if args.slicer else 0}
     print(summary)

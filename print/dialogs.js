@@ -1,3 +1,5 @@
+import {planFor} from '../reading/bracket.js';
+import {clearanceDiagram} from '../reading/bracket-detail.js';
 import {btn,glyph,field,row,note,link,badge,tab,flow,option,sourceTag,swatches,swatchNames} from './ui.js';
 import {caseChooser,lessonLaunch} from './cases.js';
 import {fitControls} from '../assembly/fit-diagram.js';
@@ -107,12 +109,13 @@ export function drawingSvg(a,label){
  const shapes=(key,attrs)=>(a[key]||[]).map(path=>`<path d="${esc(path)}" vector-effect="non-scaling-stroke" ${attrs}/>`).join('');
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${esc(a.viewBox)}" role="img" aria-label="${label}">
    <g fill="none" stroke="#1e3756" stroke-width="1.65" ${a.horizontalMirrored?'transform="translate('+(2*x+w)+' 0) scale(-1 1)"':''}>
-   ${shapes('hiddenPathData','stroke-width="1" stroke-dasharray="5 3"')}${shapes('visiblePathData','')}</g></svg>`;
+   ${shapes('hiddenPathData','stroke-width="1" stroke-dasharray="5 3"')}${shapes('visiblePathData','')}
+   ${shapes('centerlinePathData','stroke="#526e8c" stroke-width="1" stroke-dasharray="11 3 1 3"')}</g></svg>`;
 }
 function drawings(s){
  const p=s.part.projections;
  const drawing=(k,label)=>`<figure><figcaption>${label}</figcaption>${drawingSvg(p[k],label)}</figure>`;
- return `<p class="desc">以原始观察方向对照第一角投影。改变打印摆放不会改变图纸方向。</p>
+ return `<p class="desc">按第一角投影排列，各图单独缩放。改变打印摆放不会改变图纸方向。打开读图引导可按同一比例对照。</p>
   ${p?`<div class="drawing-sheet">${drawing('front','主视图')}${drawing('side','左视图')}${drawing('top','俯视图')}<aside><b>${esc(s.part.name)}</b><p>${esc(s.part.note||s.part.dimensionStatus)}</p></aside></div>`:note('导入零件可在“模型与三视图”中展开查看，点击实体表面可联动高亮。')}
   ${s.part.adaptation?note(esc(s.part.adaptation)):''}
   ${btn('desk','打开模型与三视图'+icon('next'),'','primary','data-desk="explore"')}`;
@@ -120,7 +123,7 @@ function drawings(s){
 function sourcePanel(s){
  const p=s.part;
  return `<h3>${esc(p.name)}</h3><p>${esc(p.id==='file'?'文件几何，不包含图纸公差检查。':p.figure+(p.page?' · 教材第 '+p.page+' 页':''))}</p>
-  <p>${esc(p.dimensionStatus)}</p>${p.units==='教学比例'?note('教学重构按内核 1 单位对应打印副本 1 mm。只用于课堂演示和试制，不作生产尺寸依据。'):''}
+  <p>${esc(p.dimensionStatus)}</p>${planFor(p.id)?clearanceDiagram(planFor(p.id),s.cfg.scale):''}${p.units==='教学比例'?note('教学重构按内核 1 单位对应打印副本 1 mm。只用于课堂演示和试制，不作生产尺寸依据。'):''}
   ${p.adaptation?note(esc(p.adaptation))+btn('join','在模型上看肋板接合处','eye','plain-wide'):''}
   ${p.unitChoice?`<h4>原文件的 1 单位代表</h4><div class="segment">${[[1,'毫米'],[10,'厘米'],[25.4,'英寸'],[1000,'米']].map(([n,t])=>option(s,'unit',n,t)).join('')}</div>`:''}
   ${p.assembly?fitControls(p.assembly,p.gap):''}

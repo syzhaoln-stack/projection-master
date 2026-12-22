@@ -1,3 +1,4 @@
+import {sceneURL} from '../reading/chapter-link.js';
 import {clearances,defaultGap,dimensions} from '../assembly/dimensions.js';
 import {icon} from './icons.js';
 import './lesson.css';
@@ -23,7 +24,7 @@ export async function startLesson({print,assemble,printRoot,assemblyRoot,leave})
   html.classList.add('lesson-active');
 
   function url(){
-    const u=new URL(location.href);u.search='';
+    const u=sceneURL();
     u.searchParams.set('lesson','hinge');u.searchParams.set('stage',index+1);
     u.searchParams.set('gap',gap.toFixed(2));history.replaceState(null,'',u);
   }

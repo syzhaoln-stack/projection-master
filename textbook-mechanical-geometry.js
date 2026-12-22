@@ -184,7 +184,55 @@ function semanticChecks(shape, modelId, p) {
   return checks;
 }
 
-function projection(shape, view, bounds) {
+// Axes are dimensioned from the same parameters that generate each solid.
+// Keep them separate from the contours so they can never become selectable edges.
+function axes(modelId, p, bounds) {
+  const data = { front: [], side: [], top: [] };
+  const pad = Math.max(...bounds[1].map((x, i) => x - bounds[0][i])) * .028;
+  const line = (v, a, b, c, d) => {
+    const path = ['M', a, b, 'L', c, d].join(' ');
+    if (!data[v].includes(path)) data[v].push(path);
+  };
+  const cross = (v, x, y, r) => {
+    line(v, x - r, y, x + r, y);
+    line(v, x, y - r, x, y + r);
+  };
+  if (modelId === 'textbookSlotCylinder' || modelId === 'textbookObliqueCylinder') {
+    cross('top', 0, 0, p.radius + pad);
+    for (const v of ['front', 'side']) line(v, 0, pad, 0, -bounds[1][2] - pad);
+  } else if (modelId === 'textbookKeyedShaft') {
+    cross('side', 0, -p.radius, p.radius + pad);
+    const extent = p.length / 2 + pad;
+    line('front', -extent, -p.radius, extent, -p.radius);
+    line('top', -extent, 0, extent, 0);
+    for (const sign of [-1, 1]) {
+      const x = sign * (p.slotLength - p.slotWidth) / 2;
+      line('top', x, -p.slotWidth / 2 - pad, x, p.slotWidth / 2 + pad);
+    }
+  } else if (modelId === 'textbookFlange') {
+    cross('top', 0, 0, p.baseRadius + pad);
+    for (const v of ['front', 'side']) line(v, 0, pad, 0, -p.totalHeight - pad);
+    for (let i = 0; i < 4; i++) {
+      const a = (p.holePhaseDegrees + 90 * i) * Math.PI / 180;
+      const x = +(Math.cos(a) * p.holeCircleRadius).toFixed(5);
+      const y = +(-Math.sin(a) * p.holeCircleRadius).toFixed(5);
+      cross('top', x, y, p.counterboreRadius + pad * .7);
+      line('front', x, pad * .65, x, -p.baseThickness - pad * .65);
+      line('side', y, pad * .65, y, -p.baseThickness - pad * .65);
+    }
+  } else if (modelId === 'textbookValveAdapter') {
+    cross('side', 0, 0, p.flangeSize / 2 + pad);
+    for (const v of ['front', 'top']) line(v, -pad, 0, p.length + pad, 0);
+    const delta = p.holePitch / 2;
+    for (const y of [-delta, delta]) {
+      for (const z of [-delta, delta]) cross('side', y, z, p.mountHoleRadius + pad);
+      for (const v of ['front', 'top']) line(v, p.flangeStart - pad, y, p.flangeStart + p.flangeThickness + pad, y);
+    }
+  }
+  return data;
+}
+
+function projection(shape, view, bounds, centerlinePathData, entry) {
   const [min, max] = bounds;
   const pad = Math.max(...max.map((v, i) => v - min[i])) * 0.04;
   const frames = {
@@ -194,10 +242,19 @@ function projection(shape, view, bounds) {
   };
   const cameraPlane = { front: 'front', side: 'right', top: 'bottom' }[view];
   const { visible, hidden } = drawProjection(shape, cameraPlane);
+  let visiblePathData = visible.toSVGPaths().flat(Infinity).filter(Boolean);
+  if (entry.id === 'textbookValveAdapter' && view !== 'side') {
+    // The rounded-square flange is tangent to its flats at y,z = ±29.
+    const p = entry.parameters, a = p.flangeStart, b = a + p.flangeThickness;
+    const h = p.flangeSize / 2 - p.flangeRadius;
+    const cut = new RegExp('([ML]) (' + a + '|' + b + ') (-?' + h + ') L (' + a + '|' + b + ') \\3(?= |$)', 'g');
+    visiblePathData = visiblePathData.map(path => path.replace(cut, (s, op, x, y, end) =>
+      x === end ? s : op + ' ' + x + ' ' + y + ' M ' + end + ' ' + y)).filter(d => / [LAQC] /.test(d));
+  }
   return {
     cameraPlane, frame: frames[view], viewBox: frames[view].join(' '),
-    visiblePathData: visible.toSVGPaths().flat(Infinity).filter(Boolean),
-    hiddenPathData: hidden.toSVGPaths().flat(Infinity).filter(Boolean), centerlinePathData: []
+    visiblePathData,
+    hiddenPathData: hidden.toSVGPaths().flat(Infinity).filter(Boolean), centerlinePathData
   };
 }
 
@@ -210,7 +267,8 @@ export function auditTextbookMechanicalShape(modelId) {
   try {
     OC.BRepBndLib.AddOptimal(shape.wrapped, box.wrapped, false, false);
     const [min, max] = box.bounds;
-    const projections = Object.fromEntries(['front', 'side', 'top'].map(view => [view, projection(shape, view, [min, max])]));
+    const centers = axes(modelId, entry.parameters, [min, max]);
+    const projections = Object.fromEntries(['front', 'side', 'top'].map(view => [view, projection(shape, view, [min, max], centers[view], entry)]));
     const checks = semanticChecks(shape, modelId, entry.parameters);
     analyzer = new OC.BRepCheck_Analyzer(shape.wrapped, true, false);
     const facts = {

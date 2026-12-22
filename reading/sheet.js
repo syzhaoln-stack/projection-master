@@ -1,0 +1,167 @@
+import {sheetLayout,drawingFrames,pointsOnSheet,letters,names} from './projection.js';
+import {icon} from '../print/icons.js';
+import {plotDrill,keyboardPlace} from './locate-point.js';
+
+const path=pts=>pts.map(([x,y],i)=>(i%2?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)).join(' ');
+const seq=points=>points.map(p=>p.join(',')).join(' ');
+function guide(points,cls=''){
+  return `<polyline class="rd-guide ${cls}" points="${seq(points)}"/>`;
+}
+function arrow([x,y],[u,v],cls){
+  const span=Math.hypot(u-x,v-y);
+  if(span<30)return '';
+  const angle=Math.atan2(v-y,u-x)*180/Math.PI;
+  return `<path class="rd-arrow ${cls}" d="M-6 -3.8 2 0 -6 3.8" fill="none" stroke-width="2" stroke-linejoin="round" transform="translate(${x+(u-x)*.56} ${y+(v-y)*.56}) rotate(${angle})"/>`;
+}
+function dot([x,y],visible,edge=false){
+  return `<g class="rd-pin ${visible?'':'behind'}" transform="translate(${x} ${y})">
+    <circle r="6.3" fill="white" opacity=".88"/><circle r="4.2" stroke-width="2" stroke="#a64b00" fill="${visible?'#ff9b18':'white'}" />
+    <text x="8" y="${edge?10:-7}" fill="#a04400" paint-order="stroke" stroke="white" stroke-width="3" font-size="12" font-weight="750">P</text></g>`;
+}
+function drawKey(boxes,small,corner){
+  const {top:t,side:s}=boxes;
+  const left=s.left,top=t.top,span=s.width;
+  const c=small?11:12;
+  // Keep the angle away from both legs of the transfer line and the turn.
+  const offset=Math.min(18,Math.max(14,span*.16));
+  const stops=[.72,.35,.52,.12];
+  const candidates=stops.flatMap(k=>[
+    [left+k*span,top+k*span+offset+6],
+    [left+k*span+offset+7,top+k*span-4]
+  ]).filter(([x,y])=>x>left+7&&x<=left+span-7&&y>=top+12&&y<top+span-1);
+  const [tx,ty]=candidates.find(([x,y])=>!corner||
+    (Math.abs(y-corner[1]-4)>12||x>corner[0]+15)&&(Math.abs(x-corner[0])>15||y>corner[1]+16))||
+    candidates[0]||[left+span/2,top+span/2+10];
+  return `<path d="M${left} ${top}l${span} ${span}" fill="none" stroke="#b7c8dc" stroke-width="1.2" stroke-dasharray="7 3 1 3"/>
+   <text x="${tx}" y="${ty}" text-anchor="end" font-size="${c}" fill="#5f7492" stroke="white" stroke-width="5" paint-order="stroke">45°</text>`;
+}
+export function createSheet(host,pick,onFocus){
+  const svg=host.querySelector('svg'),actions=host.querySelector('.rd-view-buttons');
+  let layout,source,selection,evidence,drill,active='',focus='',guides='all',hidden=true,strike=false,practice=false,scale=1;
+  function render(){
+    const w=host.clientWidth,h=host.clientHeight;
+    if(!source||!w||!h)return;
+    layout=sheetLayout(drawingFrames(source),w,h,focus);
+    const {boxes,scale:k}=layout,small=w<490;
+    scale=k;
+    svg.setAttribute('viewBox','0 0 '+w+' '+h);
+    svg.setAttribute('width',w);svg.setAttribute('height',h);
+    let labels='',ink='',color='',pins='',grid='';
+    const pos=selection?pointsOnSheet(layout,selection.point):{};
+    if(!focus&&guides!=='off'&&selection){
+      const {front:f,top:t,side:s}=pos;
+      if(guides==='all'||guides==='height')grid+=guide([f,s],'by-height');
+      if(guides==='height')grid+=arrow(f,s,'by-height');
+      if(guides==='all'||guides==='length')grid+=guide([f,t],'by-length');
+      if(guides==='length')grid+=arrow(f,t,'by-length');
+      if(guides==='all'||guides==='width'){
+        const corner=[s[0],t[1]];
+        grid+=drawKey(boxes,small,corner);
+        grid+=guide([t,corner,s],'by-width');
+        if(guides==='width')grid+=arrow(t,corner,'by-width')+arrow(corner,s,'by-width');
+        grid+=`<circle cx="${s[0]}" cy="${t[1]}" r="3" fill="#068773"/>`;
+      }
+    }
+    if(drill&&!drill.done){
+      const exercise=plotDrill(drill,boxes,pos,guide);
+      grid=exercise.grid+(drill.target==='front'?'':drawKey(boxes,small,[pos.side[0],pos.top[1]]));
+      pins=exercise.pin;
+    }else if(drill?.done==='demo'){
+      pins=plotDrill(drill,boxes,pos,guide).pin;
+    }
+    for(const [view,b] of Object.entries(boxes)){
+      const missing=drill?.target===view&&!drill.done;
+      const item=source.projections[view];
+      const transform=`translate(${b.x} ${b.y}) scale(${k})`;
+      const renderPath=(className,list=[])=>list.map(d=>`<path class="${className}" d="${d}" vector-effect="non-scaling-stroke"/>`).join('');
+      const selected=drill?drill.target===view:active===view&&!focus;
+      const title=names[view],detail={front:'从前向后',side:'从左向右',top:'从上向下'}[view];
+      const compact=b.width<158;
+      const muted=!focus&&guides!=='off'&&guides!=='all'&&
+        ({length:'side',height:'top',width:'front'})[guides]===view;
+      const heightLine=pos.top&&view==='top'&&['all','length'].includes(guides);
+      const rightCollision=heightLine&&pos.top[0]-b.left>b.width-28;
+      const titleWidth=rightCollision&&b.width>119?b.width-29:b.width;
+      const top=Math.max(2,b.top-layout.label+1);
+      labels+=`<div class="rd-view-label ${selected?'focus':''}" style="left:${b.left}px;top:${top}px;width:${titleWidth}px" data-view="${view}">
+        <button data-r="match" data-v="${view}" title="${detail}看，点击把实体转到${title}方向"><b>${letters[view]}</b>${title}${compact||titleWidth<158?'':'<small>'+detail+'</small>'}</button>
+        <button data-r="focus" data-v="${view}" aria-label="${focus?'显示三张图':'放大'+title}" title="${focus?'显示三张图':'单独放大'}">${icon(focus?'shrink':'full',small?13:15)}</button>
+      </div>`;
+      if(selection?.line&&!missing){
+        color+=`<path d="${path(selection.line.views[view].map(b.map))}" fill="none" stroke="#ffaf36" stroke-width="${small?4.6:6}" stroke-linecap="round" opacity="${muted?.18:.72}"/>`;
+      }
+      if(selection&&!missing)pins+=`<g opacity="${muted?.25:1}">${dot(pos[view],selection.visible[view],pos[view][1]-b.top<14)}</g>`;
+      ink+=`<g data-drawing="${view}" opacity="${muted?.36:1}" transform="${transform}" fill="none">
+        ${hidden?renderPath('rd-hidden',item.hiddenPathData):''}${renderPath('rd-center',item.centerlinePathData)}${renderPath('rd-outline',item.visiblePathData)}
+      </g>`;
+    }
+    if(!focus&&!grid&&!drill){
+      const b=boxes.top,a=boxes.side;
+      if(a.width>84&&b.height>46){
+        grid=`<g fill="#7084a0" font-weight="500" font-size="${small?11:14}" text-anchor="middle">
+          <text x="${a.left+a.width/2}" y="${b.top+b.height/2-5}">第一角画法</text>
+          <text x="${a.left+a.width/2}" y="${b.top+b.height/2+15}" font-size="${small?10:12}">三图同尺度</text>
+        </g>`;
+      }
+    }
+    if(evidence==='flange'&&boxes.top){
+      const b=boxes.top,[cx,cy]=b.map([0,0]),r=75*k;
+      grid+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#0c8170" stroke-width="1.6" stroke-dasharray="5 3"/>`;
+      for(const x of [-1,1])for(const y of [-1,1]){
+        const x0=cx+x*r/Math.SQRT2,y0=cy+y*r/Math.SQRT2;
+        pins+=`<circle cx="${x0}" cy="${y0}" r="${small?3.3:4.2}" fill="#07866f" stroke="white" stroke-width="1.5"/>`;
+      }
+    }
+    // A dashed guide needs contrast over a black edge in the placement exercise.
+    if(drill&&!drill.done)svg.innerHTML=color+ink+grid+pins;
+    else svg.innerHTML=color+grid+ink+pins;
+    actions.innerHTML=labels;
+    host.dataset.single=focus;
+    if(drill&&!drill.done){
+      svg.setAttribute('tabindex','0');
+      svg.setAttribute('aria-label','在'+names[drill.target]+'中补出 P 点，方向键移动，按住 Shift 微调，按回车核对。');
+    }else{
+      svg.removeAttribute('tabindex');
+      svg.setAttribute('aria-label','第一角三视图。点击棱线可定位到模型。');
+    }
+    host.classList.toggle('rd-thick',strike);
+    host.classList.toggle('rd-testing',practice);
+  }
+  const observer=new ResizeObserver(render);observer.observe(host);
+  svg.addEventListener('click',e=>{
+    if(!layout)return;
+    const r=svg.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+    if(drill){
+      if(drill.done)return;
+      const b=layout.boxes[drill.target],r=e.pointerType==='touch'?12:7;
+      if(x<b.left-r||x>b.left+b.width+r||y<b.top-r||y>b.top+b.height+r){pick('');return;}
+      pick(drill.target,b.inverse([x,y]),r/scale);
+      return;
+    }
+    for(const [v,b] of Object.entries(layout.boxes)){
+      if(x>=b.left-4&&x<=b.left+b.width+4&&y>=b.top-3&&y<=b.top+b.height+4){
+        pick(v,b.inverse([x,y]),(e.pointerType==='touch'?10:5.2)/scale);
+        break;
+      }
+    }
+  });
+  host.addEventListener('dblclick',e=>{
+    if(drill||e.target!==svg&&!svg.contains(e.target))return;
+    if(!layout)return;
+    const r=svg.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+    const view=Object.entries(layout.boxes).find(([,b])=>x>b.left&&x<b.left+b.width&&y>b.top&&y<b.top+b.height);
+    if(view)onFocus(view[0]);
+  });
+  return {
+    refresh(settings){
+      ({source,selection,evidence,drill,active,focus,guides,hidden,strike,practice}=settings);
+      render();
+    },
+    nudge(key,fine){
+      if(!drill||drill.done||!layout)return;
+      const {q,radius}=keyboardPlace(layout.boxes,drill,key,scale,fine);
+      pick(drill.target,q,radius);
+    },
+    projectPoint(p){return layout?pointsOnSheet(layout,p):null;}
+  };
+}
