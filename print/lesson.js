@@ -11,7 +11,7 @@ export const syllabus=[
   ['沿层检查','拖动层尺找到中间轴套开始的位置。逐线查看它的第一圈轮廓。'],
   ['核对与试制','检查整盘尺寸，下载试制包。实打前用目标机型重切片，清理支撑后再试配。'],
   ['动手装配','先把活动页片拖到蓝圈，再从上方穿入销轴。也可以点零件卡片。'],
-  ['验证转动','拖动角度尺。想一想，为什么单边径向间隙变了，轴向间隙仍各为 0.45 mm？']
+  ['验证转动','转动页片。点「看间隙」切换孔径，观察哪一处间隙变了，哪一处保持不变。']
 ];
 
 export async function startLesson({print,assemble,printRoot,assemblyRoot,leave}){
@@ -38,7 +38,7 @@ export async function startLesson({print,assemble,printRoot,assemblyRoot,leave})
   function guidance(){
     const info=current.lessonState(),key=info.evidence;
     let tip=syllabus[index][1],label='已看',sample=false;
-    let short=['拖动分解滑块，找出带两段轴套的页片。','点选单边间隙，观察金色孔沿。','核对喷嘴、材料和层高。销头应向下。','侧看中间轴套。支撑会碰到端面吗？','拖动层尺，找到活动页片的轴套起点。','下载试制包后，用目标机型重新切片。','拖到蓝圈，或点“装入此件”。','转动页片，想一想轴向间隙为何不变。'][index];
+    let short=['拖动分解滑块，找出带两段轴套的页片。','点选单边间隙，观察金色孔沿。','核对喷嘴、材料和层高。销头应向下。','侧看中间轴套。支撑会碰到端面吗？','拖动层尺，找到活动页片的轴套起点。','下载试制包后，用目标机型重新切片。','拖到蓝圈，或点“装入此件”。','转动页片，点「看间隙」换孔径。'][index];
     if(index===3||index===4){
       const geometric=key==='几何示意'||index===3&&(!info.overlay||key==='外部路径');
       if(geometric){

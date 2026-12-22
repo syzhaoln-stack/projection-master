@@ -15,7 +15,7 @@
     现代机械制图<span>课堂导览</span>
   </div>
   <nav aria-label="直接进入实验"><a id="related" data-url="?mode=lab&lesson=point&chapter=3">章节案例</a>
-    <a data-url="?lesson=hinge&stage=1">合页项目课</a><a class="desktop" data-url="?mode=print">打印工作台</a>
+    <a data-url="?lesson=hinge&stage=1" aria-label="打开合页项目课">合页<span>项目</span>课</a><a data-url="?mode=print" aria-label="打开打印工作台">打印<span>工作台</span></a>
   </nav>
 </header>
 <main>
@@ -41,7 +41,7 @@
         <button id="sound" aria-label="静音"></button>
         <button id="full" aria-label="全屏"></button>
       </div>
-      <span id="pan-tip" hidden>拖动画面查看局部</span>
+      <span id="pan-tip" hidden>拖动平移视频画面</span>
       <p id="issue" role="status" hidden></p>
     </div>
     <div class="compact mobile">
@@ -60,11 +60,12 @@
         <button data-go="1" class="desktop" id="forward">下一段</button>
       </div>
     </article>
+    <div class="resources"><a id="paper" href="./worksheet.html" target="_blank" rel="noopener">打印任务单</a>
     <details class="transcript">
       <summary>文字讲解</summary>
       <div id="notes"></div>
       <small>网页操作实录，普通话由本机合成。打印数据来自教学切片或几何估算，试制前请用目标机型复核。</small>
-    </details>
+    </details></div>
     <p class="local" id="local" hidden>本地文件可直接看视频。动手前请先双击“打开新版”，保持本机预览运行。</p>
   </section>
   <aside aria-label="导览目录" class="desktop">

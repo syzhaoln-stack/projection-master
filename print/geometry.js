@@ -148,6 +148,12 @@ function visitXY(v,t,i,step,nx,ny,x0,y0,fn){
     }
   }
 }
+// Tray width includes the gaps between parts. Keep enough samples across a
+// small knuckle or bore when it sits at one end of a wide build plate.
+export function previewSpacing(mesh,nozzle,tray=false){
+  return Math.max(nozzle*(tray?2.5:3.8),Math.max(...mesh.size)/(tray?68:32));
+}
+
 export function supportMap(mesh,faces,{plateOnly=false,spacing=3,marks=[],gap=0.2}={}) {
   const {v,t,size:[sx,sy]}=mesh;
   const step=Math.max(0.4,spacing,Math.max(sx,sy)/70);

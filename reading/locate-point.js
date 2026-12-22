@@ -21,7 +21,11 @@ export function attempt(d,point){
  const wrong=pairs[d.target][axis],other=pairs[d.target][1-axis];
  const direction=axis===0?(x<0?'向右':'向左'):(y<0?'向下':'向上');
  const lead=Math.abs(axis===0?y:x)<=d.radius*.66?noun[other]+'已对齐。':'先看'+noun[wrong]+'。';
- return {ok,wrong,angle:axis===0?(x<0?0:180):(y<0?90:-90),text:lead+'按“'+what[wrong]+'”'+direction+'调整。'};
+ const comparison=axis===0?'左右':'上下';
+ const reference={length:'蓝色竖线',height:'紫色横线',width:'绿色折线'}[wrong];
+ return {ok,wrong,angle:axis===0?(x<0?0:180):(y<0?90:-90),
+   text:lead+'用“'+what[wrong]+'”核对'+comparison+'位置。',
+   guide:lead+'对照'+reference+direction+'调整落点。'};
 }
 export function prompt(d){
  const rules=pairs[d.target];
@@ -29,7 +33,7 @@ export function prompt(d){
  const solved=d.done==='ok';
  return {title:d.done?(solved?'找对了':'作图演示')+' · '+names[d.target]:'在'+names[d.target]+'补出 P 点',
    line:d.done?advice[d.target].replace('。两条辅助线在哪里相交？','。交点就是 P。'):
-    check?.text||(d.hint?advice[d.target]:d.guess?'可重新点选，或用方向键微调。核对后查看作图依据。':'看另两张图中的 P，在蓝框内点一下。可反复调整。'),
+    (check&&d.hint===check.wrong?check.guide:check?.text)||(d.hint?advice[d.target]:d.guess?'可重新点选，或用方向键微调。核对后查看作图依据。':'看另两张图中的 P，在蓝框内点一下。可反复调整。'),
    options:rules.map((key,i)=>[key,what[key],i])};
 }
 export function plotDrill(d,boxes,pos,guide){
@@ -47,11 +51,25 @@ export function plotDrill(d,boxes,pos,guide){
  if(d.guess&&d.done!=='ok'){
    const [x,y]=b.map(d.guess);
    const color=d.checked?'#b4372e':'#174dcc';
-   const correct=!d.done&&d.checked&&d.result;
-   const symbol=correct?`<circle r="10"/><path class="rd-correct-dir" d="M-6 0H6M1 -5l5 5-5 5" transform="rotate(${d.result.angle})" fill="none" stroke-width="2.4" stroke-linejoin="round"/>`:
+   const error=!d.done&&d.checked&&d.result;
+   let arrow='';
+   if(error&&error.wrong===d.hint){
+     const axis=error.angle%180===0?0:1;
+     const delta=Math.abs(pos[d.target][axis]-[x,y][axis]);
+     // Aim at an alignment line. Do not reveal the unknown second coordinate.
+     const length=Math.min(38,delta-1);
+     if(length>9){
+       const head=Math.min(5,(length-4)/2);
+       arrow=`<g class="rd-correct-dir" transform="rotate(${error.angle})" fill="none" stroke-linecap="round">
+         <path d="M5 0H${length}" stroke="#fff" stroke-width="4"/>
+         <path d="M5 0H${length}" stroke-dasharray="4 3" stroke-width="2"/>
+         <path d="M${length-head} ${-head}l${head} ${head} -${head} ${head}" stroke-width="2.2" stroke-linejoin="round"/></g>`;
+     }
+   }
+   const symbol=error?`<circle class="rd-placed" r="4" fill="${color}" stroke="white" stroke-width="1.5"/>`:
      '<circle r="7.5"/><path d="M-12 0h24M0 -12v24"/>';
    pin=`<g class="rd-guess" transform="translate(${x} ${y})" fill="white" fill-opacity=".94" stroke="${color}" stroke-width="1.9">
-      ${symbol}</g>`;
+      ${symbol}${arrow}</g>`;
  }
  return {grid,pin};
 }

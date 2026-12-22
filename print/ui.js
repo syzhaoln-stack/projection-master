@@ -83,14 +83,15 @@ export function legend(s){
 }
 export const stepNav=s=>steps.map((label,i)=>btn('step',`<b>${i+1}</b>${label}`,'',s.step===i?'now':s.step>i?'past':'',`data-i="${i}" ${s.step===i?'aria-current="step"':''}`)).join('');
 export function statusBar(s){
- const path=(s.mode==='paths'||s.paths?.local)&&s.paths?.summary;
+ const demo=s.mode==='support'&&!s.overlay;
+ const path=!demo&&(s.mode==='paths'||s.paths?.local)&&s.paths?.summary;
  const numbers=path?`<span>${s.paths.recorded?'PrusaSlicer 预录':s.paths.local?'PrusaSlicer 通用切片':'外部路径'}</span> ${icon('layers',14)} ${path.layers} 个高度　
   ${icon('weight',14)} ${path.grams!=null?fmt(path.grams,2)+' g':'—'}　${icon('time',14)} ${esc(path.time||'—')}`:null;
  const msg=s.check.errors.length?'需调整 '+s.check.errors.length+' 项':s.check.warnings.length?'有 '+s.check.warnings.length+' 项提醒':'外廓在成型范围内';
  return `<div class="status-one ${s.check.errors.length?'error':s.check.warnings.length?'caution':''}"><i></i>${msg}</div>
     ${btn('summary',`<span>${devices[s.cfg.device].name}</span><i></i>${materials[s.cfg.material].name}<i></i>${s.cfg.layer.toFixed(2)} mm<i></i>${supportNames[s.cfg.support]}支撑`)}
     <span class="spacer"></span>
-    ${btn('estimates',numbers||`<span>几何估算</span> ${icon('layers',14)} ${s.metrics.layers} 层　${icon('weight',14)} ${s.mesh.health.closed?fmt(s.metrics.grams)+' g':'—'}　${icon('time',14)} 切片后查看`)}
+    ${btn('estimates',numbers||`<span>${demo?'支撑示意 · 粗估':'几何估算'}</span> ${icon('layers',14)} ${s.metrics.layers} 层　${icon('weight',14)} ${s.mesh.health.closed?fmt(s.metrics.grams)+' g':'—'}　${icon('time',14)} 切片后查看`)}
     <span class="attribution">大连交通大学 · 赵诗宇</span>`;
 }
 export function dock(s){

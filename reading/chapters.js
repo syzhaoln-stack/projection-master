@@ -7,7 +7,7 @@ export const chapters=[
  chapter('工程图的投影基础','点的投影','补出 A 的侧面投影','展开投影面','?mode=lab&lesson=point'),
  chapter('基本体截切与相贯','斜截圆柱','找出截交线的最高点','转动斜截圆柱','?mode=explore&model=textbookObliqueCylinder&stage=1'),
  chapter('组合体投影图','补第三视图','判断通槽开口','找例 5-5 的底槽','?mode=compound&model=textbook55&stage=4'),
- chapter('图样的基本表达方法','剖视图','给剖到的材料画剖面线','看虎钳剖视','?mode=assembly&kit=vice&cut=1'),
+ chapter('图样的基本表达方法','剖视图','给剖到的材料画剖面线','看虎钳剖视','?mode=assembly&kit=vice&cut=1&board=1'),
  chapter('零件建模','圆周阵列','沿分布圆均布安装孔','核对轮盘孔组','?mode=explore&model=textbookFlange&stage=1'),
  chapter('零件图','尺寸标注','量出圆头键槽总长','找轴上的键槽','?mode=explore&model=textbookKeyedShaft&stage=2'),
  chapter('标准件与常用件','销和销联接','给销轴留出试配间隙','看孔轴试片','?mode=print&model=fit6'),
@@ -19,6 +19,13 @@ export const chapters=[
 const num=(key,label,min,max,step=1,unit='')=>({key,label,min,max,step,unit});
 const length=(key,label,min,max,step=1)=>num(key,label,min,max,step,'mm');
 const compare=(x,lo,hi)=>x<0?lo:hi;
+export function coaching(q,values){
+  // A learner may press Hint after choosing the right size. A directional
+  // correction for a value already on target would mislead them.
+  if(matches(values,q.goal))return q.signal;
+  if(q.choices&&!q.multi&&!values.pick)return q.signal;
+  return typeof q.hint==='function'?q.hint(values):q.hint;
+}
 export const matches=(values,goal)=>Object.keys(goal).every(k=>goal[k]===values[k]);
 export function exercise(n,alternate=false){
  const v=Boolean(alternate);
@@ -95,6 +102,7 @@ export function exercise(n,alternate=false){
    why:`目标孔径为 ${shaft} + 2 × ${gap.toFixed(2)} = ${(shaft+gap*2).toFixed(2)} mm。这里是打印试配名义值，不代替标准公差和实测。`};
  }
  case 10:return {
+  after:'销轴已穿过三段轴套。观察两片页片绕同一条轴线转动的条件。',
   base:v?-2:3,task:'两片合页已经交错。左右移动中间轴套，再按“穿入销轴”检查三段孔是否同轴。',
   start:{offset:v?-2:3},goal:{offset:0},fields:[num('offset','轴套偏移',-4,4,1,'格')],verify:'穿入销轴',
   hint:p=>p.offset<0?'中间孔偏左，销轴会碰到右侧孔壁。把轴套向右移。':'中间孔偏右，销轴会碰到左侧孔壁。把轴套向左移。',

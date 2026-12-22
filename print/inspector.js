@@ -31,25 +31,33 @@ function setupPanel(s){
    fit(s)+(s.part.id==='file'?btn('source','核对导入单位与尺寸','ruler','plain-wide'):'')+
    `<div class="quick-more-row">${btn('plan-read','读取方案','folder','mini')}${btn('fits','孔轴试配','measure','mini')}${btn('estimates','估算依据','info','mini')}</div>`;
 }
+function recordedSettings(s){
+ const c=s.cfg;
+ return group('预录参数 · 只读',`<div class="recorded-settings">
+    ${row('支撑类型',supportNames[c.support])}
+    ${c.support==='off'?'':row('悬垂阈值',c.threshold+'°')+row('支撑起点',c.plateOnly?'仅从打印平台':'平台或模型表面')}
+    ${toggle('showRisk','高亮悬垂面',s.showRisk)}
+    <p class="desc">调参数后请重切。手绘标记须在切片软件中重画。</p></div>`);
+}
 function supportPanel(s){
  const c=s.cfg,brand=brands[devices[c.device].brand];
  return (s.part.items?heading('摆放与支撑','source','分件尺寸','ruler')+
-   group('固定方向',`<p class="desc">各件按原大分开摆放。核对孔顶和接触面。${s.part.assembly==='hinge'?'装配 Y 轴在排盘时转到打印 Z 轴。轴套端面间隙各 0.45 mm，约为 '+fmt(.45/c.layer,2)+' 个当前层高。检查支撑底脚有无落在配合面。仅从平台生长时需检查能否托住上轴套。':''}</p>
-   ${btn('spin','平台旋转 90°','rotate','mini')}`):
+   group('固定方向',`<p class="desc">${s.part.assembly==='hinge'?'轴套端面间隙各 0.45 mm，约合 '+fmt(.45/c.layer,2)+' 层。检查上轴套下方的支撑会不会碰到配合面。':'各件按原大分开摆放。核对孔顶和接触面。'}</p>
+   <div class="tray-options">${btn('spin','平台旋转 90°','rotate','mini')}${s.part.assembly==='hinge'?btn('source','装配 Y 轴 → 打印 Z 轴','','link-btn'):''}</div>`):
    heading('摆放与支撑','poses','比较方向','compare')+
    group('落板方向',`<div class="segment orient">${POSES.map(p=>option(s,'pose',p.id,p.label)).join('')}</div>
     <div class="inline-row">${btn('spin','平台旋转 90°','rotate','mini')}<span class="spacer"></span><b>${c.spin*90}°</b></div>`,btn('challenge','先猜一猜','','link-btn')))+
-   (s.paths?.local?group('支撑与底边',`<div class="segment">${tab('overlay','示意柱',!s.overlay,'data-value="demo"')}${tab('overlay','切片结果',s.overlay,'data-value="read"')}</div>
-      <p class="desc">${s.paths.recorded?'预录切片':'本机通用切片'}，${s.paths.summary.supportLayers} 个挤出高度含支撑。底边设为 ${c.brim} mm。未应用手绘标记，基础 3MF 只保存几何。</p>`):
+   (s.paths?.local?group('支撑与底边',`<div class="segment">${tab('overlay','几何示意',!s.overlay,'data-value="demo"')}${tab('overlay','切片结果',s.overlay,'data-value="read"')}</div>
+      <p class="desc">${s.overlay?`${s.paths.recorded?'预录 · 只读':'本机通用切片'}，${s.paths.summary.supportLayers} 个挤出高度含支撑。底边 ${c.brim} mm。${s.paths.recorded?'点「几何示意」试调参数。':'未应用手绘标记。'}`:'只示意支撑位置，不绘制底边。改动参数会移除旧路径，需要重新切片。'}</p>`):
      s.cap.slice?`<div class="overlay-button">${btn('slice-support',s.busy?'正在切片…':'切片检查支撑与底边','layers','plain-wide emph',s.busy||s.check.errors.length?'disabled':'')}</div>`:'')+
-   group('支撑类型',`<div class="segment">${Object.entries(supportNames).map(([id,name])=>option(s,'support',id,name)).join('')}</div>
+   (s.paths?.recorded&&s.overlay?recordedSettings(s):group('支撑类型',`<div class="segment">${Object.entries(supportNames).map(([id,name])=>option(s,'support',id,name)).join('')}</div>
     <p class="desc">${s.overlay?'显示 PrusaSlicer 返回的支撑和底边路径。更改参数后需重新切片。':c.support==='tree'?'枝状分叉，适合分散的接触点。示意枝条不做避碰，请看实际路径。':c.support==='normal'?'下方连续托举，适合成片的悬空底面。橙色立柱示意受托位置。':'仍可查看悬垂面，留意孔顶和桥接。'}</p>
     ${range(s,'threshold','悬垂阈值',15,75,'°')}
     <p class="desc">与水平面夹角越小越悬空。调大阈值会选中更多朝下的面。</p>
     ${c.support!=='off'?toggle('plateOnly','仅从打印平台生成',c.plateOnly,'edit'):''}
     ${toggle('showRisk','高亮悬垂面',s.showRisk)}`,btn('support-help','添加方法','help','link-btn'))+
     (c.support!=='off'?group('局部支撑标记',`<div class="segment">${tab('brush-add',icon('brush',16)+' 加强',s.brush==='add')}${tab('brush-del',icon('eraser',16)+' 屏蔽',s.brush==='del')}${btn('brush-undo','撤销','reset','',c.marks.length?'':'disabled')}</div>
-    <p class="desc">旋转后选工具，点按朝下的面。已标记 ${c.marks.length} 处，按“完成”恢复旋转。需在 ${brand.slicer} 重画。</p>`,btn('under','看底面','','link-btn')):'')+
+    <p class="desc">旋转后选工具，点按朝下的面。已标记 ${c.marks.length} 处，按“完成”恢复旋转。需在 ${brand.slicer} 重画。</p>`,btn('under','看底面','','link-btn')):''))+
     btn('support-help','在 '+brand.slicer+' 中加支撑','steps','plain-wide');
 }
 function slicingPanel(s){

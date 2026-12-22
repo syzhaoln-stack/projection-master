@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {chapters,exercise,matches} from '../reading/chapters.js';
+import {chapters,exercise,matches,coaching} from '../reading/chapters.js';
+import {nextRecord,recommend} from '../reading/chapter-review.js';
 import {figure,isoPoint,pointerValue} from '../reading/chapter-figures.js';
 import {sceneURL} from '../reading/chapter-link.js';
 import {attempt,createDrill,keyboardPlace,plotDrill} from '../reading/locate-point.js';
@@ -78,4 +79,38 @@ test('two known projections determine the third with screen-space feedback',()=>
      assert.equal(ans.wrong,axes[view][axis]);
    }
  }
+});
+test('a correct choice never receives a correction in the opposite direction',()=>{
+ for(let n=1;n<=13;n++)for(const b of [false,true]){
+   const q=exercise(n,b);
+   assert.equal(coaching(q,q.goal),q.signal);
+   assert.ok(coaching(q,q.start));
+ }
+});
+test('hole angle and clearance disclose computed readings after a check',()=>{
+ for(const n of [7,9])for(const b of [false,true]){
+   const q=exercise(n,b);
+   const v=n===7?{count:5}:{pick:80};
+   const answer=n===7?'72°':'0.40';
+   assert.ok(!figure(n,q,v).includes('>'+answer+'<'));
+   for(const mode of [{checked:true},{done:true}])assert.ok(figure(n,q,v,mode).includes('>'+answer+'<'));
+ }
+});
+test('first successful check distinguishes help, repeats and demonstrations',()=>{
+ const trace=events=>events.reduce(nextRecord,undefined);
+ assert.equal(trace(['active','active','correct']),'first');
+ assert.equal(trace(['wrong','active','correct']),'repeat');
+ assert.equal(trace(['hint','active','wrong','correct']),'guided');
+ assert.equal(trace(['wrong','hint','demo','active','correct']),'afterDemo');
+ assert.equal(trace(['demo','wrong']),'demo');
+ assert.equal(trace(['correct','demo','hint','active','correct']),'first');
+ assert.equal(trace(['wrong','correct','active','correct']),'repeat');
+});
+test('chapter review suggests an untouched variation and never treats watching as passing',()=>{
+ const a={};for(let i=1;i<=13;i++){a[i+'A']='first';a[i+'B']='guided';}
+ assert.equal(recommend(a,13,true,13),undefined);
+ a['7A']='demo';
+ assert.deepEqual(recommend(a,5,true,13),{n:7,b:false,type:'demo'});
+ delete a['7B'];
+ assert.deepEqual(recommend(a,7,false,13),{n:7,b:true,type:undefined});
 });

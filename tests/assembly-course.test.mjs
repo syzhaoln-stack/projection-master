@@ -6,7 +6,8 @@ import {cutParts,capGeometry,cutX,hiddenInSection} from '../assembly/cutaway.js'
 import {workingPose} from '../assembly/transforms.js';
 import {decodeSimple,decodeVise,printable,tray} from '../assembly/parts.js';
 import {clearances,dimensions,stepPath,modelId} from '../assembly/dimensions.js';
-import {orient,bounds} from '../print/geometry.js';
+import {fitSketch} from '../assembly/fit-diagram.js';
+import {orient,bounds,previewSpacing,supportMap,assessFaces} from '../print/geometry.js';
 import {threeMF} from '../print/files.js';
 import {unzipSync,strFromU8} from 'three/addons/libs/fflate.module.js';
 
@@ -14,6 +15,30 @@ const root='.cache/print-public/assembly/';
 const mechanism=JSON.parse(read('assets/vice-lab/assets/mechanism.json'));
 const steps=assemblyOrder('vice',mechanism);
 const near=(a,b,tol=.00001)=>assert.ok(Math.abs(a-b)<tol,`${a} vs ${b}`);
+test('hinge starts flat and a positive turn folds the moving leaf toward the fixed one',()=>{
+  const op=models.hinge.operation;
+  assert.equal(op.initial,0);
+  assert.equal(op.delta,30);
+  assert.match(op.name,/折转/);
+  assert.match(op.more,/折起/);
+  assert.match(op.less,/展开/);
+  for(const v of [0,30,67,90,105]){
+    const m=motionAt('hinge',null,v);
+    assert.deepEqual(m.rotation,['right_leaf']);
+    assert.deepEqual(m.axis,[0,1,0]);
+    // The fixed leaf extends along −X and the open right leaf along +X.
+    near(Math.acos(-Math.cos(m.angle))*180/Math.PI,180-v);
+    assert.ok(-Math.sin(m.angle)>=0);
+  }
+});
+test('both fit sketches follow the active diameter with fixed axial clearances',()=>{
+  for(const key of ['hinge','pulley'])for(const gap of clearances){
+    const svg=fitSketch(key,gap,30);
+    assert.ok(svg.includes(gap.toFixed(2)+' mm'));
+    assert.ok(svg.includes((key==='hinge'?'0.45':'1.50')+' mm'));
+    assert.ok(svg.includes('rotate('+(key==='hinge'?30:-30)+' 68 75)'));
+  }
+});
 test('vise preserves 15 unique parts and inverts each extraction without moving the support',()=>{
   assert.equal(steps.length,14);
   assert.equal(new Set([models.vice.base,...steps.map(s=>s.key)]).size,15);
@@ -70,6 +95,14 @@ for(const key of ['hinge','pulley'])for(const gap of clearances){
     const {part}=tray(set);
     const h=key==='hinge',mesh=part.mesh;
     assert.equal(part.items.length,h?3:4);
+    if(h)for(const spin of [0,1,2,3]){
+      const placed=orient(mesh,'base',1,spin);
+      const region=assessFaces(placed);
+      const preview=supportMap(placed,region,{spacing:previewSpacing(placed,.4,true),gap:.20});
+      const underside=preview.columns.filter(p=>Math.abs(p.top-19.90)<.005&&p.base===0);
+      assert.ok(underside.length>=15,'missing support below the moving knuckle');
+      assert.ok(!preview.limited);
+    }
     assert.equal(modelId(part),key+'-tray'+d.suffix);
     near(report.distance[h?'hinge_pin + right_leaf':'axle + wheel'],gap);
     near(report.distance[h?'left_leaf + right_leaf':'clevis + wheel'],h?.45:1.5);

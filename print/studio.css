@@ -640,3 +640,12 @@ html:not(.assembling) #pl-assembly{display:none!important}
 .launch-course strong{font-size:13px;white-space:nowrap;color:#154db7}
 .lesson-active .launch-course{display:none!important}
 @media(max-width:570px){.launch-course small{font-size:11px}.launch-course b{font-size:14px}#print-lab .launch-course{padding:10px 12px}.launch-course strong{font-size:12px}}
+.tray-options{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#print-lab .tray-options .link-btn{font-size:12px}
+#print-lab .pg:has(.recorded-settings) .switch{margin-top:7px}
+#print-lab .recorded-settings .kv{padding:4px 0}
+@media(max-height:830px) and (min-width:801px){
+ #print-lab .pl-scroll:has([data-action=overlay]) .pg{padding-block:11px}
+ #print-lab .pl-scroll:has([data-action=overlay]) .pg-title{margin-bottom:6px}
+ #print-lab .pl-scroll:has([data-action=overlay]) .desc{line-height:1.58}
+}

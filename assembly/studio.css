@@ -341,3 +341,103 @@
  .asm-section .asm-crank>div+div b{font-size:10px;line-height:1.25}
  .asm-section .asm-crank>div+div :is(span,strong){display:none}
 }
+#pl-assembly .asm-clearance{grid-column:1/-1;display:block;background:#f8fafd;border:1px solid #d7e2f0;border-radius:12px;padding:10px 14px 9px;text-align:center;white-space:normal;color:#213c58}
+#pl-assembly .asm-clearance:hover{background:#f3f7ff;border-color:#638cd2}
+.asm-clearance>span,.asm-clearance b{display:flex;align-items:center}
+.asm-clearance>span{justify-content:space-between;gap:6px;font-weight:650;font-size:14px}
+.asm-clearance b{color:#1f5bb9;font-size:13px}
+.asm-clearance small{font:12px/1.4 var(--font);color:#586f8c}
+.asm-fit-sketch{display:block;margin:7px auto;width:100%;height:auto;max-height:164px}
+.asm-fit-detail{padding:10px;border-radius:10px;background:#f5f8fe;margin-block:12px;text-align:center}
+.asm-fit-detail .asm-fit-sketch{max-height:190px}
+#pl-assembly .asm-demo .asm-gap-link{padding:5px 9px;background:#ecf2ff;color:#144eb2;font-size:13px;border-radius:7px;height:auto;white-space:nowrap;margin-left:0}
+#pl-assembly .asm-demo .asm-gap-link:hover{background:#d9e6ff}
+@media(max-width:800px){
+ #pl-assembly .asm-clearance{display:none}
+ #pl-assembly .asm-demo .asm-gap-link{font-size:12px;padding:4px 6px}
+}
+@media(max-width:364px){
+ #pl-assembly .asm-demo .asm-gap-link{font-size:11px;padding:4px}
+}
+@media(max-width:365px){
+ #pl-assembly .asm-demo .asm-gap-link{font-size:10.5px;padding-inline:4px}
+}
+/* Keep the actual dial, camera and opening callout when presenting. */
+.asm-lecture{display:none}
+#pl-assembly.asm-board :is(.pl-header,.pl-status,.asm-rail,.asm-top,.asm-viewtools,.asm-scale,.asm-legend){display:none}
+#pl-assembly.asm-board .pl-body{display:block}
+#pl-assembly.asm-board .asm-stage{--adock:clamp(128px,20vh,212px);width:100%;height:100%;overflow:hidden}
+#pl-assembly.asm-board .asm-lecture{display:flex;align-items:center;position:absolute;top:clamp(8px,2.5vh,30px);inset-inline:3%;gap:9px;z-index:2;pointer-events:none}
+.asm-lecture strong{font-size:clamp(15px,2vw,38px);margin-right:auto;color:#193657}
+#pl-assembly.asm-board .asm-lecture button{pointer-events:auto;padding:8px 13px;background:#fff;border:1px solid #d7e1ef;border-radius:10px;color:#203e63;font-size:clamp(14px,1.2vw,25px);height:auto}
+#pl-assembly.asm-board .asm-lecture button:is(:focus-visible,:hover){background:#eef5ff;outline:2px solid #538ffa}
+#pl-assembly.asm-board .asm-lecture button.board-close{background:#224fad;color:white}
+#pl-assembly.asm-board .asm-dock{left:3%;transform:translateY(50%);width:60%;bottom:calc(var(--adock)/2);max-width:none}
+#pl-assembly.asm-board .asm-demo h3{font-size:clamp(15px,1.65vw,28px)}
+#pl-assembly.asm-board .asm-demo output{font-size:clamp(19px,2.3vw,52px)}
+#pl-assembly.asm-board .asm-demo strong{font-size:clamp(13px,1.4vw,25px)}
+#pl-assembly.asm-board .asm-demo button.mini{height:auto;min-height:44px;font-size:clamp(14px,1.3vw,25px)}
+#pl-assembly.asm-board .asm-crank{right:3%;width:30%;max-width:none;justify-content:center;gap:1.2vw;bottom:calc(-.5 * var(--adock));transform:translateY(50%);padding:6px 10px;border-radius:18px}
+#pl-assembly.asm-board .asm-wheel{width:clamp(88px,min(12vw,16vh),192px);height:auto;aspect-ratio:1}
+#pl-assembly.asm-board .asm-crank b{font-size:clamp(15px,2vw,38px)}
+#pl-assembly.asm-board .asm-crank span{font-size:clamp(13px,1.5vw,30px)}
+#pl-assembly.asm-board .asm-crank strong{font-size:clamp(13px,1.5vw,28px)}
+@media(max-width:990px){
+ #pl-assembly.asm-board .asm-crank{width:33%;right:2%}
+ #pl-assembly.asm-board .asm-dock{left:2%;width:61%}
+ #pl-assembly.asm-board .asm-demo strong{font-size:12px}
+}
+@media(max-width:720px) and (min-height:540px){
+ #pl-assembly.asm-board .asm-stage{--adock:249px}
+ #pl-assembly.asm-board .asm-dock{bottom:14px;left:3%;width:94%;transform:none}
+ #pl-assembly.asm-board .asm-crank{width:94%;right:3%;bottom:-124px;transform:none}
+ #pl-assembly.asm-board .asm-wheel{width:104px}
+ #pl-assembly.asm-board .asm-crank>div+div{display:block}
+ #pl-assembly.asm-board .asm-crank{gap:26px}
+ #pl-assembly.asm-board .asm-crank b{font-size:19px}
+ #pl-assembly.asm-board .asm-crank span,#pl-assembly.asm-board .asm-crank strong{display:block;font-size:15px}
+ #pl-assembly.asm-board .asm-crank [hidden]{display:none}
+}
+@media(max-width:700px),(max-height:539px){
+ #pl-assembly.asm-board .asm-lecture{gap:5px;top:7px}
+ #pl-assembly.asm-board .asm-lecture button{padding:7px 9px;font-size:13px}
+ #pl-assembly.asm-board .asm-lecture svg{display:none}
+ #pl-assembly.asm-board .asm-demo button.mini{min-height:36px;font-size:13px}
+ #pl-assembly.asm-board .asm-demo strong{font-size:11px}
+}
+@media(max-height:539px){
+ #pl-assembly.asm-board .asm-stage{--adock:102px}
+ #pl-assembly.asm-board .asm-wheel{width:70px}
+ #pl-assembly.asm-board .asm-crank{padding:2px;gap:4px}
+ #pl-assembly.asm-board .asm-crank b{font-size:13px}
+ #pl-assembly.asm-board .asm-crank strong{font-size:12px}
+ #pl-assembly.asm-board .asm-dock>div{padding:5px 10px}
+ #pl-assembly.asm-board .asm-demo>div+div{margin-top:5px}
+}
+@media(max-height:539px) and (max-width:605px){
+ #pl-assembly.asm-board .asm-crank>div+div,#pl-assembly.asm-board .asm-demo strong{display:none}
+ #pl-assembly.asm-board .asm-crank{width:auto}
+ #pl-assembly.asm-board .asm-dock{width:calc(96% - 92px)}
+}
+@media(max-width:385px){
+ #pl-assembly.asm-board .asm-demo strong{display:none}
+}
+@media(max-width:460px){
+ #pl-assembly.asm-section:not(.asm-board) .asm-top{grid-template-columns:minmax(0,1fr) auto}
+ #pl-assembly.asm-section .asm-title{display:none}
+ #pl-assembly.asm-section .asm-modes{width:fit-content}
+}
+@media(max-height:560px){
+ #pl-assembly.asm-board .asm-crank>div+div{position:static;text-align:left;padding:0}
+ #pl-assembly.asm-board .asm-crank>div+div strong{display:block}
+ #pl-assembly.asm-board .asm-crank>div+div span:not([hidden]){display:block;font-size:11px}
+}
+@media(max-height:540px) and (max-width:710px){
+ #pl-assembly.asm-board .asm-lecture button{padding:4px 7px}
+}
+#pl-assembly.asm-board .asm-crank>div+div{width:clamp(96px,11vw,210px);flex:none}
+#pl-assembly.asm-board .asm-wheel{flex:none}
+#pl-assembly.asm-board .asm-crank strong{white-space:nowrap}
+@media(max-width:720px) and (min-height:540px){
+ #pl-assembly.asm-board .asm-crank>div+div{width:118px}
+}

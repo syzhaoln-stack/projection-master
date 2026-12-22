@@ -8,7 +8,7 @@ import {dialogs,drawingSvg} from './dialogs.js';
 import {icon} from './icons.js';
 import {createScene} from './scene.js';
 import {makeThumbnailRenderer} from './surface.js';
-import {orient,assessFaces,supportMap,comparePoses} from './geometry.js';
+import {orient,assessFaces,previewSpacing,supportMap,comparePoses} from './geometry.js';
 import {devices,defaults,updateProfile,estimate,maxScale,checks,fmt} from './profiles.js';
 import {acceptSelection,importPart,validateRecord,meshKey} from './transfer.js';
 import {examples,getExample,recordFor,stlBytes,threeMF,reportHTML,packKit,getDesignFiles,saveAs,unpackGcode} from './files.js';
@@ -90,7 +90,7 @@ export function createPrintLab(root,drawing){
     s.faces=assessFaces(s.mesh,c.threshold);
     s.poses=comparePoses(s.part.mesh,{...c,scale:c.scale*c.unit},d.bed.map((v,i)=>v-(i<2?2*c.brim:0)));
     s.support=supportMap(s.mesh,s.faces,{plateOnly:c.plateOnly,marks:c.marks,
-      spacing:Math.max(c.nozzle*3.8,Math.max(...s.mesh.size)/32),gap:c.layer});
+      spacing:previewSpacing(s.mesh,c.nozzle,!!s.part.items),gap:c.layer});
     s.metrics=estimate(s.mesh,s.faces,s.support,c);
     s.check=checks(s.mesh,s.faces,s.support,c);
     if(s.part.id==='textbook13C'){

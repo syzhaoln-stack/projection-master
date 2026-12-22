@@ -233,3 +233,82 @@
  #chapter-book .cb-count{font-size:0;display:flex;gap:0}
  #chapter-book .cb-count:after{content:attr(data-count);font-size:12px}
 }
+
+/* Keep the action strip reachable even with hints or a short screen. */
+@media(max-width:900px){
+ #chapter-book header select{flex:1 1 0;max-width:none;padding:4px 18px 4px 8px;white-space:nowrap}
+ #chapter-book footer{position:sticky;bottom:0;background:white;z-index:3}
+}
+@media(max-width:650px){
+ #chapter-book .cb-illustration{min-height:clamp(194px,61vw,268px)}
+ #chapter-book .cb-illustration:has(aside:not([hidden])){min-height:clamp(252px,75vw,320px)}
+ #chapter-book header{padding:0 6px;gap:5px;height:48px}
+ #chapter-book header select{padding-inline:4px 1px;font-size:13px;height:37px}
+ #chapter-book header button{width:34px;height:38px;min-height:38px}
+ #chapter-book .cb-controller{min-height:58px;padding:6px}
+ #chapter-book .cb-brief{padding-block:4px 6px}
+ #chapter-book .cb-heading button{min-height:33px}
+ #chapter-book footer{padding-block:6px max(6px,env(safe-area-inset-bottom))}
+}
+@media(max-height:620px) and (max-width:650px){
+ #chapter-book .cb-heading small{font-size:11px}
+ #chapter-book .cb-brief{padding:2px 10px 6px}
+ #chapter-book .cb-illustration:has(aside:not([hidden])){min-height:243px}
+ #chapter-book p{line-height:1.45;font-size:13px}
+ #chapter-book h2{font-size:17px}
+ #chapter-book aside{padding:5px 7px;line-height:1.4;font-size:12px}
+ #chapter-book footer button{min-height:40px}
+}
+#chapter-book header .cb-count{width:auto;flex:none;padding:5px 8px;gap:5px;background:#f3f7fd;border:1px solid #d5e2f5;color:#244d86;min-height:34px}
+#chapter-book header .cb-count svg{order:1;width:15px}
+#chapter-book header .cb-count:hover{background:#e6efff}
+#chapter-review{
+ width:min(515px,96vw);padding:0;max-height:94dvh;max-width:96vw;margin:auto;
+ color:#172f55;border:1px solid #cad9ee;border-radius:17px;box-shadow:0 20px 110px #001b482c;
+ font:14px/1.57 "Segoe UI","Microsoft YaHei",sans-serif;background:white;
+}
+#chapter-review::backdrop{background:#132b505e;backdrop-filter:blur(3px)}
+#chapter-review[open]{display:flex;flex-direction:column}
+#chapter-review :is(h2,p,button,table){font-family:inherit;margin:0}
+#chapter-review header,#chapter-review button{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#chapter-review header{padding:14px 18px 0}
+#chapter-review h2{font-weight:700;font-size:19px;color:#18365d}
+#chapter-review p{padding:9px 19px;color:#435b7d;font-size:13.5px}
+#chapter-review button{border:0;justify-content:center;cursor:pointer;min-height:35px;border-radius:8px;padding:5px 10px;font-weight:600;color:#455e7c;background:#f3f6fa;font-size:13px}
+#chapter-review button:focus-visible,#chapter-review .cr-list:focus-visible{outline:2px solid #4a76d6;outline-offset:-2px}
+#chapter-review .cr-next{flex:none;align-self:stretch;margin:3px 18px 13px;background:#1d56c2;color:white;min-height:40px;font-size:14px}
+#chapter-review .cr-list{overflow:auto;overscroll-behavior:contain;position:relative;scroll-padding-block:46px 8px;scrollbar-width:thin;border-block:1px solid #d9e4f0}
+#chapter-review table{width:100%;border-spacing:0;table-layout:fixed;font-size:13px}
+#chapter-review thead{position:sticky;top:0;background:#f0f5fb;z-index:1;color:#425978}
+#chapter-review th:first-child{width:38%;text-align:left;padding-left:17px}
+#chapter-review th,#chapter-review td{padding:5px 7px}
+#chapter-review thead th{padding-block:8px}
+#chapter-review td:last-child{padding-right:14px}
+#chapter-review tbody :is(td,th){border-top:1px solid #edf1f7}
+#chapter-review tbody [aria-current=true] th{color:#164eb8;box-shadow:inset 3px 0 #1d57c8}
+#chapter-review td button{width:100%;white-space:nowrap}
+#chapter-review .cr-open{color:#85420c;background:#fff3dd}
+#chapter-review .cr-done{color:#0c6751;background:#e1f6ed}
+#chapter-review button:hover{box-shadow:inset 0 0 0 1.5px #5282c6}
+#chapter-review footer{padding:11px 18px 14px;font-size:12px;color:#566e89}
+#chapter-review small{display:block}
+@media(max-width:500px){
+ #chapter-book header .cb-count{padding-inline:4px;gap:1px}
+ #chapter-book header .cb-count svg{width:13px}
+ #chapter-review header{padding:10px 12px 0}
+ #chapter-review p{padding:7px 13px;font-size:12.5px}
+ #chapter-review .cr-next{margin:2px 12px 10px}
+ #chapter-review table,#chapter-review td button{font-size:12px}
+ #chapter-review td button{min-height:40px;padding-inline:2px}
+ #chapter-review td,#chapter-review th{padding:3px}
+ #chapter-review th:first-child{padding-left:9px;width:36%}
+ #chapter-review td:last-child{padding-right:7px}
+ #chapter-review footer{padding:9px 13px}
+}
+@media(max-height:490px){
+ #chapter-review header{padding-block:1px}
+ #chapter-review h2{font-size:16px}
+ #chapter-review p{padding-block:1px;font-size:12px}
+ #chapter-review .cr-next{margin-block:6px;min-height:29px}
+ #chapter-review footer{padding-block:4px}
+}

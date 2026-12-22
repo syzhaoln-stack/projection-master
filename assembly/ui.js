@@ -2,7 +2,7 @@ import {chapterLink} from '../reading/chapter-entry.js';
 import {btn,glyph,flow,tab,row,note} from '../print/ui.js';
 import {icon,logo} from '../print/icons.js';
 import {models,meta,motionAt,poseAt,ordered} from './catalog.js';
-import {fitControls} from './fit-diagram.js';
+import {fitControls,fitSketch} from './fit-diagram.js';
 import {stepPath} from './dimensions.js';
 import {fitResult,referenceText} from '../print/observations.js';
 import {fmt} from '../print/profiles.js';
@@ -19,6 +19,10 @@ export const shell=()=>`
  </header>
  <div class="pl-body">
   <main class="pl-stage asm-stage">
+   <div class="asm-lecture">
+    <strong>虎钳 · 纵剖</strong>
+    ${btn('fit','斜看','isom')+btn('side','正看','views')+btn('board','退出讲解','close','board-close')}
+   </div>
    <div class="asm-scene">
     <svg class="asm-path" width="100%" height="100%" aria-hidden="true"></svg>
     ${btn('place','<span>'+icon('plus',22)+'</span>','','asm-cue','hidden aria-label="点这里或拖入零件" title="点这里或拖入零件"')}
@@ -70,7 +74,7 @@ export function title(s){
 export const modeTabs=s=>Object.entries(heading).map(([k,n],i)=>tab('mode',icon(['box','layers','rotate','goal'][i],16)+n,s.mode===k&&!s.preview,`data-mode="${k}"`)).join('');
 export const modelsTabs=s=>action('hinge','合页',s.data.key)+action('pulley','定滑轮',s.data.key)+action('vice','虎钳',s.data.key);
 export const peek=s=>s.data.key==='vice'&&s.mode==='operate'&&!s.preview?
-  btn('section',s.cut?'恢复外观':'剖开钳身','layers',s.cut?'chosen':'',`aria-pressed="${s.cut}"`):
+  (s.cut?btn('board','放大讲解','full','asm-enter-board','title="放大讲解，按 Esc 返回"'):'')+btn('section',s.cut?'恢复外观':'剖开钳身','layers',s.cut?'chosen':'',`aria-pressed="${s.cut}"`):
   btn('preview',s.preview?'返回'+heading[s.mode]:'整机参考',s.preview?'back':'isom',s.preview?'chosen':'',`aria-pressed="${s.preview}"`);
 export const tools=s=>glyph('fit','home','复位视角')+glyph('side','views',s.cut?'正对剖面':'正面观察')+
   glyph('focus','goal','对准当前零件','',s.step&&!s.preview?'':'disabled')+'<i></i>'+
@@ -107,11 +111,16 @@ export function cards(s){
      ${glyph('part-detail','info','查看'+p.name,'asm-detail',`data-id="${key}"`)}
    </div>`;
  }).join('');
+ if(mode==='operate'&&data.fit&&!s.preview)return all+btn('gap-map',
+   `<span>配合间隙 <b>换孔径 ${icon('next',14)}</b></span>
+   ${fitSketch(data.key,data.fit.gap,s.value)}
+   <small>深蓝固定 · ${data.key==='hinge'?'浅蓝':'金色'}转动 · 橙色间隙已放大</small>`,'','asm-clearance','aria-haspopup="dialog"');
  return all;
 }
 export function foot(s){
  const {data,mode,selected}=s;
  if(s.preview)return '';
+ if(mode==='operate'&&data.fit&&document.documentElement.classList.contains('lesson-active'))return `<p class="asm-note">${data.fit.bore.toFixed(2)} mm 孔配 Ø${data.fit.pin} 轴。两片平展时为 0°。</p>`;
  if(mode==='operate')return `<p class="asm-note">${s.cut?'原 GLB 纵剖示意。剖开钳身、钳口板和方块螺母，隐藏近侧两颗钳口螺钉。丝杠、挡环和销保留完整外形。':data.limit}</p>`+btn('mode','回到装配','box','primary','data-mode="build"');
  if(mode==='inspect'){
    if(data.key==='vice')return note('原模型用于机构观察，不提供承力件的打印方案。')+btn('old-vice','原版自由取件','box','plain-wide');
@@ -140,7 +149,7 @@ export function dock(s){
  if(mode==='operate'){
    const op=data.operation;
    return `<div class="asm-demo asm-operation"><div><h3>${op.name}　<output data-operation></output></h3>
-    <strong data-mechanism></strong>${glyph('op-home','reset','回到初始位置')}</div>
+    ${data.fit?btn('gap-map','','','asm-gap-link','data-mechanism aria-haspopup="dialog"'):'<strong data-mechanism></strong>'}${glyph('op-home','reset','回到初始位置')}</div>
    <div>${btn('op-less',op.less,'minus','mini')}${range('operation',s.value,op.min,op.max,op.step,op.name)}${btn('op-more',op.more,'plus','mini')}</div></div>`;
  }
  if(mode==='inspect'){
@@ -180,8 +189,8 @@ export function updateDial(root,s){
 }
 export function opLabel(s){
  const op=s.data.operation,m=motionAt(s.data.key,s.data.mechanism,s.value);
- return [(s.data.key==='vice'?s.value.toFixed(1):fmt(s.value,1))+' '+op.unit,s.data.key==='vice'?'相对初始 '+(Math.abs(m.turns)<.005?'':m.turns>=0?'↻ ':'↺ ')+Math.abs(m.turns).toFixed(2)+' 圈 · 4\u00a0mm/圈':
-   '单边径向间隙 '+s.data.fit.gap.toFixed(2)+' mm'];
+ return [(s.data.key==='vice'?s.value.toFixed(2):fmt(s.value,1))+' '+op.unit,s.data.key==='vice'?'相对初始 '+(Math.abs(m.turns)<.005?'':m.turns>=0?'↻ ':'↺ ')+Math.abs(m.turns).toFixed(2)+' 圈 · 4\u00a0mm/圈':
+   '看间隙 · 径向 '+s.data.fit.gap.toFixed(2)+' mm'];
 }
 export const status=s=>`<div class="status-one"><i></i>${s.data.title}　·　${s.data.count} 件</div>
  <span>基准件　${meta[s.data.base].name}</span><span>${s.data.key==='vice'?'原始 GLB · 运动示意，未作干涉认证':'原创教学实体 · 不作承力用途'}</span>
@@ -193,6 +202,9 @@ export function dialog(id,s){
  if(id==='models')return ['选择装配体',`<div class="asm-picker">${['hinge','pulley','vice'].map(key=>{
     const a=models[key];return btn('switch-model',`<strong>${a.title}</strong><span>${a.level} · ${a.count} 件</span><small>${a.principle}${icon('next',15)}</small>`,'','plain-wide',`data-id="${key}"`);
   }).join('')}</div><p>每个模型分别保存本机进度。入门可先装合页，再给滑轮穿轴，最后挑战机用虎钳。</p>`];
+ if(id==='gap-map'&&d.fit)return [d.title+' · 换孔径看间隙',
+   `<div class="asm-compare"><p>${d.key==='hinge'?'折转角 '+fmt(s.value,1)+'°，平展时为 0°':'轮体转角 '+fmt(s.value,1)+'°'}。换一档，观察哪个间隙变了。</p>
+    ${fitControls(d.key,d.fit.gap,s.value)}</div>`];
  if(id==='intro')return [d.title+' · '+d.principle,`<img class="asm-cover" alt="完整装配体" src="${s.thumb('full')}">
    ${row('基准件',meta[d.base].name)}${row('零件数量',d.count+' 件，含基准件')}<p>${d.description}</p>
    ${d.fit?fitControls(d.key,d.fit.gap):''}

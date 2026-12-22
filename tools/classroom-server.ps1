@@ -73,27 +73,7 @@ try {
                     $range = $request.Headers['Range']
                     $response.Headers['Accept-Ranges'] = 'bytes'
                     if ($range) {
-                        if ($range.Trim() -match '^bytes=([0-9]{0,15})-([0-9]{0,15})
-            } else {
-                $response.StatusCode = 404
-                continue
-            }
-            $response.ContentLength64 = $bytes.Length
-            if ($request.HttpMethod -eq 'GET') {
-                $response.OutputStream.Write($bytes,0,$bytes.Length)
-            }
-        } catch [Net.HttpListenerException] {
-            # The tab may close or replace its document during a request.
-        } catch {
-            try { $response.StatusCode = 500 } catch {}
-        } finally {
-            try { $response.Close() } catch {}
-        }
-    }
-} finally {
-    $listener.Close()
-}
-) {
+                        if ($range.Trim() -match '^bytes=([0-9]{0,15})-([0-9]{0,15})$') {
                             if ($Matches[1]) {
                                 $offset = [long]$Matches[1]
                                 if ($Matches[2]) { $last = [Math]::Min($last, [long]$Matches[2]) }

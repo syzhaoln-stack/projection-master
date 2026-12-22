@@ -176,7 +176,13 @@ export function createReadingDesk(adapter){
       if(!d.guess){notice('在蓝框内点出你判断的位置。');return;}
       d.result=attempt(d,state.selection.point);
       if(d.result.ok)d.done='ok';
-      else{d.checked=true;d.mistakes++;d.hint=d.result.wrong;}
+      else{
+        d.checked=true;d.mistakes++;
+        // Keep the first attempt visible. At the next check isolate just
+        // the coordinate with the larger error. A guide is always optional.
+        if(d.mistakes>1)d.hint=d.result.wrong;
+        else if(d.hint!==d.result.wrong)d.hint='';
+      }
     }
     if(d.done)state.guides='all';
     paper();
@@ -212,10 +218,9 @@ export function createReadingDesk(adapter){
     $('.rd-navline').innerHTML=state.focus?tag+'　'+tool('match','正对这张图','goal',state.focus):
       `<div>${Object.entries(sheetTitle).map(([k,v])=>tool('law',v,'',k,state.guides===k,laws[k])).join('')}</div>${tool('lines',state.guides==='all'?'隐藏辅助':'显示全部','','all')}`;
     const sel=state.selection,compare=!exam&&item?.name==='三个贯穿孔'&&!custom;
-    const visible=sel&&views.every(v=>sel.visible[v]);
-    const badge=visible?'实心点表示可见':'空心点表示遮挡';
+    const badge='● 可见　○ 被遮挡';
     $('.rd-selection').innerHTML=sel?
-      `<div><i></i><b>${sel.kind==='edge'?'已选棱线':'表面取点'}</b><small>${variants.length>1?'此处重合 '+(which+1)+' / '+variants.length:badge}</small></div>
+      `<div><i></i><b>${sel.kind==='edge'?'棱上 P 点':'表面取点 P'}</b><small>${variants.length>1?'此处重合 '+(which+1)+' / '+variants.length:badge}</small></div>
       ${compare?tool('compare',alternate?'看底板孔':'看中心孔','rotate'):''}
       ${variants.length>1?tool('variant','换一条','rotate'):''}
       ${!custom&&!exam&&variants.length<2&&!compare?tool('locate','定位本步','goal'):''}

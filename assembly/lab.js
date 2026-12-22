@@ -15,11 +15,11 @@ export function createAssembly(root,{drawing,printing}){
  showScrollHint(cards);
  const cache=new Map(),memory=new Map();
  const lessonMode=()=>document.documentElement.classList.contains('lesson-active');
- let data,p,active=false,selected,former='build',trace=true,xray=false,section=false,preview=false,exploded=0;
+ let data,p,active=false,selected,former='build',trace=true,xray=false,section=false,board=false,preview=false,exploded=0;
  let move=null,auto=false,paused=false,speed=1,wait=0,animation=0,operation=0,token=0,drag=null,suppress=false,toastTimer;
  let movingTo=0,turnDirection=1;
  const stage=createStage(scene,key=>{
-   if(!data||move)return;
+   if(!data||move||board)return;
    const s=state();
    if(s.step?.key===key&&!preview)return start(key);
    if(p.mode==='inspect'||p.mode==='operate'||preview)return inspect(key);
@@ -45,7 +45,9 @@ export function createAssembly(root,{drawing,printing}){
    if(lessonMode()||!data)return;
    const u=sceneURL();
    u.searchParams.set('mode','assembly');u.searchParams.set('kit',data.key);
-   if(section&&p.mode==='operate'&&data.key==='vice')u.searchParams.set('cut','1');
+   if(section&&p.mode==='operate'&&data.key==='vice'){
+     u.searchParams.set('cut','1');if(board)u.searchParams.set('board','1');
+   }
    if(data.fit?.suffix)u.searchParams.set('gap',data.fit.gap.toFixed(2));
    history.replaceState(null,'',u);
  }
@@ -60,7 +62,7 @@ export function createAssembly(root,{drawing,printing}){
    const direction=atMin?-1:atMax||Math.abs(p.value-data.operation.initial)<.00001?1:turnDirection;
    return {data,mode,step,progress,history,choices,auto,paused,selected,value:p.value,thumb:stage.thumb,atMin,atMax,
      speed,busy:!!move,animating:!!move,withdrawn:build?1-progress:progress,installed,complete,trace:trace&&!complete,
-     xray,preview,exploded,turnDirection:direction,cut:section&&mode==='operate'&&data.key==='vice'&&!preview};
+     xray,preview,exploded,turnDirection:direction,board,cut:section&&mode==='operate'&&data.key==='vice'&&!preview};
  }
  function applyRange(name,v){
    const el=$('[data-asm-range="'+name+'"]');
@@ -72,6 +74,7 @@ export function createAssembly(root,{drawing,printing}){
      const [amount,note]=ui.opLabel(s);
      $('[data-operation]').textContent=amount;$('[data-mechanism]').textContent=note;applyRange('operation',p.value);
      if(s.cut)ui.updateDial(root,s);
+     if(s.data.fit)cards.querySelector('[data-fit-rotor]')?.setAttribute('transform','rotate('+(s.data.key==='hinge'?1:-1)*s.value+' 68 75)');
      $('[data-action="op-less"]').disabled=s.atMin;
      $('[data-action="op-more"]').disabled=s.atMax;
    }else if(s.step){
@@ -99,6 +102,7 @@ export function createAssembly(root,{drawing,printing}){
    root.dataset.mode=p.mode;root.dataset.kit=data.key;root.classList.toggle('asm-busy',s.busy);
    root.classList.toggle('asm-preview',preview);
    root.classList.toggle('asm-section',s.cut);
+   root.classList.toggle('asm-board',s.cut&&s.board);
    $('.asm-title').innerHTML=ui.title(s);$('.asm-modes').innerHTML=ui.modeTabs(s);
    $('.asm-peek').innerHTML=ui.peek(s);$('.asm-viewtools').innerHTML=ui.tools(s);
    $('.asm-models').innerHTML=ui.modelsTabs(s);$('.asm-part-head').innerHTML=ui.head(s);
@@ -130,7 +134,7 @@ export function createAssembly(root,{drawing,printing}){
    halt();auto=false;paused=false;move=null;
  }
  function mode(id){
-   close();resetPlay();preview=false;exploded=0;xray=false;
+   close();resetPlay();preview=false;exploded=0;xray=false;board=false;
    if(id==='inspect'&&p.mode!=='inspect')former=p.mode;
    p.mode=id;save();link();render({home:true,scroll:true});
  }
@@ -256,18 +260,21 @@ export function createAssembly(root,{drawing,printing}){
  // Advance by wrapped angular deltas so the pointer can cross ±π repeatedly.
  const wheel=$('.asm-wheel');
  let turning=null;
- function angle(e){
-   const r=wheel.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+ // Use a single pivot for a continuous turn. Status text and the disabled
+ // arrows can change size as the thread crosses the initial position.
+ function angle(e,r){
+   const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
    return Math.hypot(x,y)<r.width*.08?null:Math.atan2(y,x);
  }
  wheel.addEventListener('pointerdown',e=>{
    if(turning||e.button!==0||!state().cut)return;
    e.preventDefault();cancelAnimationFrame(operation);operation=0;
-   turning={id:e.pointerId,a:angle(e)};wheel.setPointerCapture(e.pointerId);
+   const r=wheel.getBoundingClientRect();
+   turning={id:e.pointerId,r,a:angle(e,r)};wheel.setPointerCapture(e.pointerId);
  });
  wheel.addEventListener('pointermove',e=>{
    if(!turning||turning.id!==e.pointerId||!state().cut)return;
-   const a=angle(e),before=turning.a;
+   const a=angle(e,turning.r),before=turning.a;
    turning.a=a;
    if(a==null||before==null)return;
    const {delta,min,max}=data.operation;
@@ -308,6 +315,7 @@ export function createAssembly(root,{drawing,printing}){
      trace=true;xray=false;preview=false;exploded=0;
      turnDirection=1;
      section=key==='vice'&&new URL(location.href).searchParams.get('cut')==='1';
+     board=section&&new URL(location.href).searchParams.get('board')==='1';
      if(section)p.mode='operate';
      selected=(p.mode==='inspect'&&data.parts.has(p.selected))?p.selected:state().step?.key||data.base;
      link();render({home:true,scroll:true});
@@ -328,11 +336,19 @@ export function createAssembly(root,{drawing,printing}){
      case 'old-vice':close();return drawing('vice');
      case 'desk':close();return desk==='print'?printing():drawing(desk);
      case 'home':case 'dismiss':close();break;
-     case 'navigation':case 'help':case 'models':case 'intro':show(a);break;
-     case 'fit-option':
-       await open(data.key,+button.dataset.gap);
-       if(lessonMode())teach(Number(root.dataset.course)-1);
-       save();show('intro');break;
+     case 'navigation':case 'help':case 'models':case 'gap-map':case 'intro':show(a);break;
+     case 'fit-option':{
+       const compare=!!button.closest('.asm-compare'),angle=p.value;
+       const key=data.key,gap=Number(button.dataset.gap);
+       await open(key,gap);
+       if(!active||data.key!==key||data.fit?.gap!==gap)return;
+       if(compare){
+         p.mode='operate';p.value=angle;render();
+       }else if(lessonMode())teach(Number(root.dataset.course)-1);
+       save();show(compare?'gap-map':'intro');
+       if(compare)modal.querySelector('[data-gap][aria-pressed=true]')?.focus({preventScroll:true});
+       break;
+     }
      case 'switch-model':return open(id);
      case 'mode':if(k==='inspect')selected=state().step?.key||selected;mode(k);break;
      case 'back-mode':if(lessonMode())teach(Number(root.dataset.course)-1);else mode(former);break;
@@ -355,8 +371,14 @@ export function createAssembly(root,{drawing,printing}){
      case 'in':case 'out':stage.zoom(a==='in'?1.25:.8);break;
      case 'trace':trace=!trace;render();break;
      case 'xray':xray=!xray;if(section){section=false;link();}render();break;
+     case 'board':
+       if(!section||data.key!=='vice'||p.mode!=='operate')break;
+       board=!board;link();render();
+       stage.resize();
+       $(board?'.board-close':'.asm-enter-board')?.focus({preventScroll:true});
+       break;
      case 'section':
-       section=!section;xray=false;
+       section=!section;xray=false;board=false;
        link();render({home:true,frame:true});break;
      case 'preview':
        if((move||auto)&&!paused)pausePlayback();
@@ -403,7 +425,8 @@ export function createAssembly(root,{drawing,printing}){
  root.addEventListener('keydown',e=>{
    if(modal.open||!active)return;
    if(e.key==='Escape'){
-     if(drag)clearDrag();
+     if(board){e.preventDefault();$('.board-close').click();}
+     else if(drag)clearDrag();
      else if(preview)$('[data-action=preview]').click();
      else if(move&&!paused)pausePlayback();
    }

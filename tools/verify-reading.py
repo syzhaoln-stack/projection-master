@@ -82,7 +82,7 @@ def shot(name,ms=200):
 def picked():
     p.wait_for_function("""()=>document.querySelectorAll('.rd-sheet .rd-pin').length===3&&
       !document.querySelector('.rd-point').hidden""")
-    assert see('.rd-selection b').inner_text() in ('已选棱线','表面取点','已锁定 P 点')
+    assert see('.rd-selection b').inner_text() in ('棱上 P 点','表面取点 P','已锁定 P 点')
     coords=ev("""()=>[...document.querySelectorAll('.rd-sheet .rd-pin')].map(x=>{
         let v=x.transform.baseVal[0].matrix;return [v.e,v.f]})""")
     assert abs(coords[0][0]-coords[2][0])<.03 and abs(coords[0][1]-coords[1][1])<.03,coords
@@ -366,9 +366,16 @@ def drilling():
     assert g!=see('.rd-guess').get_attribute('transform')
     p.keyboard.press('Enter')
     assert not see('[data-r=worked]').is_visible()
+    assert see('.rd-placed').is_visible()
+    assert p.locator('.rd-correct-dir').count()==p.locator('.rd-guide').count()==0
+    assert '核对上下位置' in see('.rd-explain').inner_text()
+    pin=see('.rd-guess').get_attribute('transform')
+    shot('25_首次错因')
+    rd('verify')
+    assert pin==see('.rd-guess').get_attribute('transform')
     assert see('.rd-correct-dir').is_visible()
     assert p.locator('.rd-guide').count()==1
-    rd('verify')
+    assert '紫色横线' in see('.rd-explain').inner_text()
     assert see('[data-r=worked]').is_visible()
     shot('25_错因')
     before=see('.rd-sheet').bounding_box()['height']
@@ -461,6 +468,8 @@ def chapters():
           return selectors.filter(s=>{const a=document.querySelector(s);return a&&a.scrollWidth>a.clientWidth+2})
         }""")
         assert not bad,(n,bad)
+        assert ev('''()=>document.querySelector('#chapter-book footer')
+          .getBoundingClientRect().bottom<=innerHeight+1'''),n
         assert see('.cb-drawing').evaluate('s=>s.getBoundingClientRect().height>155')
         assert bool(query().get('variant'))==b
     see(book).wait_for()
@@ -492,10 +501,13 @@ def chapters():
             if n==6:
                 point(350,153)
                 point(492,168)
-            if n==7:change('count',3 if b else 1)
+            if n==7:
+                change('count',3 if b else 1)
+                assert '? °' in see('.cb-drawing').text_content()
             if n==8:change('total',8 if b else 6)
             if n==9:
                 pick('70' if b else '60')
+                assert '?' in see('.cb-drawing').text_content()
                 assert ('fit8' if b else 'fit6') in see('.cb-deep a').get_attribute('href')
             if n==10:
                 cmd('check')
@@ -513,11 +525,19 @@ def chapters():
             verify(n,b)
             shot(f'23_第{n:02d}章'+('B' if b else 'A'),950 if n==10 else 140)
     assert '13 / 13' in see('.cb-count').inner_text()
+    cmd('review')
+    assert not p.locator('#chapter-review .cr-next').count()
+    assert see('[data-record="3A"]').inner_text()=='演示后通过'
+    assert see('[data-record="3B"]').inner_text()=='首次通过'
+    assert see('[data-record="10B"]').inner_text()=='再试通过'
+    shot('23_两组练习记录')
+    p.keyboard.press('Escape')
+    assert see(book).is_visible()
     cmd('advance')
     assert 'chapter' not in query() and query()['model']=='textbook55' and query()['stage']=='3'
     tap('#appbar .open-book')
     assert query()['chapter']=='13' and query()['variant']=='b'
-    for width,height in [(320,568),(375,740),(768,1024),(980,660)]:
+    for width,height in [(320,568),(375,667),(375,740),(768,1024),(980,660)]:
         size(width,height)
         for n in range(1,14):
             choose(n)
@@ -539,6 +559,62 @@ def chapters():
         tap('.open-book')
         assert query()['chapter']==str(chapter)
         cmd('close')
+
+
+def records():
+    go('?mode=lab&lesson=point&chapter=7')
+    b='#chapter-book '
+    def cmd(c):
+        tap(b+'[data-cmd="'+c+'"]')
+    def record(c):
+        return see('#chapter-review td [data-record="'+c+'"]').inner_text()
+    def add():
+        tap(b+'[data-d="1"]')
+    add()
+    assert '? °' in see(b+'svg.cb-drawing').text_content()
+    cmd('hint')
+    assert '360' in see(b+'aside').inner_text()
+    cmd('check')
+    cmd('review')
+    assert record('7A')=='提示后通过' and record('7B')=='未练'
+    assert see('.cr-next').get_attribute('data-record')=='7B'
+    shot('42_换题')
+    tap('.cr-next')
+    assert query()['variant']=='b'
+    add()
+    cmd('alt')
+    assert see('#chapter-book').get_attribute('data-stage')=='ok'
+    cmd('alt')
+    assert '4' in see('.cb-fields output').inner_text()
+    for _ in range(2):add()
+    cmd('check')
+    cmd('review')
+    tap('#chapter-review td [data-record="7B"]')
+    cmd('hint')
+    cmd('review')
+    assert record('7B')=='首次通过'
+    tap('#chapter-review td [data-record="10A"]')
+    cmd('hint')
+    cmd('hint')
+    cmd('demo')
+    assert '再按' not in see('#cb-task').inner_text()
+    cmd('review')
+    assert record('10A')=='看过演示'
+    for x,y in [(390,844),(320,568),(568,320),(1366,768)]:
+        size(x,y)
+        shot('42_练习记录'+str(x))
+        assert ev("""()=>{const d=document.querySelector('#chapter-review'),
+         c=d.querySelector('.cr-list'),b=c.getBoundingClientRect(),
+         t=d.querySelector('[aria-current]').getBoundingClientRect();
+         return d.scrollWidth<=d.clientWidth+2&&c.scrollWidth<=c.clientWidth+2&&t.top>=b.top&&t.bottom<=b.bottom+1}""")
+    p.keyboard.press('Escape')
+    assert see('#chapter-book').is_visible()
+    p.reload(wait_until='networkidle')
+    cmd('review')
+    assert record('7B')=='首次通过' and record('10A')=='看过演示'
+    assert '1 / 13' in see('.cb-count').inner_text()
+    tap('#chapter-review [data-dismiss]')
+    cmd('close')
 
 
 def bracket():
@@ -770,7 +846,7 @@ def run():
     with sync_playwright() as w:
         browser=w.chromium.launch(channel=options.channel,headless=True,
             args=['--enable-unsafe-swiftshader','--disable-background-timer-throttling'])
-        for test in [basics,compound,catalog,quiz,drilling,chapters,bracket,tour,screens]:
+        for test in [basics,compound,catalog,quiz,drilling,chapters,records,bracket,tour,screens]:
             if selected and test.__name__ not in selected:
                 continue
             p=browser.new_page(viewport={'width':1536,'height':936},locale='zh-CN')

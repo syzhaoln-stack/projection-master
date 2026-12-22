@@ -36,7 +36,7 @@ export function decodeSimple(key,bytes,gap){
   const data=modelData(key,parts,null);
   const moving=parts.get(key==='hinge'?'right_leaf':'axle');
   moving.tip=moving.tip.replace(/单边径向间隙 [\d.]+ mm/,'单边径向间隙 '+fit.gap.toFixed(2)+' mm');
-  if(key==='hinge')data.limit='演示开角为 0° 至 105°，销轴不会自动锁紧。先试打配合样件。';
+  if(key==='hinge')data.limit='两片平展时为 0°，演示中最多向内折转 105°。销轴不会自动锁紧。先试打配合样件。';
   return {...data,fit,limit:fitNotice(fit)+data.limit};
 }
 export async function decodeVise(bytes,mechanism){

@@ -1,5 +1,6 @@
 import {icon} from '../print/icons.js';
-import {chapters,exercise,matches} from './chapters.js';
+import {chapters,exercise,matches,coaching} from './chapters.js';
+import {createRecords,itemId} from './chapter-review.js';
 import {figure,pointerValue,slotThumb} from './chapter-figures.js';
 import './chapter-book.css';
 
@@ -24,7 +25,7 @@ function message(s){
  const {q,values,stage,level}=s;
  if(stage)return q.why;
  if(level>=2)return q.signal;
- return typeof q.hint==='function'?q.hint(values):q.hint;
+ return coaching(q,values);
 }
 function controls(s){
  const {n,q}=s;
@@ -45,7 +46,8 @@ export function makeBook(){
  d.id='chapter-book';d.setAttribute('aria-label','章节配套练习');
  const $=k=>d.querySelector(k), all=k=>[...d.querySelectorAll(k)];
  let s,previous;
- const sessions=new Map();
+ const sessions=new Map(),lastChoice=new Map();
+ const review=createRecords(chapters,(n,b,reset)=>load(n,false,reset,b));
  const passed=new Set();
  try{
    const saved=JSON.parse(sessionStorage.getItem(progressKey)||'[]');
@@ -53,7 +55,7 @@ export function makeBook(){
  }catch{/* Works in restricted or private sessions. */}
  d.innerHTML=`<header><b>${icon('grid',18)}章节案例</b>
   <select aria-label="章节">${chapters.map((row,i)=>`<option value="${i+1}">第 ${i+1} 章　${row.small}</option>`).join('')}</select>
-  <span class="cb-count"></span>
+  ${btn('review','<span></span>','down','class="cb-count" aria-haspopup="dialog" title="查看 A、B 两题记录并选择复练"')}
   <a class="cb-film" href="./course/index.html" target="_blank" rel="noopener" title="打开课堂导览，分段看演示" aria-label="打开课堂导览，分段看演示">${icon('play',17)}<span>分段演示</span></a>
   ${btn('close','','close','aria-label="关闭章节案例" title="回到刚才的页面"')}
  </header>
@@ -90,18 +92,19 @@ export function makeBook(){
   history.replaceState(history.state,'',url);
  }
  function progress(){
-   $('.cb-count').textContent=`已完成 ${passed.size} / ${chapters.length}`;
+   $('.cb-count').setAttribute('aria-label',`本页练习记录，已完成 ${passed.size} / ${chapters.length} 章`);
+   $('.cb-count span').textContent=`已完成 ${passed.size} / ${chapters.length}`;
    $('.cb-count').dataset.count=passed.size+' / '+chapters.length;
    for(const e of all('nav [data-n]')){
     e.setAttribute('aria-current',Number(e.dataset.n)===s.n?'step':'false');
     e.classList.toggle('pass',passed.has(+e.dataset.n));
    }
  }
- function load(n,rotate=false,reset=false){
-  let prev=sessions.get(n);
-  const b=rotate?!prev?.b:Boolean(prev?.b);
-  s=rotate||reset||!prev?initial(n,b):prev;
-  sessions.set(n,s);
+ function load(n,rotate=false,reset=false,variant){
+  const b=variant??(rotate?!lastChoice.get(n):Boolean(lastChoice.get(n)));
+  const id=itemId(n,b);
+  s=reset||!sessions.has(id)?initial(n,b):sessions.get(id);
+  sessions.set(id,s);lastChoice.set(n,b);
   const {q}=s,row=chapters[n-1];
   $('select').value=n;
   d.querySelector('select').title='第 '+n+' 章　'+row.small;
@@ -115,7 +118,6 @@ export function makeBook(){
   linkToClip.dataset.short=segment?digits(segment)+' 段':'导览';
   $('.cb-heading small').textContent=`第 ${n} 章 · ${row.name}　${b?'B':'A'}`;
   $('#cb-title').textContent=row.title;
-  $('#cb-task').textContent=q.task;
   $('.cb-controller').innerHTML=controls(s);
   $('.cb-deep').innerHTML=jump(q.href||row.href,row.more);
   $('article').scrollTop=0;
@@ -131,7 +133,8 @@ export function makeBook(){
  function paint(){
   const {q,n,values,stage,level,blocked}=s,done=Boolean(stage);
   d.dataset.stage=stage;
-  svg.innerHTML=figure(n,q,values,{help:level>=2,done,blocked});
+  $('#cb-task').textContent=done&&q.after?q.after:q.task;
+  svg.innerHTML=figure(n,q,values,{help:level>=2,done,blocked,checked:s.checked});
   const tip=$('aside');
   tip.hidden=!done&&!level;
   tip.innerHTML=tip.hidden?'':`<strong>${({ok:'判断正确',demo:'演示'})[stage]||(level>=2?'作图依据':'提示')}</strong><span>${message(s)}</span>`;
@@ -158,6 +161,7 @@ export function makeBook(){
    if(s.stage||!patch)return;
    const next={...s.values,...patch};
    if(matches(s.values,next))return;
+   review.mark(s,'active');s.checked=false;
    s.records.push(s.values);
    s.values=next;s.blocked=false;
    if(s.level===1)s.level=0;
@@ -170,10 +174,12 @@ export function makeBook(){
  }
  function complete(show){
    if(!show&&!matches(s.values,s.q.goal)){
+    review.mark(s,'wrong');s.checked=true;
     s.misses=(s.misses||0)+1;
     s.level=Math.min(2,Math.max(s.level,s.misses));
     s.blocked=s.n===10;
    }else{
+    review.mark(s,show?'demo':'correct');
     s.values={...s.q.goal};s.stage=show?'demo':'ok';s.blocked=false;
     if(!show){
      passed.add(s.n);
@@ -187,17 +193,18 @@ export function makeBook(){
    const b=e.target.closest('button');
    if(!b||b.disabled)return;
    switch(b.dataset.cmd){
+    case 'review':return review.open(s,passed);
     case 'chapter':return load(+b.dataset.n);
     case 'close':return d.close();
     case 'alt':return load(s.n,true);
     case 'reset':case 'retry':return load(s.n,false,true);
-    case 'undo':if(s.records.length){s.values=s.records.pop();s.blocked=false;s.level=0;paint();}return;
+    case 'undo':if(s.records.length){s.values=s.records.pop();s.checked=false;s.blocked=false;s.level=0;paint();}return;
     case 'adjust':{
       const key=b.closest('[data-field]').dataset.field;
       return move({[key]:s.values[key]+(+b.dataset.d)*s.q.fields.find(f=>f.key===key).step});
     }
     case 'pick':return select(b.dataset.pick);
-    case 'hint':s.level=Math.min(2,s.level+1);return paint();
+    case 'hint':review.mark(s,'hint');s.level=Math.min(2,s.level+1);return paint();
     case 'demo':return complete(true);
     case 'check':return complete(false);
     case 'advance':return s.n===chapters.length?d.close():load(s.n+1);
@@ -217,7 +224,7 @@ export function makeBook(){
  return {open(n,alternate=false){
   if(d.open)return;
   previous=document.activeElement;
-  if(n&&alternate)sessions.set(n,initial(n,true));
+  if(n&&alternate)lastChoice.set(n,true);
   d.showModal();
   load(n||s?.n||context());
  }};

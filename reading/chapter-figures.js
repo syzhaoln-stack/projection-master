@@ -57,7 +57,7 @@ function missingPoint(q,p,help,done){
  const [x,z]=map(q,'front'),[,y]=map(q,'top'),[u,w]=map(p,'side'),[r]=map(q,'side');
  return grid(154,180,12,6,22)+grid(154,312,6,6,22)+
   line('M74 180H474M286 16V328','axes')+
-  label(74,171,'X')+label(480,171,'Yw')+label(304,24,'Z')+label(309,332,'Yh')+label(267,201,'O')+
+  label(74,171,'X')+label(480,171,'Y<tspan dy="4" font-size="75%">W</tspan>')+label(304,24,'Z')+label(309,330,'Y<tspan dy="4" font-size="75%">H</tspan>')+label(267,201,'O')+
   label(103,54,'V 主','blue')+label(474,54,'W 左','blue')+label(103,301,'H 俯','blue')+
   guide('M286 180l132 132','center')+label(443,311,'45°')+
   guide(`M${x} ${z}V${y}`)+point(x,z,'given')+point(x,y,'given')+
@@ -114,7 +114,7 @@ function section(q,p,help,done){
    (done?note(417,305,'孔内留白'):label(417,305,'待核对 · 点区域','orange'));
 }
 
-function array(q,p,help){
+function array(q,p,help,done,blocked,checked){
  const h=i=>[219+112*Math.cos(i*2*Math.PI/p.count-Math.PI/2),172+112*Math.sin(i*2*Math.PI/p.count-Math.PI/2)];
  const a=h(0),b=h(1),t=Math.PI*2/p.count,c=[219+75*Math.sin(t),172-75*Math.cos(t)];
  return point(219,172,'edge',149)+point(219,172,'edge',43)+cross(219,172,159)+
@@ -124,7 +124,7 @@ function array(q,p,help){
    return point(x,y,'face',17)+cross(x,y,23);
   })+
   guide('M'+plot([a,[219,172],b]))+line(`M219 97A75 75 0 0 1 ${plot([c])}`,'active')+
-  label(463,99,'相邻夹角')+label(463,145,round(360/p.count)+'°','measure')+
+  label(463,99,'相邻夹角')+label(463,145,done||checked?round(360/p.count)+'°':'? °','measure')+
   note(463,223,`目标 ${360/q.count}°`)+
   (help?label(461,268,'360° ÷ 孔数','blue'):'');
 }
@@ -138,7 +138,7 @@ function keyway(q,p,help){
      note(left-w*.5,258,'R'+q.width/2)+note(right+w*.5,258,'R'+q.width/2):'')+
    point(left,178,'given',4)+point(right,178,'given',4);
 }
-function clearance(q,p,help){
+function clearance(q,p,help,done,blocked,checked){
  const base=p.pick||0,gap=base/200,shaft=q.shaft;
  const radius=shaft*14,outer=radius+gap*28;
  const y=166-radius-gap*14;
@@ -148,7 +148,7 @@ function clearance(q,p,help){
   point(174,y,'call',25)+line(`M199 ${y}H334L365 87`,'thin')+
   label(442,51,'单侧放大')+rect(365,81,150,46,'hatch')+label(442,110,'孔壁')+
   rect(365,127+gap*192,150,54,'cap3')+label(442,161+gap*192,'销轴')+
-  dim(389,127,389,127+gap*192)+label(456,134+gap*96,`${gap.toFixed(2)}`,'blue')+
+  dim(389,127,389,127+gap*192)+label(456,134+gap*96,done||checked?gap.toFixed(2):'?','blue')+
   (help?note(442,294,'两侧平分差值'):label(442,294,'单位 mm'));
 }
 function hinge(q,p,help,done,blocked){
@@ -215,10 +215,10 @@ function audit(q,p,help,done){
    +label(461,338,'单位 mm','tick');
 }
 const draw=[null,hole,step,missingPoint,cut,slot,section,array,keyway,clearance,hinge,spatial,cad,audit];
-export function figure(n,q,p,{help=false,done=false,blocked=false}={}){
+export function figure(n,q,p,{help=false,done=false,blocked=false,checked=false}={}){
  return `<defs>
     <marker id="cb-arr" markerWidth="9" markerHeight="6" refX="8" refY="3" orient="auto-start-reverse"><path d="M0 0L9 3 0 6Z" fill="#2059c4"/></marker>
     <marker id="cb-cut" markerWidth="7" markerHeight="4" refX="7" refY="2" orient="auto"><path d="M0 0L7 2 0 4Z" fill="#172d4c"/></marker>
     <pattern id="cb-hatch" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="#f4f8ff"/><path d="M-1 1L1 -1M0 12L12 0M11 13L13 11" stroke-width="1.35" stroke="#40587b"/></pattern>
-   </defs>${draw[n](q,p,help,done,blocked)}`;
+   </defs>${draw[n](q,p,help,done,blocked,checked)}`;
 }

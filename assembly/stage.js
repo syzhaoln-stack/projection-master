@@ -137,7 +137,7 @@ export function createStage(host,onPick){
   function render(){
     frame=0;if(!data||!host.clientWidth||!state)return;
     cam.updateMatrixWorld();renderer.render(scene,cam);guide();
-    marking.innerHTML=callout(state,local,w);
+    marking.innerHTML=callout(state,local,w,h);
     const goal=worldPixel()*(w<550?55:98);
     const base=10**Math.floor(Math.log10(goal));
     const len=([5,2,1].find(f=>f*base<=goal)||1)*base;
@@ -175,8 +175,9 @@ export function createStage(host,onPick){
       }
     }
     const box=projectBox(boxes,boxCam.matrixWorldInverse),s=box.getSize(V()),c=box.getCenter(V());
-    const top=h<350?58:w<620?65:state.mode==='operate'?121:94,bottom=h<350?24:35;
-    const availW=Math.max(100,w-(w<550?117:159)),availH=Math.max(65,h-top-bottom);
+    const top=state.board?Math.min(h*.43,w<720?116:Math.max(140,w*.112)):h<350?58:w<620?65:state.mode==='operate'?121:94;
+    const bottom=state.board?(h<284?9:Math.min(103,Math.max(56,h*.147))):h<350?24:35;
+    const availW=Math.max(100,w-(state.board?Math.min(w*.085,120):w<550?117:159)),availH=Math.max(65,h-top-bottom);
     const span=.5*h*Math.max(s.x/availW,s.y/availH,1e-4)*(focusActive?1.16:1.025);
     c.y+=span*(top-bottom)/h;
     const center=c.applyMatrix4(boxCam.matrixWorld);

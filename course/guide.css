@@ -148,7 +148,7 @@ h3{padding:16px 9px 6px;color:var(--sub);font-size:13px;font-weight:570;letter-s
 .zoomed #frame{touch-action:none;cursor:grab}
 .zoomed #frame:active{cursor:grabbing}
 .zoomed video{cursor:inherit;pointer-events:none}
-#pan-tip{position:absolute;top:10px;left:50%;transform:translateX(-50%);border-radius:8px;color:white;background:#0c254ccf;padding:5px 12px;font-size:14px;white-space:nowrap;pointer-events:none}
+
 #zoom[aria-pressed=true]{color:#7fecff}
 .screen.zoomed:not(:fullscreen) video{aspect-ratio:16/9;object-fit:cover;object-position:50% 0}
 .screen.zoomed .cue{display:block;flex:none;line-height:1.54;padding:9px 14px 10px;font-size:15px}
@@ -206,4 +206,29 @@ h3{padding:16px 9px 6px;color:var(--sub);font-size:13px;font-weight:570;letter-s
 @media(max-width:360px){
  .compact button{padding-inline:8px;font-size:13px}
  .compact #try{font-size:14px}
+}
+
+nav a{gap:0}
+.resources{display:flex;align-items:start;justify-content:space-between;gap:8px}
+.resources>a{order:2;font-size:14px;color:#245292;margin:13px 5px 0 0;padding:4px 0}
+.resources>a:hover{text-decoration:underline}
+
+@media(max-width:575px){
+ nav a span{display:none}
+ nav{gap:12px}
+ nav a{font-size:14px}
+ .resources>a{padding-block:9px}
+}
+@media(max-width:359px){
+ nav{gap:9px}
+ nav a{font-size:13px}
+}
+
+#pan-tip{display:none}
+.screen:has(#pan-tip:not([hidden])) .cue b{display:none}
+.screen:has(#pan-tip:not([hidden])) .cue:before{content:"平移视频画面";font-weight:650;color:#82e4f9;margin-right:6px}
+
+/* A taller crop keeps the opening and both screw/nut labels in view. */
+@media(max-width:650px){
+ .screen.vise.zoomed:not(:fullscreen) video{aspect-ratio:1.225}
 }

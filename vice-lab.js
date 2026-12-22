@@ -61,7 +61,6 @@ export function createViceLab() {
     frame.className = 'vice-lab-frame';
     frame.title = '虎钳实验：夹紧原理、拆装训练与自由取件';
     frame.allow = 'fullscreen';
-    frame.allowFullscreen = true;
     currentFrame = frame;
     frame.addEventListener('load', () => {
       if (currentFrame !== frame) return;
