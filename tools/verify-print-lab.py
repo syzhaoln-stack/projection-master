@@ -477,8 +477,28 @@ def source():
     assert again['sourceKey']==info['sourceKey']
 
 
+def paper_positions():
+    """Return the actual screen transform in each view, not its nominal dimensions."""
+    drawing=p.locator('dialog[open] [data-paper-ink]:not([hidden]) svg')
+    assert drawing.count()==3
+    f,s,t=drawing.evaluate_all("""els=>els.map(el=>{
+      const m=el.getScreenCTM();return [m.a,m.d,m.e,m.f];
+    })""")
+    assert all(abs(view[0]-f[0])<.003 and abs(view[1]-f[0])<.003 for view in (f,s,t)),(f,s,t)
+    assert abs(f[2]-t[2])<.16 and abs(f[3]-s[3])<.16,(f,s,t)
+    assert f[2]<s[2] and f[3]<t[3],(f,s,t)
+    assert p.locator('dialog[open] .dialog-main').evaluate('n=>n.scrollWidth<=n.clientWidth+1')
+    return f,s,t
+
+
 def trial_copy():
     """Check the actual exported geometry and cut parameters across a round trip."""
+    def highlights():
+        # A surface viewed edge-on is a real line with zero box height.
+        # Check its painted stroke and active layer, not :visible.
+        return p.locator('dialog[open] [data-paper-ink]:not([hidden]) [data-paper-mark]').evaluate_all("""nodes=>
+          nodes.filter(el=>getComputedStyle(el).display!=='none'&&el.getTotalLength()>0
+            && parseFloat(getComputedStyle(el).strokeWidth)>0).length""")
     def rd(action):
         p.locator('[data-r="'+action+'"]').filter(visible=True).first.click()
     def record(name, caption):
@@ -504,9 +524,35 @@ def trial_copy():
     after=record('切后试印','试切副本')
     assert after['sourceParameters']['appliedCutters']==['cut-v']
     assert after['sourceParameters']['cutterValues']['cut-v']['y']==.525
+    act('drawings')
+    has('.cut-evidence','81.1')
+    assert [e.inner_text() for e in p.locator('td[data-area=footprint]').all()]==['415.3','415.3']
+    assert [e.inner_text() for e in p.locator('td[data-area=area]').all()]==['0','81.1']
+    original=paper_positions()
+    has('.paper-key','底槽下表面')
+    assert highlights()==3
+    shot('试切对照_切后')
+    act('paper-state','[data-value=before]')
+    assert paper_positions()==original
+    has('.paper-key','待切材料')
+    shot('试切对照_切前')
+    act('paper-mark')
+    assert highlights()==0
+    act('paper-state','[data-value=after]')
+    assert highlights()==0
+    act('paper-mark')
+    assert highlights()==3
+    act('paper-state','[data-value=before]')
+    act('dismiss')
+    assert json.loads(capture('json','图纸切前时导出.json').read_text(encoding='utf-8-sig'))['sourceKey']==after['sourceKey']
     for width,height in [(320,568),(390,844),(568,320),(844,390)]:
         p.set_viewport_size({'width':width,'height':height})
         shot('试切返回'+str(width))
+        assert p.locator('.pl-header').evaluate('n=>n.scrollWidth<=n.clientWidth+1')
+        act('drawings')
+        paper_positions()
+        shot('切前后对照'+str(width))
+        act('dismiss')
         assert p.locator('.pl-nav [data-desk=compound]').evaluate("""el=>{
           const r=el.getBoundingClientRect();
           return r.width>=44 && r.height>=28 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
@@ -519,6 +565,10 @@ def trial_copy():
     before=record('切前试印','切前原件')
     assert before['sourceParameters']['appliedCutters']==[]
     assert before['sourceKey']!=after['sourceKey']
+    act('drawings')
+    paper_positions()
+    assert p.locator('dialog[open] .paper-switch').count()==0
+    act('dismiss')
     resume()
     assert center.input_value()=='5.25'
     rd('cut-apply')

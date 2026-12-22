@@ -41,6 +41,16 @@ export async function importPart(file){
  }else geom=await parseModelData(data,ext);
  try{return fromGeometry(geom,file.name,ext,factor);}finally{geom?.dispose();}
 }
+async function trialPart(p,selection){
+ // Use the same adaptation on both sides of a comparison, including
+ // the printing allowance for the tangency in the textbook bracket.
+ let source=selection.source;
+ if(p.id==='textbook51'){
+   const {auditLessonWithExactKernel}=await import('../replicad-kernel-client.js');
+   source=await auditLessonWithExactKernel({...selection.payload,printCopy:true});
+ }
+ return partFromSource(p,source);
+}
 export async function acceptSelection(selection){
  if(selection.type==='kit'){
    const {fromKit}=await import('../assembly/parts.js');
@@ -59,14 +69,12 @@ export async function acceptSelection(selection){
  if(selection.type==='compound'){
    const p=examples.find(item=>item.lessonId===selection.payload.lessonId);
    if(!p)throw new Error('该组合体尚无可试制的实体。');
-   let source=selection.source;
-   if(p.id==='textbook51'){
-     const {auditLessonWithExactKernel}=await import('../replicad-kernel-client.js');
-     source=await auditLessonWithExactKernel({...selection.payload,printCopy:true});
-   }
+   const current=await trialPart(p,selection);
+   const before=selection.before?await trialPart(p,selection.before):null;
    const trial=selection.trial;
    const suffix=trial==='after'?'试切副本':trial==='before'?'切前原件':'当前步骤';
-   return {...partFromSource(p,source),id:'modified',sourceId:p.id,trial,name:p.name+' · '+suffix,parametersUsed:selection.payload};
+   return {...current,id:'modified',sourceId:p.id,trial,before,studyInk:selection.studyInk,
+     name:p.name+' · '+suffix,parametersUsed:selection.payload};
  }
  if(selection.type==='geometry')return fromGeometry(selection.geometry,selection.name,selection.extension);
  if(selection.type==='assembly')return selection.part;

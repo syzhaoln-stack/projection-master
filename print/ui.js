@@ -31,7 +31,7 @@ export const shell=()=>`
     ${btn('home','3D 打印','','current','aria-current="page"')}
     ${flow('assembly','装配实验')}${flow('quiz','空间练习')}
   </nav>
-  <div class="pl-actions">${btn('cases','课堂演示','layers','case-entry')}${glyph('help','help','使用指南')}${btn('ai','AI 助教','ai','pl-assist')}${btn('navigation','课程','grid','compact-nav')}</div>
+  <div class="pl-actions">${btn('drawings','对比三视图','views','compact-compare')}${btn('cases','课堂演示','layers','case-entry')}${glyph('help','help','使用指南')}${btn('ai','AI 助教','ai','pl-assist')}${btn('navigation','课程','grid','compact-nav')}</div>
  </header>
  <div class="pl-body">
   <main class="pl-stage">
@@ -63,7 +63,7 @@ export function titleFor(s){
  const title=lesson?(p.specimen?'Ø6 孔轴试样':'合页 · 整盘'):p.name;
  return `<div class="eyebrow">${esc(sourceTag(p))}<i></i>${s.mode==='paths'?(s.paths.recorded?'预录路径':s.paths.local?'本机通用路径':'外部路径 · 未核对匹配'):(p.items?'整盘外廓　':'')+esc(formatSize(s.mesh.size))}</div>
   <h1>${btn(lesson?'source':'library',`<span>${esc(!lesson&&s.mode==='paths'&&!s.paths.local?s.paths.summary.label:title)}</span>${lesson?'':icon('down',19)}`,'','',`title="${lesson?'尺寸依据':'更换零件'}" aria-haspopup="dialog"`)}</h1>
-  <div class="subject-links">${btn('library','换零件','grid','swap')}${s.previous&&p.specimen?btn('previous','回原件','back'):btn('drawings','三视图','views')}${btn('source',p.adaptation?'打印副本':p.id==='file'?'单位与比例':'尺寸依据','info')}</div>`;
+  <div class="subject-links">${btn('library','换零件','grid','swap')}${s.previous&&p.specimen?btn('previous','回原件','back'):btn('drawings',p.before?'对比三视图':'三视图','views')}${btn('source',p.adaptation?'打印副本':p.id==='file'?'单位与比例':'尺寸依据','info')}</div>`;
 }
 export const modeBar=s=>Object.entries(modes).filter(([key])=>key!=='paths'||s.paths).map(([key,[label,ic]])=>
   tab('view-mode',icon(ic,16)+label,key===s.mode,`data-modekey="${key}"`)).join('');

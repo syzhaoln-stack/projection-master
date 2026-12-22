@@ -731,7 +731,14 @@ export function createReadingDesk(adapter){
       if(d.busy)throw new Error('正在核对切后形体，请稍等片刻再进入打印工作台。');
       if(d.invalid)throw new Error('请先修正切刀读数，或按 Esc 还原。');
       if(d.after&&!d.checked)throw new Error('请重新点“看切后”，核对切后形体。');
-      return d.after?{trial:'after',proposal:d.checked}:{trial:'before'};
+      if(!d.after)return {trial:'before'};
+      // Keep only the projected paths. A print comparison must not retain
+      // a live reference to the draft, its mesh, or its controls.
+      const studyInk=d.patch?{name:d.patch.name,before:{...d.image.range},
+        after:Object.fromEntries(views.map(v=>{
+          const {d:path,kind}=d.patch.views[v];return [v,{path,kind}];
+        }))}:null;
+      return {trial:'after',proposal:d.checked,studyInk};
     },
     bracket(){
       if(!isOpen()||getMode()!=='explore'||!planFor(caseId))return null;

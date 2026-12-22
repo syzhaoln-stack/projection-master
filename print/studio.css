@@ -261,10 +261,6 @@ html:not(.assembling) #pl-assembly{display:none!important}
 .pigments{grid-template-columns:repeat(5,1fr)}
 #print-lab .pigments button{flex-direction:column;padding:16px 0}
 .pigments i{width:30px;height:30px}
-.drawing-sheet{display:grid;gap:16px;padding:18px;grid-template-columns:1.3fr 1fr;align-items:center;background:#fcfdff;border:1px solid #ccdae8}
-.drawing-sheet svg{display:block;width:100%;max-height:190px}
-.drawing-sheet aside{border:1px solid #9bafca;border-radius:3px;padding:14px;font-size:13px;line-height:1.7}
-.drawing-sheet aside p{color:var(--sub);margin-top:6px}
 .measure-form output{align-self:end;line-height:40px;text-align:right;color:var(--blue)}
 .ai-preview{display:block;width:100%;background:#eef3f9;border-radius:10px}
 #print-lab #pl-prompt,.pl-dialog pre{width:100%;line-height:1.7;font:13px/1.7 var(--font);border:1px solid #d6e1ef;border-radius:9px;padding:12px;white-space:pre-wrap;resize:vertical;background:#fbfcfe;overflow:auto;word-break:break-word}
@@ -337,8 +333,6 @@ html:not(.assembling) #pl-assembly{display:none!important}
  #print-lab .pl-scroll .step-title h2{font-size:18px}
  .pl-toast{bottom:32px;font-size:13px}
  .pl-scroll details{margin-top:13px}
- .drawing-sheet{padding:8px;gap:9px;grid-template-columns:1fr 1fr}
- .drawing-sheet aside{padding:7px;font-size:11px}
  .pl-dialog th,.pl-dialog td{font-size:12px;padding:8px 4px}
  .measure-form{grid-template-columns:1.35fr 1fr}
 }

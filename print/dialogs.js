@@ -1,4 +1,5 @@
 import {hiddenStrokes} from '../reading/hidden-strokes.js';
+import {matchedSheet} from './drawing-sheet.js';
 import {planFor} from '../reading/bracket.js';
 import {clearanceDiagram} from '../reading/bracket-detail.js';
 import {btn,glyph,field,row,note,link,badge,tab,flow,option,sourceTag,swatches,swatchNames} from './ui.js';
@@ -22,7 +23,7 @@ export function dialogs(id,s){
     case 'spec':case 'temperatures':return ['设备与耗材参数',specs(s)];
     case 'poses':return ['六向摆放对比',poses(s)];
     case 'source':return ['尺寸与网格检查',sourcePanel(s)];
-    case 'drawings':return ['三视图对照',drawings(s),'wide'];
+    case 'drawings':return [s.part.before?'切前切后 · 同尺度三视图':'三视图对照',drawings(s),'wide'];
     case 'challenge':return ['先预测，再核对',challenge(s)];
     case 'compare':return ['方案对比',savedComparison(s)];
     case 'color':return ['模型示意色',`<div class="pigments">${Object.entries(swatches).map(([id,color])=>btn('pigment',`<i style="background:${color}"></i>${swatchNames[id]}`,'',s.color===id?'chosen':'',`data-id="${id}"`)).join('')}</div><p class="desc">只改变屏幕颜色，导出时不指定线材颜色。</p>`];
@@ -105,21 +106,19 @@ function poses(s){
   <p class="desc">平面接触仅统计落在平台上的平面三角形，不含 Brim、圆弧首层或支撑。切换摆放会清除手绘标记和旧路径。</p>
   <div class="file-actions">${btn('pin','保存当前方案','pin','plain-wide')}${s.pin?btn('compare','查看对比','compare','primary'):btn('challenge','课堂挑战','help','plain-wide')}</div>`;
 }
-export function drawingSvg(a,label){
+export function drawingSvg(a,label,frame=null,overlay=''){
  const [x,,w]=a.viewBox.split(/[ ,]+/).map(Number);
  const shapes=(key,attrs)=>(key==='hiddenPathData'?hiddenStrokes(a):a[key]||[]).map(path=>`<path d="${esc(path)}" vector-effect="non-scaling-stroke" ${attrs}/>`).join('');
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${esc(a.viewBox)}" role="img" aria-label="${label}">
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${esc(frame?frame.join(' '):a.viewBox)}" role="img" aria-label="${label}">
    <g fill="none" stroke="#1e3756" stroke-width="1.65" ${a.horizontalMirrored?'transform="translate('+(2*x+w)+' 0) scale(-1 1)"':''}>
-   ${shapes('hiddenPathData','stroke-width="1" stroke-dasharray="5 3"')}${shapes('visiblePathData','')}
+   ${overlay}${shapes('hiddenPathData','stroke-width="1" stroke-dasharray="5 3"')}${shapes('visiblePathData','')}
    ${shapes('centerlinePathData','stroke="#526e8c" stroke-width="1" stroke-dasharray="11 3 1 3"')}</g></svg>`;
 }
 function drawings(s){
- const p=s.part.projections;
- const drawing=(k,label)=>`<figure><figcaption>${label}</figcaption>${drawingSvg(p[k],label)}</figure>`;
- return `<p class="desc">按第一角投影排列，各图单独缩放。改变打印摆放不会改变图纸方向。打开读图引导可按同一比例对照。</p>
-  ${p?`<div class="drawing-sheet">${drawing('front','主视图')}${drawing('side','左视图')}${drawing('top','俯视图')}<aside><b>${esc(s.part.name)}</b><p>${esc(s.part.note||s.part.dimensionStatus)}</p></aside></div>`:note('导入零件可在“模型与三视图”中展开查看，点击实体表面可联动高亮。')}
+ const p=s.part;
+ return `${p.projections?matchedSheet(s,drawingSvg,tab):note('导入零件可在“模型与三视图”中展开查看，点击实体表面可联动高亮。')}
   ${s.part.adaptation?note(esc(s.part.adaptation)):''}
-  ${btn('desk','打开模型与三视图'+icon('next'),'','primary','data-desk="explore"')}`;
+  ${p.trial?btn('desk',p.trial==='after'?'回到试切预览':'回组合体继续调刀','back','primary','data-desk="compound"'):btn('desk','打开模型与三视图'+icon('next'),'','primary','data-desk="explore"')}`;
 }
 function sourcePanel(s){
  const p=s.part;

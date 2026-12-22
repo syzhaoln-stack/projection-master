@@ -102,7 +102,8 @@ def build(target, extras):
         if extras:
             for file in ("课堂任务单.pdf","教师核对页.pdf","示例试制包.zip"):
                 add(file,(extras/file).read_bytes())
-            for file in ("选面与移刀_学生任务单.pdf","选面与移刀_教师核对页.pdf"):
+            for file in ("选面与移刀_学生任务单.pdf","选面与移刀_教师核对页.pdf",
+                         "例5-6_底槽与支撑对照.pdf","例5-6_切前切后试制包.zip"):
                 if (extras/file).is_file():
                     add(file,(extras/file).read_bytes())
         archive.writestr(PREFIX+"/SHA256SUMS.txt",

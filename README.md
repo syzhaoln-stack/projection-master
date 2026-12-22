@@ -36,6 +36,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-projection-maste
 
 选面与移刀可打印[练习纸](http://127.0.0.1:5187/course/projection-sheet.html)与[教师核对页](http://127.0.0.1:5187/course/projection-sheet.html?teacher=1)。第 5 章教学流程和几何边界见[课堂说明](docs/print-assembly-lab.md#用十分钟看面移刀和验图)。
 
+在[底板方槽](http://127.0.0.1:5187/?mode=compound&model=textbook56&stage=1&cut=1)把中心高度改成 5.25 mm，依次点“看切后” → “3D 打印” → “对比三视图”。切换前后图纸时，留意同一块黄色材料怎样在主视图变成青色的线。打印页同时给出同一摆放的悬垂投影和接触面积。可回到组合体继续调刀。
+
 原导览的[学生任务单](http://127.0.0.1:5187/course/worksheet.html) 和 [教师核对页](http://127.0.0.1:5187/course/worksheet.html?teacher=1) 可按 A4 打印。导览的段号与教材章号分别编排。更多链接、依据、数据限制和复核命令见 [课堂与技术说明](docs/print-assembly-lab.md)。
 
 ## 运行条件

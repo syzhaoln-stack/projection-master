@@ -5,11 +5,45 @@ import {inflateSync} from 'node:zlib';
 import {hiddenStrokes} from '../reading/hidden-strokes.js';
 import {teachingAxis,axisReading,snapValue,remainingWall} from '../reading/cut-plan.js';
 import {COMPOUND_LESSONS} from '../compound-projection-lessons.js';
+import {commonFrames,trialAreas} from '../print/drawing-sheet.js';
+import {POSES,orient,prepareMesh,assessFaces} from '../print/geometry.js';
 
 const root=new URL('../.cache/print-public/readings/',import.meta.url);
 const read=key=>JSON.parse(inflateSync(readFileSync(new URL(key+'.bin',root))));
 const from=(key,view)=>read(key).projections[view];
 const dashes=(key,view)=>hiddenStrokes(from(key,view));
+
+test('trial drawings keep a single physical frame even when stock dimensions change',()=>{
+ const a={front:{frame:[-15,-28,33,31]},side:{frame:[-9,-28,20,31]},top:{frame:[-15,-9,33,20]}};
+ const b={front:{frame:[-14,-25,34,27]},side:{frame:[-11,-25,21,27]},top:{frame:[-14,-11,34,21]}};
+ const pair=commonFrames(a,b);
+ assert.deepEqual(pair,{front:[-15,-28,35,31],side:[-11,-28,22,31],top:[-15,-11,35,22]});
+ assert.deepEqual(commonFrames(b,a),pair);
+ assert.equal(b.front.frame[0],-14);
+});
+
+test('before and after risk and contact use the same pose, spin, scale and threshold',()=>{
+ const mesh=k=>{
+   const f=read('textbook56-'+k).renderMesh.faces;
+   return prepareMesh(f.vertices,f.triangles);
+ };
+ const part={mesh:mesh(1),before:{mesh:mesh(0)}};
+ const cfg={spin:0,pose:'base',scale:100,threshold:45,unit:1};
+ const current=assessFaces(orient(part.mesh),45);
+ const first=trialAreas({part,cfg,faces:current});
+ assert.ok(first.before.area<.01&&first.after.area>80&&first.after.area<82);
+ assert.ok(Math.abs(first.before.footprint-first.after.footprint)<.01);
+ for(const pose of POSES)for(const scale of [75,150]){
+   const setup={...cfg,pose:pose.id,spin:3,scale,threshold:36};
+   const test=m=>assessFaces(orient(m,pose.id,scale/100,3),36);
+   const after=test(part.mesh),before=test(part.before.mesh);
+   const result=trialAreas({part,cfg:setup,faces:after});
+   for(const key of ['area','footprint']){
+     assert.equal(result.before[key],before[key]);
+     assert.equal(result.after[key],after[key]);
+   }
+ }
+});
 
 test('a hidden stroke that returns on itself is inked only once, with gaps across a visible segment',()=>{
   const item={hiddenPathData:['M -8 4 L 5 4 L -5 4','M 7 4 L -7 4','M 4 -3 V 6 V -3'],

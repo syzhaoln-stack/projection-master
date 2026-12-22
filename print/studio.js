@@ -1,4 +1,5 @@
 import {sceneURL} from '../reading/chapter-link.js';
+import './drawing-sheet.css';
 import {shell,modeBar,viewTools,titleFor,legend,stepNav,statusBar,dock,levelText,btn} from './ui.js';
 import {recordedConfig,recordedSource,loadRecording,hingeRecording} from './cases.js';
 import {modelId,clearances} from '../assembly/dimensions.js';
@@ -114,6 +115,7 @@ export function createPrintLab(root,drawing){
     const oldFocus=focused?.matches(':focus-visible')&&root.contains(focused);
     root.dataset.view=s.mode;root.dataset.stage=s.step;
     root.classList.toggle('trial-copy',!!s.part.trial);
+    root.classList.toggle('with-trial-paper',!!s.part.before);
     $('.pl-nav [data-desk=compound]').textContent=s.part.trial?'回组合体':'组合体';
     root.classList.toggle('brushing',!!s.brush);
     $('.subject').innerHTML=titleFor(s);
@@ -405,6 +407,22 @@ export function createPrintLab(root,drawing){
       'fits','trial','estimates','summary','help','ai','navigation','color','measure','drawings'].includes(a))return dialog(a);
     if(['3mf','stl','json','report','zip','photo','save-measure'].includes(a))return download(a);
     switch(a){
+      case 'paper-mark':{
+        const paper=button.closest('.trial-paper');
+        const plain=paper.classList.toggle('plain-ink');
+        button.textContent=plain?'显示标色':'隐藏标色';
+        break;
+      }
+      case 'paper-state':{
+        // This is a reading aid. Never replace the printable mesh, its
+        // current settings, or an already computed slice when switching.
+        const paper=button.closest('.trial-paper');
+        if(!paper||!['before','after'].includes(value))break;
+        paper.dataset.phase=value;
+        for(const el of paper.querySelectorAll('[data-paper-ink]'))el.toggleAttribute('hidden',el.dataset.paperInk!==value);
+        for(const el of paper.querySelectorAll('[data-action=paper-state]'))el.setAttribute('aria-pressed',String(el.dataset.value===value));
+        break;
+      }
       case 'dismiss':close();break;
       case 'case-tab':s.topic=+button.dataset.i;dialog('cases',true);break;
       case 'watch-case':await watchCase(id);break;

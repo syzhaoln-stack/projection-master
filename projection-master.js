@@ -2805,7 +2805,8 @@ export function printSelection(){
     const draft=readingDesk?.printDraft();
     const current=compoundController.getFabricationSource(draft?.proposal);
     if(!current)throw new Error('请合拢构件、退出独立观察，待单一实体校核完成后再转入打印。');
-    return {type:'compound',...current,trial:draft?.trial};
+    const before=draft?.trial==='after'?compoundController.getFabricationSource():null;
+    return {type:'compound',...current,trial:draft?.trial,before,studyInk:draft?.studyInk};
   }
   if(state.mode!=='explore'&&state.mode!=='quiz')return null;
   if(state.currentModel==='imported'&&state.importedGeometry) {
