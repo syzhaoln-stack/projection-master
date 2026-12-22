@@ -26,6 +26,7 @@ import { createCompoundProjectionLab } from './compound-projection-lab.js?v=8.3.
 import { createGalleryEntries, createModelGallery } from './model-gallery.js';
 import { cameraFromGalleryHandoff } from './model-gallery-room.js';
 import { TEXTBOOK_MECHANICAL_MODELS, TEXTBOOK_MECHANICAL_CATALOG } from './textbook-mechanical-models.js';
+import { projectionInk } from './reading/face-map.js';
 import { createReadingDesk } from './reading/desk.js';
 import { createViceLab } from './vice-lab.js';
 import { computeTiledProjectionLayout } from './tiled-projection-layout.js';
@@ -2575,6 +2576,10 @@ compoundController = createCompoundProjectionLab({
   refreshProjections: drawProjections,
   projectionImageProvider: projectionTargetDataUrl,
   selectionProjectionProvider: ({ view, frame, selection, modelRoot, exact, showHidden, boldEdges }) => {
+    if(exact&&selection.studyViews?.[view]){
+      const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${frame.join(' ')}">${projectionInk(selection.studyViews[view],view,true)}</svg>`;
+      return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+    }
     const selectionCamera = exact
       ? createExactSelectionCamera({ view, frame, modelRoot })
       : projCams[view];

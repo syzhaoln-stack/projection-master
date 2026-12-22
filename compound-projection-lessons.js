@@ -220,9 +220,9 @@ export function clampStageIndex(lesson, index) {
 export function visibleIdsForState(lesson, state) {
   if (state.isolatedComponent) return [state.isolatedComponent];
   const ids = new Set(lesson.stages[clampStageIndex(lesson, state.stageIndex)].visible);
-  if (!state.showCutter) {
-    (lesson.cutters || []).forEach(cutter => ids.delete(cutter.id));
-  }
+  // Steps also name the previous subtraction. Only display the tool that
+  // can actually be dragged, never both the previous and the next tool.
+  (lesson.cutters || []).forEach(cutter => ids.delete(cutter.id));
   if (state.showCutter && state.activeCutterId) ids.add(state.activeCutterId);
   return [...ids];
 }

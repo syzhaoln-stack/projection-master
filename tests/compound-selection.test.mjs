@@ -113,7 +113,8 @@ test('a BRep face click overlays all three full drawings without rebuilding, ref
   const displayTarget = { closest(selector) { return selector === '[data-display-action]' ? { dataset: { displayAction: 'hidden-lines' } } : null; } };
   shell.handlers.get('click')[0]({ target: displayTarget });
   assert.equal(selectedOverlay.material.depthWrite, false, 'display options must not turn the selection overlay into opaque geometry');
-  assert.equal(selectedOverlay.material.opacity, 0.34);
+  assert.equal(selectedOverlay.material.opacity, 0.82, 'display options preserve the reading desk green tint');
+  assert.equal(selectedOverlay.material.color.getHex(), 0x21c9b2);
   assert.ok(overlays.slice(-3).every(item => item.showHidden === false));
   click(5, 5);
   assert.equal(root.getObjectByName('compound_selected_brep_face'), undefined, 'empty-space click clears the selection');

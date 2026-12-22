@@ -25,7 +25,7 @@
 @media(max-width:800px) and (orientation:portrait),(max-width:700px){
  #read-desk .rd-selection:has([data-r=face]),#read-desk .rd-selection:has([data-r=face-next]){max-width:100%;min-height:32px;padding:1px 5px;gap:6px;margin-bottom:3px}
  #read-desk .rd-selection [data-r=face]{padding:3px 8px}
- #read-desk .rd-selection:has([data-r=face]) [data-r=locate]{display:none}
+ #read-desk .rd-selection:has([data-r=face]) [data-r=locate]{display:inline-flex}
  #read-desk .rd-selection [data-r=face-exit]{padding:3px}
  #read-desk .rd-selection [data-r=face-exit] svg{display:block}
  #read-desk .rd-selection:has([data-r=face]):not(:has([data-r=variant])) small{display:none}
@@ -62,4 +62,22 @@
  #read-desk .rd-top{padding-top:3px}
  #read-desk .rd-tools{padding-top:2px}
  #read-desk .rd-selection:has([data-r=face]),#read-desk .rd-selection:has([data-r=face-next]){min-height:26px;margin-bottom:0}
+}
+#read-desk .rd-selection [data-r=part]{border-color:#8ccabe;background:#f4fffc;font-weight:600}
+#read-desk .rd-selection [data-r=part]:hover{background:#d2f6ee}
+#read-desk .rd-selection [data-r=part].is-on{background:#c4eee5}
+@media(max-width:1220px){
+ #read-desk .rd-selection:has([data-r=part]) button{padding-inline:5px}
+ #read-desk .rd-selection:has([data-r=part]) .pi{display:none}
+ #read-desk .rd-selection:has([data-r=part]) [data-r=face-exit] svg{display:block}
+}
+@media(max-width:1010px){
+ #read-desk .rd-selection:has([data-r=part]){padding-left:6px;gap:4px}
+ #read-desk .rd-selection:has([data-r=part]) button{font-size:12px}
+ #read-desk .rd-selection:has([data-r=part]) b{font-size:13px}
+}
+@media(max-width:365px){
+ #read-desk .rd-selection:has([data-r=part]) b{font-size:12px}
+ #read-desk .rd-selection:has([data-r=part]){gap:2px}
+ #read-desk .rd-selection:has([data-r=part]) button{padding-inline:3px}
 }

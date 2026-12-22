@@ -6,6 +6,8 @@ import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeomet
 import { syncFaces, syncLines } from 'replicad-threejs-helper';
 import { createFaceSelection, disposeFaceSelection, isVisibleModelMesh } from './projection-selection.js';
 import { auditLessonWithExactKernel } from './replicad-kernel-client.js?v=8.3.0';
+import {faceBook} from './reading/face-map.js';
+import {nextCut} from './reading/cut-plan.js';
 import {setupCompoundSheet} from './compound-sheet.js';
 import {featureLines,setLineWeight} from './reading/feature-lines.js';
 import {bindConstructionDemo,holeOrder,holeProgress,isHoles,stepButtons,taskPlan} from './compound-task-guide.js';
@@ -1298,7 +1300,7 @@ export function createCompoundProjectionLab({
     image.dataset.compoundSelection = view;
     image.alt = '';
     image.setAttribute('aria-hidden', 'true');
-    image.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent;pointer-events:none;z-index:2;display:none';
+    image.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent;pointer-events:none;z-index:2;display:none;mix-blend-mode:multiply';
     baseImage.parentElement.append(image);
     selectionImages.set(view, image);
     return image;
@@ -1352,8 +1354,11 @@ export function createCompoundProjectionLab({
     }
     clearFaceSelection({ render: false });
     faceSelection = selection;
+    const book = faceBook(exactKernelAudit.result?.renderMesh?.faces);
+    const selected = book?.select(book.byTriangle(faceIndex));
+    if (selected) selection.studyViews = selected.views;
     faceSelectionOverlay = new THREE.Mesh(selection.geometry, new THREE.MeshBasicMaterial({
-      color: 0xe78a17, transparent: true, opacity: 0.34, depthTest: true, depthWrite: false,
+      color: 0x21c9b2, transparent: true, opacity: 0.82, depthTest: true, depthWrite: false,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
     }));
     faceSelectionOverlay.name = 'compound_selected_brep_face';
@@ -1363,7 +1368,7 @@ export function createCompoundProjectionLab({
     object.add(faceSelectionOverlay);
     syncSelectionImages();
     renderObservationTools();
-    setStatus?.(`已选中实体的一个面：三视图同步高亮，${state.display.showHidden !== false ? '被遮挡轮廓以虚线标出' : '隐藏线已关闭，仅强调可见部分'}；再次点击此面或空白处可取消。`);
+    setStatus?.('绿色表示选中面的投影范围。深色可见，浅色被挡住。再次点击此面或空白处可取消。');
     return true;
   }
 
@@ -1907,7 +1912,12 @@ export function createCompoundProjectionLab({
       ? '<span class="mobile-study-prompt">找到底板的两个圆角</span><span class="paper-study-prompt">'+headline+'</span>' : headline;
     const prompt=opening
       ? '<span class="mobile-study-prompt">点<button type="button" data-open-sheet>三视图</button>，在俯视图里找圆角。</span><span class="paper-study-prompt">'+detail+'</span>' : detail;
-    const html = `<h3>${caption}</h3><p>${prompt}</p>${holeProgress(plan,state.appliedCutters)}`;
+    const next = plan.kind!=='restore'&&nextCut(lesson,state);
+    const study = plan.kind==='restore' ? '' : `<div class="task-direct">
+      <button type="button" data-study-open="face">看面投影</button>
+      ${next?`<button type="button" data-study-open="cut" title="先调刀，预览后再切除">移动切刀</button>`:''}
+    </div>`;
+    const html = `<h3>${caption}</h3><p>${prompt}</p>${holeProgress(plan,state.appliedCutters)}${study}`;
     if (dom.stageNote.dataset.copy !== html) {
       dom.stageNote.innerHTML = html;
       dom.stageNote.dataset.copy = html;
@@ -2614,7 +2624,7 @@ export function createCompoundProjectionLab({
     const hit = raycaster.intersectObjects(latestModelRoot.children, true).find(candidate => {
       const component = componentForObject(candidate.object);
       if (!component?.visible || !candidate.object.visible) return false;
-      if (candidate.object.userData?.booleanTool) return Boolean(dom.booleanCard?.open);
+      if (candidate.object.userData?.booleanTool) return state.showCutter && !state.isolatedComponent;
       if (!dom.assemblyCard?.open) return false;
       const part = assemblyPartDefinition(component.userData.chapter5Id);
       return Boolean(part && component.userData.assemblyPart && !component.userData.assemblyFixed && assemblyPartAvailable(part));
@@ -2631,6 +2641,7 @@ export function createCompoundProjectionLab({
     else selectAssemblyPart(assemblyPart.id);
     const definition = cutter || assemblyPart;
     const plane = planeForCutter(definition, component);
+    if (hit.point) plane.setFromNormalAndCoplanarPoint(plane.normal,hit.point);
     const startPoint = new THREE.Vector3();
     if (!raycaster.ray.intersectPlane(plane, startPoint)) return;
     invalidateExactKernel();
@@ -2641,11 +2652,13 @@ export function createCompoundProjectionLab({
       assemblyPart,
       plane,
       startPoint,
+      mirror: cutter?.id === 'cut-q' && hit.point.z < 0 ? -1 : 1,
       startValues: cutter ? { ...cutterValues(cutter.id) } : { ...assemblyOffset(assemblyPart.id) }
     };
     controls.enabled = false;
     rendererElement.setPointerCapture?.(event.pointerId);
     rendererElement.classList.add(cutter ? 'is-dragging-cutter' : 'is-dragging-component');
+    event.stopImmediatePropagation?.();
     event.preventDefault();
   }
 
@@ -2676,8 +2689,8 @@ export function createCompoundProjectionLab({
       return;
     }
     const values = state.cutterValues[drag.cutter.id];
-    drag.cutter.axes.forEach(axis => {
-      const axisDelta = axis.id === 'x' ? delta.x : axis.id === 'y' ? delta.y : delta.z;
+    drag.cutter.axes.filter(axis=>drag.cutter.dragPlane.includes(axis.id)).forEach(axis => {
+      const axisDelta = axis.id === 'x' ? delta.x : axis.id === 'y' ? delta.y : delta.z * drag.mirror;
       const raw = drag.startValues[axis.id] + axisDelta;
       values[axis.id] = Number(clamp(raw, axis.min, axis.max).toFixed(lesson.id==='example-5-1'?2:3));
     });
@@ -2917,7 +2930,7 @@ export function createCompoundProjectionLab({
       }
       renderQuestion();
     }, eventOptions);
-    rendererElement?.addEventListener('pointerdown', startCutterDrag, eventOptions);
+    rendererElement?.addEventListener('pointerdown', startCutterDrag, {...eventOptions,capture:true});
     rendererElement?.addEventListener('pointerdown', startPointPick, eventOptions);
     rendererElement?.addEventListener('pointerdown', startFacePick, eventOptions);
     rendererElement?.addEventListener('pointermove', moveCutterDrag, eventOptions);
@@ -3151,7 +3164,70 @@ export function createCompoundProjectionLab({
     return { restored: true, context: getAiContext() };
   }
 
+  // The teaching handle moves a draft. Keep the current B-rep and print
+  // source intact until both the cut and its three projections are verified.
+  const approvedCuts = new WeakMap();
+  async function previewTeachingCut(id, values) {
+    const plan = nextCut(lesson, state);
+    if (!plan || id !== plan.id || !exactKernelResultReady()) throw new Error('请先回到本步形体。');
+    const before = exactKernelStateKey();
+    const payload = exactKernelPayload();
+    const next = { ...state.cutterValues[id] };
+    for (const axis of plan.axes) {
+      const v = values[axis.id];
+      if (!Number.isFinite(v) || v < axis.min - 1e-8 || v > axis.max + 1e-8)
+        throw new Error('刀具位置超出本步的移动范围。');
+      next[axis.id] = v;
+    }
+    payload.visibleComponents = [...lesson.stages[plan.nextIndex].visible];
+    payload.cutterValues[id] = next;
+    payload.appliedCutters = plan.applied;
+    const source = await auditKernel(payload);
+    if (!source?.facts?.passed || !source?.projections || !source?.renderMesh)
+      throw new Error('当前切法未通过形体核对，请移近教材位置再试。');
+    const proposal = { source };
+    approvedCuts.set(proposal, { plan, before, next });
+    return proposal;
+  }
+
+  function commitTeachingCut(proposal) {
+    const record = approvedCuts.get(proposal);
+    if (!record || record.before !== exactKernelStateKey() || !exactKernelResultReady())
+      throw new Error('形体已变化，请重新预览这次切除。');
+    const {plan, next} = record;
+    approvedCuts.delete(proposal);
+    invalidateExactKernel();
+    state.stageIndex = plan.nextIndex;
+    state.cutterValues[plan.id] = next;
+    state.appliedCutters = plan.applied;
+    state.activeCutterId = nextCut(lesson, state)?.id || plan.id;
+    state.showCutter = false;
+    state.selectedAnswer = null;
+    state.evaluated = false;
+    if (dom.booleanCard) dom.booleanCard.open = false;
+    renderAll();
+    rebuildCurrentModel({ exact: false });
+    exactKernelAudit = { status: 'passed', stage: '', key: exactKernelStateKey(), result: proposal.source, error: '' };
+    proposal.source.facts.visualInstalled = installExactKernelVisual(proposal.source.renderMesh);
+    syncProjectionImages();
+    syncKernelStatus();
+    renderObservationTools();
+    return plan.nextIndex;
+  }
+
+  function restoreTeachingHoles(ids) {
+    if (lesson.id !== 'example-5-1' || !ids.length || ids.some(id => !holeOrder.includes(id))) return;
+    state.stageIndex = 3;
+    state.appliedCutters = [...new Set(ids)];
+    state.activeCutterId = nextCut(lesson, state)?.id || ids.at(-1);
+    state.showCutter = false;
+    refreshTask();
+  }
+
   const controller = {
+    previewTeachingCut,
+    commitTeachingCut,
+    restoreTeachingHoles,
     buildCurrentModel,
     enter,
     leave,

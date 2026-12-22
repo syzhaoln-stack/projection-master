@@ -16,7 +16,7 @@ export function sheetLayout(projections,width,height,focus=''){
     throw new Error('三个视图比例不一致，请重新计算。');
   }
   // Solve one scale for the entire sheet, including asymmetric parts.
-  const small=width<490,pad=small?11:22,gap=small?22:52,label=small?25:35;
+  const small=width<490,pad=small?6:22,gap=small?24:52,label=small?24:35;
   const fw=focus?projections[focus].frame[2]:f[2]+s[2];
   const fh=focus?projections[focus].frame[3]:f[3]+t[3];
   const w=width-2*pad-(focus?0:gap),h=height-label-(focus?0:label+pad)-2*pad;

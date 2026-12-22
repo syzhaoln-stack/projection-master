@@ -5,6 +5,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
+import {cutHandle} from './cutter-handle.js';
 import {MeshBVH,acceleratedRaycast} from 'three-mesh-bvh';
 import {directions,views,project,rayOrigin,nearEdges,edgesOnSheet,landmark} from './projection.js';
 
@@ -53,6 +54,11 @@ export function createStudyScene(host,onSelect){
     const a=V(...p).project(cam);
     return [(a.x+1)*w/2,(1-a.y)*h/2];
   };
+  const cutter=cutHandle({host,dom,scene,cam,screen});
+  function showCut(draft,cut){
+    cutter.show(draft,cut);
+    request();
+  }
   function blocked(point,toward){
     const v=V(...toward);
     ray.set(V(...point).addScaledVector(v,span*.00065),v);
@@ -67,7 +73,7 @@ export function createStudyScene(host,onSelect){
     tag.textContent=key?{front:'正对主视图',top:'正对俯视图',side:'正对左视图'}[key]:'空间观察';
     host.dataset.aligned=key||'iso';
     shadow.visible=!key&&dir.z>.08;
-    renderer.render(scene,cam);
+    renderer.render(scene,cam);cutter.place();
     marker.hidden=!picked;
     if(picked){
       const [x,y]=screen(picked.point);
@@ -114,7 +120,7 @@ export function createStudyScene(host,onSelect){
   function emphasize(value) {
     if (bold===value) return;
     bold=value;
-    if(outline)setLineWeight(outline,bold);
+    if(outline){setLineWeight(outline,bold);if(body?.material.transparent)outline.material.opacity=.32;}
     request();
   }
   function resize(){
@@ -126,8 +132,8 @@ export function createStudyScene(host,onSelect){
     fit();
   }
   new ResizeObserver(resize).observe(host);resize();
-  function attach(source){
-    const keepView=sharedFrame&&source.facts?.commonFrame;
+  function attach(source,retain=false){
+    const keepView=retain||sharedFrame&&source.facts?.commonFrame;
     sharedFrame=!!source.facts?.commonFrame;
     free(shape);free(selection);picked=null;marker.hidden=true;
     faces=faceBook(source.renderMesh.faces);
@@ -190,18 +196,24 @@ export function createStudyScene(host,onSelect){
     const groups=hit.groups||[hit.group];
     const indices=[];
     for(const g of groups)for(let i=g.start;i<g.start+g.count;i++)indices.push(base.index.getX(i));
-    for(const behind of [true,false]){
+    for(const behind of hit.mesh?[false]:[true,false]){
       // Give each overlay its own buffers so clearing it cannot dispose the body.
       const xyz=[],normals=[];
       const positions=base.getAttribute('position'),normal=base.getAttribute('normal');
-      for(const i of indices){
+      if(hit.mesh){
+        const {vertices:v,normals:n,triangles}=hit.mesh;
+        for(const i of triangles){
+          xyz.push(v[3*i],v[3*i+1],v[3*i+2]);
+          normals.push(n[3*i],n[3*i+1],n[3*i+2]);
+        }
+      }else for(const i of indices){
         xyz.push(positions.getX(i),positions.getY(i),positions.getZ(i));
         normals.push(normal.getX(i),normal.getY(i),normal.getZ(i));
       }
       const geometry=new T.BufferGeometry();
       geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
       geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
-      const params={color:behind?0x2eeed4:0x20c9b2,depthWrite:false,side:T.DoubleSide,
+      const params={color:behind?0x2eeed4:0x20c9b2,depthWrite:!!hit.mesh,side:T.DoubleSide,
         depthFunc:behind?T.GreaterDepth:T.LessEqualDepth,transparent:true,
         opacity:behind?.23:.94,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2};
       const ink=new T.Mesh(geometry,behind?new T.MeshBasicMaterial(params):new T.MeshStandardMaterial({...params,roughness:.65,metalness:.03}));
@@ -216,6 +228,16 @@ export function createStudyScene(host,onSelect){
   }
   function highlight(hit){
     free(selection);picked=hit;
+    if(body){
+      const part=!!hit?.mesh;
+      const mat=body.material;
+      if(mat.transparent!==part){
+        mat.transparent=part;mat.opacity=part?.19:1;
+        mat.depthWrite=!part;mat.needsUpdate=true;
+        setLineWeight(outline,bold);
+        if(part)outline.material.opacity=.32;
+      }
+    }
     if(hit?.group){picked=null;marker.hidden=true;inkFace(hit);request();return hit;}
     if(hit?.kind==='edge'){
       const line=edges[hit.edge].points.flat();
@@ -264,7 +286,7 @@ export function createStudyScene(host,onSelect){
   dom.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
   dom.addEventListener('pointercancel',()=>{down=null;});
   dom.addEventListener('pointerup',e=>{
-    if(!down||!body||e.button!==0||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+    if(cutter.active()||!down||!body||e.button!==0||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
     down=null;
     const box=dom.getBoundingClientRect();
     ray.setFromCamera({x:2*(e.clientX-box.left)/box.width-1,y:1-2*(e.clientY-box.top)/box.height},cam);
@@ -285,5 +307,5 @@ export function createStudyScene(host,onSelect){
     cam.position.sub(controls.target).applyAxisAngle(axis,['ArrowLeft','ArrowUp'].includes(e.key)?.15:-.15).add(controls.target);
     controls.update();
   });
-  return {attach,highlight,orient,zoom,resize,emphasize,pickDrawing,presentFace,aimed,mark:q=>landmark(edges,q)};
+  return {attach,showCut,highlight,orient,zoom,resize,emphasize,pickDrawing,presentFace,aimed,mark:q=>landmark(edges,q)};
 }

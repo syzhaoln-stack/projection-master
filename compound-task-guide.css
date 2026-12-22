@@ -101,3 +101,12 @@
  #compound-shell .compound-step-card #compound-stage-note{padding-top:6px}
  #compound-shell .compound-step-card #compound-stage-note h3{margin-bottom:2px}
 }
+#compound-shell #compound-stage-note .task-direct{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+#compound-shell #compound-stage-note .task-direct button{font:600 13px/1.3 "Microsoft YaHei UI",sans-serif;padding:7px 12px;color:#046252;border:1px solid #b8e4d9;background:#eefffb;cursor:pointer;border-radius:8px;min-height:32px}
+#compound-shell #compound-stage-note .task-direct [data-study-open=cut]{background:#fff4d3;border-color:#f2cb78;color:#774000}
+#compound-shell #compound-stage-note .task-direct button:hover{filter:brightness(.96)}
+#compound-shell #compound-stage-note .task-direct button:focus-visible{outline:2px solid #2561c6;outline-offset:2px}
+@media(max-width:850px){
+ #compound-shell #compound-stage-note .task-direct{margin-top:6px}
+ #compound-shell #compound-stage-note .task-direct button{padding:4px 9px}
+}

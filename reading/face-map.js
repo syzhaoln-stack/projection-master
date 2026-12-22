@@ -177,7 +177,7 @@ export function projectionInk(p,view,compact=false){
  // deliberately behind the engineering ink and never changes its line type.
  const line=p.kind==='line'||p.kind==='curve';
  const tint=p.tint;
- const base=`<path data-face-view="${view}" data-image="${p.kind}" d="${p.d}" fill="${line?'none':'#1dc5a7'}" fill-opacity="${tint?.20:.43}" fill-rule="nonzero" stroke="${line?'#1ac4aa':'#0b957c'}" stroke-opacity="${line?.66:.44}" stroke-width="${line?(compact?5.2:7):1.05}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`;
+ const base=`<path data-face-view="${view}" data-image="${p.kind}" d="${p.d}" fill="${line?'none':'#1dc5a7'}" fill-opacity="${tint?.20:.43}" fill-rule="nonzero" stroke="${line?'#1ac4aa':'#0b957c'}" stroke-opacity="${line?.61:p.kind==='part'?0:.44}" stroke-width="${line?(compact?5.2:7):1.05}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`;
  return base+(tint?.d?`<path data-face-visible="${view}" d="${tint.d}" transform="${tint.transform}" fill="#0bb69d" fill-opacity=".40" fill-rule="nonzero" pointer-events="none"/>`:'');
 }
 export function explainSurface(pick){

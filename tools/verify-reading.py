@@ -231,6 +231,8 @@ def compound():
                 rd('clean')
                 assert not see('.rd-pin').is_visible()
                 see('.rd-canvas canvas').click()
+                assert p.locator('[data-face-view]').count()==3
+                rd('face-point')
                 picked()
                 shot('11_实体取点')
                 size(390,844)
@@ -671,7 +673,7 @@ def drilling():
             p.wait_for_timeout(200)
     solve(0)
     rd('clean')
-    see('.rd-canvas canvas').click()
+    see('.rd-canvas canvas').click(modifiers=['Shift'])
     assert '表面取点' in see('.rd-selection').inner_text()
     solve(1)
     rd('drill')
