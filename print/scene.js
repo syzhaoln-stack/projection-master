@@ -108,7 +108,7 @@ function updateHistory(target,s){
   if(target.userData.source!==file){
     clear(target);target.userData.source=file;
     if(file){
-      const {layers,bounds}=file,cx=(bounds[0]+bounds[2])/2,cy=(bounds[1]+bounds[3])/2;
+      const {layers,bounds}=file,cx=file.origin?.[0]??(bounds[0]+bounds[2])/2,cy=file.origin?.[1]??(bounds[1]+bounds[3])/2;
       for(let k=0;k<4;k++){
         const vertices=layers.reduce((n,l)=>n+l.paths[k].length/2,0);if(!vertices)continue;
         const xyz=new Float32Array(vertices*3),ends=new Uint32Array(layers.length+1);
@@ -125,17 +125,20 @@ function updateHistory(target,s){
       }
     }
   }
-  target.visible=s.mode==='paths'&&!!file&&!s.single;
+  const overlay=s.mode==='support'&&s.overlay&&file?.local;
+  target.visible=!!file&&(overlay||s.mode==='paths'&&!s.single);
   if(target.visible)for(const obj of target.children){
-    obj.visible=s.showKinds[obj.userData.kind];
-    obj.geometry.setDrawRange(0,obj.userData.ends[s.layer-1]);
+    const {kind,ends}=obj.userData;
+    obj.visible=overlay?kind>=2:s.showKinds[kind];
+    obj.material.opacity=overlay?(kind===3?.95:.68):.17;
+    obj.geometry.setDrawRange(0,overlay?ends.at(-1):ends[s.layer-1]);
   }
 }
 // Retain the segment buffers for the selected layer. Reveal the 4 feature
 // types in their original interleaved order, including subdivided arcs.
 function drawPath(target,s){
   const file=s.paths,selected=file.layers[s.layer-1];if(!selected)return;
-  const {bounds}=file,cx=(bounds[0]+bounds[2])/2,cy=(bounds[1]+bounds[3])/2;
+  const {bounds}=file,cx=file.origin?.[0]??(bounds[0]+bounds[2])/2,cy=file.origin?.[1]??(bounds[1]+bounds[3])/2;
   const cached=target.userData;
   if(cached.layer!==selected){
     clear(target);
@@ -155,10 +158,10 @@ function drawPath(target,s){
     });
     cached.tip=new T.Group();
     const cone=new T.Mesh(new T.CylinderGeometry(1.45,.21,2.6,12),
-      new T.MeshStandardMaterial({color:0xffb72c,roughness:.4,metalness:.23}));
+      new T.MeshStandardMaterial({color:0xffc43b,emissive:0x9c5200,roughness:.37,metalness:.15}));
     cone.rotation.x=Math.PI/2;cone.position.z=1.42;
     const collar=new T.Mesh(new T.CylinderGeometry(1.76,1.76,1.14,6),
-      new T.MeshStandardMaterial({color:0x334161,roughness:.5}));
+      new T.MeshStandardMaterial({color:0xff9900,emissive:0x754600,roughness:.5}));
     collar.rotation.x=Math.PI/2;collar.position.z=3.29;
     cached.tip.add(cone,collar);target.add(cached.tip);
     cached.cursor=0;cached.counts=[0,0,0,0];
@@ -254,7 +257,7 @@ export function createScene(host,{mark,onCamera}){
     frame=0;
     if(!s?.mesh||!host.clientWidth)return;
     cam.updateMatrixWorld();
-    baseGroup.visible=cam.position.z>ctrl.target.z+.01 && !s.single;
+    baseGroup.visible=cam.position.z>ctrl.target.z+.01 && (!s.single||s.byLine);
     shadow.visible=baseGroup.visible && !['layers','paths'].includes(s.mode);
     renderer.render(scene,cam);
     cube.innerHTML=viewCube(cam);axis.innerHTML=axes(cam);
@@ -310,7 +313,7 @@ export function createScene(host,{mark,onCamera}){
     if(s.mode!=='paths'){clear(cutGroup);cutGroup.userData={};}
     updateHistory(historyGroup,s);
     const path=s.mode==='paths',layer=s.mode==='layers';
-    body.visible=!path&&(!layer||!s.single);
+    body.visible=path?s.byLine&&s.paths.local:(!layer||!s.single);
     const z=layerZ(s);
     body.material.uniforms.ceiling.value=layer?z:1e9;
     if(path && s.paths)drawPath(cutGroup,s);
@@ -338,8 +341,8 @@ export function createScene(host,{mark,onCamera}){
     const m=body.material;
     m.uniforms.pitch.value=s.cfg.layer;
     m.uniforms.ink.value=pigments[s.color].map(v=>V(...v));
-    m.transparent=s.mode==='risk'||s.xray;
-    m.uniforms.alpha.value=m.transparent?(s.xray?.28:.41):1;
+    m.transparent=s.mode==='risk'||s.xray||s.byLine;
+    m.uniforms.alpha.value=s.byLine?.105:m.transparent?(s.xray?.28:.41):1;
     m.depthWrite=!m.transparent;
     if(m.userData.previous!==m.transparent){m.needsUpdate=true;m.userData.previous=m.transparent;}
     clear(detail);
@@ -352,7 +355,7 @@ export function createScene(host,{mark,onCamera}){
       detail.add(ring);
     }
     if(s.mode==='risk'||s.mode==='support'&&s.showRisk)drawRisk(detail,s);
-    if(s.mode==='support')drawSupports(detail,s);
+    if(s.mode==='support'&&!s.overlay)drawSupports(detail,s);
     if(s.mode==='support'||s.mode==='risk')drawMarks(detail,s);
     if(s.showJoin && s.part.adaptation && s.cfg.pose==='base' && s.cfg.spin===0){
       const q=mesh.scale;

@@ -1,8 +1,10 @@
 import {specimenLog,specimenCsv} from './fit.js';
+import {stepPath} from '../assembly/dimensions.js';
 import {normal,prepareMesh} from './geometry.js';
 import {brands,devices,materials,surfaces,supportNames,formatSize,formatTime,fmt} from './profiles.js';
 import {POSES} from './geometry.js';
-import {zipSync,unzipSync,strToU8,strFromU8,unzlibSync} from 'three/addons/libs/fflate.module.js';
+import {archiveEntries} from './archive.js';
+import {zipSync,strToU8,strFromU8,unzlibSync} from 'three/addons/libs/fflate.module.js';
 import catalog from '../textbook-mechanical-contract.json' with { type:'json' };
 
 export const examples=['textbook51','textbook55','textbook56','textbookFlange','textbookKeyedShaft',
@@ -79,14 +81,14 @@ export function recordFor(s) {
   const d=devices[cfg.device],m=materials[cfg.material];
   return {
     format:'mechanical-print-lab/1', model:part.name, id:part.id, drawing:part.figure,
-    sourceKey:part.key, sourceUnitMm:cfg.unit, component:part.component, objects:part.items?.map(({id,name,size,pose,note})=>({id,name,size,pose,note})), assembly:part.assembly, spinDegrees:90*cfg.spin, poseAxes:POSES.find(p=>p.id===cfg.pose).axes,
+    sourceKey:part.key, sourceUnitMm:cfg.unit, component:part.component, radialClearanceMm:part.gap, objects:part.items?.map(({id,name,size,pose,note})=>({id,name,size,pose,note})), assembly:part.assembly, spinDegrees:90*cfg.spin, poseAxes:POSES.find(p=>p.id===cfg.pose).axes,
     dimensionalBasis:part.dimensionStatus, printAdaptation:part.adaptation, sizeMm:mesh.size,
     sourceParameters:part.parametersUsed, device:d.name, brand:brands[d.brand].name,
     material:m.product, settings:cfg, estimated:metrics,
     pose:POSES.find(p=>p.id===cfg.pose).label,
     overhangProjectedMm2:faces.area,plateContactMm2:faces.footprint,
     supportPreviewCount:cfg.support==='off'?0:support.columns.length,health:mesh.health,checks:check,
-    slice:s.paths?{...s.paths.summary,source:s.paths.local?'本机通用切片':'外部文件，未核对匹配'}:null,
+    slice:s.paths?{...s.paths.summary,source:s.paths.recorded?'教学预录切片':s.paths.local?'本机通用切片':'外部文件，未核对匹配'}:null,
     measuredMm:s.measurements,
     trial:part.specimen?specimenLog(part.specimen,s.trial?.axis,s.trial?.holes,s.trial?.feel):undefined,
     scope:'仅供教具试制。基础 3MF / STL 只含摆放后的几何。另在目标切片器中设置机型、耗材和支撑，复核单位及路径。'
@@ -95,7 +97,7 @@ export function recordFor(s) {
 export function comparisonRows(info){
   const c=info.settings,d=devices[c.device],e=info.estimated;
   return [
-    ['零件',info.model],['摆放',info.pose+' · 平台旋转 '+c.spin*90+'°'],['外廓',formatSize(info.sizeMm)],
+    ['零件',info.model],...(info.radialClearanceMm?[['单边径向间隙',info.radialClearanceMm.toFixed(2)+' mm']]:[]),['摆放',info.pose+' · 平台旋转 '+c.spin*90+'°'],['外廓',formatSize(info.sizeMm)],
     ['设备',info.brand+' '+d.name],['缩放 / 底边',fmt(c.scale)+'% · '+fmt(c.brim)+' mm'],['喷嘴',c.nozzle+' mm'],['材料',info.material],
     ['层高',c.layer.toFixed(2)+' mm'],['估算层数',e.layers+' 层'],['壁圈 / 填充',c.walls+' 圈 · '+c.fill+'%'],
     ['打印板',surfaces[c.surface]],['喷嘴 / 热床',c.temp+' / '+c.plate+' °C'],['参考线速度',c.speed+' mm/s'],
@@ -145,9 +147,35 @@ export function saveAs(name,bytes,type='application/octet-stream'){
   const a=document.createElement('a');a.href=href;a.download=name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);
 }
-export function packKit(s,photo){
+// Geometry in the design coordinate frame is kept separate from the posed,
+// scaled STL/3MF so the originals can be measured or edited in CAD.
+export function designSteps(part){
+  if(examples.some(p=>p.id===part.id))return [[part.name,'./parts/'+part.id+'.step']];
+  if(part.specimen)return [['四孔试板','./specimens/'+part.specimen+'-plate.step'],
+    ['配合销轴','./specimens/'+part.specimen+'-pin.step']];
+  if(part.assembly){
+    const parts=part.items||[{id:part.component,name:part.name}];
+    return parts.map(p=>[p.name,stepPath(part.assembly,p.id,part.gap)]);
+  }
+  return [];
+}
+export async function getDesignFiles(part){
+  const files=designSteps(part);
+  if(!files.length)return {};
+  const entries=await Promise.all(files.map(async([name,url])=>{
+    const r=await fetch(url);
+    if(!r.ok)throw new Error('STEP 原件载入失败，请重新构建或单独导出 3MF。');
+    const bytes=new Uint8Array(await r.arrayBuffer());
+    if(!strFromU8(bytes.subarray(0,16)).startsWith('ISO-10303-21'))throw new Error('未读到 STEP 原件，请检查构建资源。');
+    return ['设计坐标 STEP/'+name+'.step',bytes];
+  }));
+  return Object.fromEntries(entries);
+}
+export function packKit(s,photo,originals={}){
   const plan=recordFor(s);
   return zipSync({
+    ...originals,
+    ...(Object.keys(originals).length?{'设计坐标 STEP/使用说明.txt':strToU8('本文件夹使用教具建模坐标，尺寸为毫米，未应用网页打印缩放和落板姿态。多件套保留装配位置，导入同一文档可对照配合。打样请打开外层的排盘 3MF，按工艺单在目标软件中重新切片。')}:{}),
     'part.3mf':threeMF(s.mesh,s.part.name,devices[s.cfg.device].bed,s.part.items),'part-mm.stl':stlBytes(s.mesh),
     '工艺单.html':strToU8(reportHTML(s,photo)),
     '方案.json':strToU8(JSON.stringify(plan,null,2)),
@@ -156,13 +184,9 @@ export function packKit(s,photo){
   },{level:5});
 }
 export function unpackGcode(bytes){
-  let found=0;
-  const paths=unzipSync(bytes,{filter:file=>{
-    if(!/^(Metadata\/)?(plate_\d+|[^/]+)\.gcode$/i.test(file.name)) return false;
-    if(file.originalSize>48*1024*1024) throw new Error('压缩包内路径超过 48 MB。');
-    if(++found>1) throw new Error('请只导出一块打印板的 G-code。');
-    return true;
-  }});
-  if(!found)throw new Error('未找到可读路径，请导入已切片的单盘 .gcode.3mf 或文本 G-code。');
-  return strFromU8(Object.values(paths)[0]);
+  const files=archiveEntries(bytes).filter(f=>/^(Metadata\/)?[^/]+\.gcode$/i.test(f.name));
+  if(!files.length)throw new Error('未找到可读路径，请导入已切片的单盘 .gcode.3mf 或文本 G-code。');
+  if(files.length>1)throw new Error('请只导出一块打印板的 G-code。');
+  if(files[0].size>48*1024*1024)throw new Error('压缩包内路径超过 48 MB。');
+  return strFromU8(files[0].read());
 }

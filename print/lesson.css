@@ -1,0 +1,100 @@
+.lesson-active :is(#print-lab,#pl-assembly) .pl-header{display:none}
+.course-band{position:relative;flex:none;background:#fff;z-index:26;box-shadow:0 2px 8px #19376208}
+.course-line{display:flex;align-items:center;gap:25px;padding:12px 25px;min-height:68px}
+.course-line>button,.course-buttons{display:flex;align-items:center;gap:8px}
+:is(#print-lab,#pl-assembly) .course-line>button{font-size:15px;font-weight:650;gap:9px;color:#164caf}
+.course-line>button b{background:#eaf1ff;padding:4px 8px;border-radius:6px;font:600 13px var(--mono)}
+.course-index{display:flex;gap:3px;height:4px}
+.course-index i{flex:1;background:#e2eaf4}
+.course-index i.seen{background:#92b5f9}
+.course-index i.now{background:#225fe7}
+.course-copy{flex:1;min-width:0}
+.course-copy strong{font-size:16px}
+.course-copy [data-fit]{display:inline-block;margin-left:10px;vertical-align:1px;font:600 13px var(--mono);color:#036c5b}
+.course-copy p{margin:3px 0 0;color:#475e76;font-size:13px;line-height:1.55}
+:is(#print-lab,#pl-assembly) .course-buttons button{font-size:13px;padding:0 14px;color:#415d7d;height:38px;border:1px solid #d9e3ef}
+:is(#print-lab,#pl-assembly) .course-buttons [data-course="next"]{background:#215de3;color:#fff;border-color:#215de3}
+:is(#print-lab,#pl-assembly) .course-buttons [data-course="exit"]{border-color:transparent}
+.course-band[aria-busy]{opacity:.67;pointer-events:none}
+.course-pop{position:absolute;z-index:1;left:18px;top:calc(100% + 6px);border:1px solid #dde7f1;background:white;max-height:calc(100dvh - 100px);width:min(480px,calc(100% - 36px));padding:19px 20px;border-radius:15px;box-shadow:0 16px 50px #122f5326;overflow:auto}
+.course-pop h3{font-size:18px;margin:0}
+.course-pop p{margin:10px 0 16px;line-height:1.7;color:#435d7b}
+.course-pop>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.course-pop small{font-size:12px;color:#516681}
+:is(#print-lab,#pl-assembly) .course-pop button{justify-content:flex-start;border:1px solid #dde6f1;height:40px;padding:0 10px;font-size:13px}
+:is(#print-lab,#pl-assembly) .course-pop button[aria-current="step"]{background:#edf4ff;color:var(--blue);border-color:#5c91f5}
+.course-pop b{font:600 12px var(--mono);color:var(--blue)}
+@media(max-width:980px){
+ .course-line{gap:14px;padding:10px 14px}
+ :is(#print-lab,#pl-assembly) .course-buttons button{padding:0 9px}
+ .course-buttons span{display:none}
+}
+@media(max-width:800px){
+ .lesson-active :is(#print-lab,#pl-assembly){--course-height:48px}
+ .course-band{order:20;display:flex;flex-direction:column-reverse;box-shadow:0 -3px 12px #1d36590e}
+ .course-line{min-height:45px;padding:6px 10px;gap:8px}
+ .course-copy strong{font-size:14px}
+ .course-copy p,.course-line>button span,.course-buttons [data-course=next] .pi{display:none}
+ .course-line>button b{font-size:12px;padding:4px 5px}
+ .course-copy [data-fit]{font-size:11px;margin-left:6px}
+ .course-index{height:3px}
+ .course-pop{top:auto;bottom:calc(100% + 3px);left:6px;width:calc(100% - 12px);max-height:calc(100dvh - 72px);padding:16px}
+ .course-buttons{gap:5px}
+ :is(#print-lab,#pl-assembly) .course-pop button{font-size:12px;height:36px;padding-inline:6px}
+ :is(#print-lab,#pl-assembly) .course-line>button{gap:3px}
+ :is(#print-lab,#pl-assembly) .course-buttons button{height:34px;padding:0 8px}
+ :is(#print-lab,#pl-assembly) .course-buttons [data-course=exit]{padding:0 3px}
+ :is(#print-lab,#pl-assembly) .course-pop>div{grid-template-columns:repeat(auto-fit,minmax(142px,1fr))}
+}
+@media(max-width:377px){.course-copy [data-fit]{display:none}.course-copy strong{font-size:13px}}
+@media(max-height:510px) and (min-width:801px){
+ .course-copy p{display:none}.course-line{min-height:42px;padding-block:4px}
+}
+
+/* The project has one route. The regular application stays available on exit. */
+.lesson-active #print-lab :is(.pl-steps,.subject-links .swap,[data-action="previous"],.stage-actions [data-action="import"],[data-desk="assembly"]),
+.lesson-active #pl-assembly :is(.asm-models,[data-action="to-specimen"],[data-action="print-tray"],[data-action="print-part"],.asm-fit-choice,.asm-transfer),
+.lesson-active #print-lab:not([data-stage="3"]) .pl-next .step-actions,
+.lesson-active #print-lab:not([data-stage="3"]) .pl-next:not(:has(.note)),
+.lesson-active #print-lab .pl-next [data-action="prev-step"]{display:none}
+.lesson-active #print-lab .pl-next .note{margin:0}
+.lesson-active #pl-assembly :is(.asm-foot,.asm-modes,.asm-peek) button.primary,
+.lesson-active #pl-assembly .asm-peek button.chosen,
+.lesson-active #print-lab .step-actions button.primary{color:#184fbf;border:1px solid #a7c4ff;background:#eef4ff;box-shadow:none}
+.lesson-active #pl-assembly .asm-foot .primary:hover,.lesson-active #print-lab .step-actions button.primary:hover{background:#d9e7ff}
+.lesson-active :is(#print-lab,#pl-assembly) .course-sample{color:#1856c8;font-size:13px;display:inline-flex;align-items:center;gap:3px;text-decoration:underline;text-underline-offset:2px}
+.lesson-active #pl-assembly[data-course="1"].asm-preview :is(.asm-modes,.asm-peek,.asm-foot,.asm-dock [data-action="preview"]),
+.lesson-active #pl-assembly[data-course="8"][data-mode="operate"] .asm-foot [data-action="mode"],
+.lesson-active #pl-assembly .asm-modes,.lesson-active #pl-assembly[data-mode="inspect"] .asm-peek{display:none}
+.lesson-active #pl-assembly .asm-top{grid-template-columns:1fr auto}
+.lesson-active #pl-assembly .asm-rail .asm-part-head{grid-column:1/-1}
+.lesson-active #pl-assembly .asm-part-head:first-of-type{margin-top:12px}
+.course-task{display:none}
+#print-lab .playback [data-action="by-line"]{border:1px solid #96b6ff}
+@media(max-width:800px){
+ .lesson-active :is(#print-lab,#pl-assembly){--course-height:74px}
+ .lesson-active .course-band{padding-bottom:env(safe-area-inset-bottom)}
+ .course-task{display:flex;align-items:center;justify-content:center;gap:6px;order:1;line-height:17px;min-height:23px;padding:5px 7px 0;color:#475e78;font-size:12px;text-align:center}
+ .course-index{order:2}
+ .course-line{order:0}
+ .lesson-active #print-lab .subject-links{gap:9px}
+ .lesson-active :is(#pl-assembly,#print-lab) .course-sample{font-size:12px}
+ .lesson-active #pl-assembly .asm-foot{padding-bottom:6px}
+ .lesson-active #pl-assembly .asm-foot:empty{display:none}
+ .lesson-active #print-lab .stage-actions:not(:has([data-action="expand"]:not([hidden]))){display:none}
+}
+@media(max-width:500px){
+ .lesson-active #print-lab .stage-actions{display:none}
+ .lesson-active #print-lab .pl-stage-top{grid-template-columns:minmax(0,1fr) auto}
+ .lesson-active #print-lab .subject h1 button span{white-space:normal;text-overflow:clip}
+ .lesson-active #print-lab .subject .eyebrow{display:none}
+ .lesson-active #print-lab .subject h1{margin-top:1px}
+ .lesson-active #print-lab[data-view=paths] .pl-stage .subject h1{margin-top:2px;width:auto}
+ .lesson-active #print-lab[data-view=paths] .pl-stage .subject h1 button{max-width:100%}
+ .lesson-active #print-lab .subject h1 button{line-height:1.3}
+}
+@media(max-width:360px){
+ .lesson-active #print-lab .subject h1 button{font-size:13px}
+ .lesson-active #print-lab .subject-links [data-action="drawings"]{display:none}
+ .lesson-active #print-lab .view-modes button{padding-inline:5px}
+}

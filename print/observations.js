@@ -1,13 +1,17 @@
 // Keep only measured numbers and a small vocabulary. Never trust a read-back
 // record's markup, cached fit assessment or computed deviations.
+import {clearances,dimensions} from '../assembly/dimensions.js';
 import {devices,materials} from './profiles.js';
 import {specimenLog,feelOptions} from './fit.js';
 
 const key=dia=>'mechanical:fit:'+dia+':v2';
 const signature=c=>[c.device,c.surface,c.material,c.nozzle,c.layer,c.plate,c.temp,c.walls,
   c.fill,c.speed,c.brim,c.spin,c.support,c.threshold,c.plateOnly].join('|');
-export const referenceIndex=dia=>dia===6?1:2;
-export const referenceText=dia=>dia===6?'合页 Ø6.60 · 单边 0.30 mm':'滑轮 Ø8.70 · 单边 0.35 mm';
+export const referenceIndex=(dia,gap)=>clearances.includes(gap)?clearances.indexOf(gap):dia===6?1:2;
+export function referenceText(dia,gap){
+  const d=dimensions(dia===6?'hinge':'pulley',gap);
+  return (dia===6?'合页':'滑轮')+' Ø'+d.bore.toFixed(2)+' · 单边 '+d.gap.toFixed(2)+' mm';
+}
 export function observations(record,dia){
   const clean=(n,max)=>Number.isFinite(n)&&n>0&&n<=max?n:null;
   const measurements=[0,1,2].map(i=>clean(record?.measuredMm?.[i],9999));
@@ -42,11 +46,11 @@ export function saveTrial(dia,cfg,data){
     return true;
   }catch{return false;}
 }
-export function fitResult(dia){
+export function fitResult(dia,gap){
   const rec=stored(dia);
   if(!rec||!Object.hasOwn(devices,rec.device)||!Object.hasOwn(materials,rec.material)||!Number.isFinite(rec.layer))return '';
   const data=observations(rec,dia).trial;
-  const row=specimenLog(dia,data.axis,data.holes,data.feel).slots[referenceIndex(dia)];
+  const row=specimenLog(dia,data.axis,data.holes,data.feel).slots[referenceIndex(dia,gap)];
   if(row.radial==null&&!row.feel)return '';
   const source=devices[rec.device].name+' · '+materials[rec.material].name+' · '+rec.layer.toFixed(2)+' mm';
   const warning=row.radial!=null&&row.radial<=0||['无法插入','偏紧'].includes(row.feel);

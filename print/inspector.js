@@ -1,7 +1,7 @@
 import {btn,glyph,group,option,field,row,note,link,badge,tab} from './ui.js';
 import {icon,machineIcon} from './icons.js';
 import {brands,devices,materials,surfaces,supportNames,nozzlePresets,qualityLabels,layerRange,maxScale,formatTime,fmt,formatSize,sources} from './profiles.js';
-import {escapeText as esc} from './files.js';
+import {designSteps,escapeText as esc} from './files.js';
 import {POSES} from './geometry.js';
 import {pathLabels,pathColors} from './toolpath.js';
 const heading=(title,act='reset',label='重置',ic='reset')=>`<div class="step-title"><h2>${title}</h2>${btn(act,label,ic,'mini')}</div>`;
@@ -14,6 +14,7 @@ function setupPanel(s){
  const machine=btn('devices',`<div class="machine-img">${machineIcon(c.device,d.enclosed)}</div><span><b>${b.name} ${d.name}</b><small>${d.bed.join(' × ')} mm</small></span>${icon('down',17)}`,'','machine','aria-haspopup="dialog"');
  const heights=nozzlePresets[c.nozzle].map((n,i)=>option(s,'layer',n,`<b>${n.toFixed(2)}</b><small>${qualityLabels[i]}</small>`)).join('');
  return heading('打印准备')+
+   (s.part.assembly?btn('source','配合尺寸 · 单边 '+s.part.gap.toFixed(2)+' mm','measure','plain-wide'):'')+
    (s.part.specimen?note('试板 62 × 22 × 6 mm，销头 Ø13 mm，销轴总高 16 mm。点下方间隙，找对应孔。')+btn('trial','试配记录与 STEP','measure','plain-wide'):'')+
    group('打印设备',machine+`<div class="inline-row"><label>喷嘴直径</label><div class="segment mini-seg">${d.nozzles.map(v=>option(s,'nozzle',v,v.toFixed(1))).join('')}</div><span>mm</span></div>`,btn('spec','规格与限制','info','link-btn'))+
    group('打印材料',`<div class="segment materials">${Object.entries(materials).map(([id,item])=>option(s,'material',id,item.name)).join('')}</div>
@@ -33,13 +34,16 @@ function setupPanel(s){
 function supportPanel(s){
  const c=s.cfg,brand=brands[devices[c.device].brand];
  return (s.part.items?heading('摆放与支撑','source','分件尺寸','ruler')+
-   group('固定方向',`<p class="desc">各件按原大分开摆放。核对孔顶和接触面。${s.part.assembly==='hinge'?'两个轴套间的轴向间隙各 0.45 mm，约为 '+fmt(.45/c.layer,2)+' 个当前层高。请复查支撑痕和层高取整的影响。':''}</p>
+   group('固定方向',`<p class="desc">各件按原大分开摆放。核对孔顶和接触面。${s.part.assembly==='hinge'?'装配 Y 轴在排盘时转到打印 Z 轴。轴套端面间隙各 0.45 mm，约为 '+fmt(.45/c.layer,2)+' 个当前层高。检查支撑底脚有无落在配合面。仅从平台生长时需检查能否托住上轴套。':''}</p>
    ${btn('spin','平台旋转 90°','rotate','mini')}`):
    heading('摆放与支撑','poses','比较方向','compare')+
    group('落板方向',`<div class="segment orient">${POSES.map(p=>option(s,'pose',p.id,p.label)).join('')}</div>
     <div class="inline-row">${btn('spin','平台旋转 90°','rotate','mini')}<span class="spacer"></span><b>${c.spin*90}°</b></div>`,btn('challenge','先猜一猜','','link-btn')))+
+   (s.paths?.local?group('支撑与底边',`<div class="segment">${tab('overlay','示意柱',!s.overlay,'data-value="demo"')}${tab('overlay','切片结果',s.overlay,'data-value="read"')}</div>
+      <p class="desc">${s.paths.recorded?'预录切片':'本机通用切片'}，${s.paths.summary.supportLayers} 个挤出高度含支撑。底边设为 ${c.brim} mm。未应用手绘标记，基础 3MF 只保存几何。</p>`):
+     s.cap.slice?`<div class="overlay-button">${btn('slice-support',s.busy?'正在切片…':'切片检查支撑与底边','layers','plain-wide emph',s.busy||s.check.errors.length?'disabled':'')}</div>`:'')+
    group('支撑类型',`<div class="segment">${Object.entries(supportNames).map(([id,name])=>option(s,'support',id,name)).join('')}</div>
-    <p class="desc">${c.support==='tree'?'枝状分叉，适合分散的接触点。示意枝条不做避碰，请看实际路径。':c.support==='normal'?'下方连续托举，适合成片的悬空底面。橙色立柱示意受托位置。':'仍可查看悬垂面，留意孔顶和桥接。'}</p>
+    <p class="desc">${s.overlay?'显示 PrusaSlicer 返回的支撑和底边路径。更改参数后需重新切片。':c.support==='tree'?'枝状分叉，适合分散的接触点。示意枝条不做避碰，请看实际路径。':c.support==='normal'?'下方连续托举，适合成片的悬空底面。橙色立柱示意受托位置。':'仍可查看悬垂面，留意孔顶和桥接。'}</p>
     ${range(s,'threshold','悬垂阈值',15,75,'°')}
     <p class="desc">与水平面夹角越小越悬空。调大阈值会选中更多朝下的面。</p>
     ${c.support!=='off'?toggle('plateOnly','仅从打印平台生成',c.plateOnly,'edit'):''}
@@ -50,18 +54,20 @@ function supportPanel(s){
 }
 function slicingPanel(s){
  const e=s.metrics,c=s.cfg,b=brands[devices[c.device].brand],p=s.paths?.summary,local=s.cap.slice,own=s.paths?.local;
- const compare=p?`<div class="insight"><table><thead><tr><th>供核对</th><th>几何估算</th><th>${own?'通用切片':'外部文件'}</th></tr></thead>
+ const compare=p?`<div class="insight"><table><thead><tr><th>供核对</th><th>几何估算</th><th>${s.paths.recorded?'预录切片':own?'通用切片':'外部文件'}</th></tr></thead>
    <tbody><tr><td>分层</td><td>${e.layers} 层</td><td>${p.layers} 个高度</td></tr>
    <tr><td>用料</td><td>${s.mesh.health.closed?fmt(e.grams,1)+' g':'—'}</td><td>${p.grams!=null?fmt(p.grams,2)+' g':'未提供'}</td></tr>
    <tr><td>时间</td><td>${s.mesh.health.closed?formatTime(e.minutes):'—'}</td><td>${esc(p.time||'未提供')}</td></tr></tbody></table></div>
    <p class="desc">${esc(p.label)}${own?'，未套用 '+devices[c.device].name+' 厂商预设':''} · ${p.supportLayers} 个高度有支撑。支撑可以独立分层，挤出高度数会与模型层数不同。首层、壁线和加减速也会影响时间与耗材。</p>
+   ${p.featureGrams?`<p class="desc">按各类挤出量分摊　主体 ${fmt(p.featureGrams[0]+p.featureGrams[1],2)} g · 支撑 ${fmt(p.featureGrams[2],2)} g · 底边等 ${fmt(p.featureGrams[3],2)} g</p>`:''}
    ${own?'':note('未核实外部文件是否对应当前零件和机型。请先比对尺寸。','warn')}
    ${p.skipped||p.toolChanges?note(`略过 ${p.skipped} 段不支持的圆弧，检测到 ${p.toolChanges} 次工具切换，路径仅供参考。`,'warn'):''}`:'';
  const details=p?`<div class="path-spec"><h4>按线型显示</h4>
   ${s.byLine?'<p class="desc">金色指针沿当前高度的挤出顺序移动。略过空行程，圆弧会分段。播放速度只供观察。</p>':''}
   <div class="features">${pathLabels.map((n,i)=>`<label><input type="checkbox" data-kind="${i}" ${p.kindCounts[i]?(s.showKinds[i]?'checked':''):'disabled'}><i style="background:${pathColors[i]}"></i>${n}${!p.kindCounts[i]?' (0)':''}</label>`).join('')}</div>
   <div class="quick-more-row">${btn('drop-path','返回模型分层','back','mini')}${btn('pin','保存对比','pin','mini')}</div></div>`:'';
- return heading('切片核对','estimates','估算依据','info')+
+ return heading('切片核对','cases','切片案例','layers')+
+  (s.paths?.recorded?`<div class="replay-info">预录案例　${btn('cases','换一组','compare','mini')}${s.returnCase?btn('return-case','回原方案','back','mini'):''}</div>`:'')+
   (p?group(own?'切片与估算':'独立文件参考',compare+details):group('几何估算',`<div class="stats"><div><span>等层高</span><b>${e.layers} 层</b></div>
     <div><span>用料</span><b>${s.mesh.health.closed?fmt(e.grams)+' g':'—'}</b></div>
     <div><span>时间</span><b>切片后查看</b></div>
@@ -69,6 +75,7 @@ function slicingPanel(s){
     <p class="desc">按 ${c.layer.toFixed(2)} mm 等层高粗估，工时和用料可能与切片相差较大。层尺显示层顶，截面取层中。</p>
     <div class="quick-more-row">${btn('top','俯视截面','isom','mini')}${btn('pin','保存对比','pin','mini')}</div>`))+
   group('实际切片路径',`
+    ${!local?btn('cases','播放预录切片案例','layers','plain-wide emph'):''}
     ${local?btn('slice',s.busy?'正在切片…':'在本机切片核对','layers','plain-wide emph',s.busy||s.check.errors.length?'disabled':''):''}
     <p class="desc">${local?'本机 PrusaSlicer 通用配置，用于比较。未套用厂商机型预设或手绘标记，不提供上机指令。':'从 '+b.slicer+' 或其他切片器载入单盘 .gcode 或 .gcode.3mf。仅预览，不下发。'}</p>
     ${btn('path-read','载入切片文件','upload','plain-wide')}
@@ -86,8 +93,11 @@ function exportPanel(s){
     ${!block&&!s.check.warnings.length?note('通过基本几何和范围检查，请继续核对机型切片。','good'):''}
     ${fit(s)}<p class="desc">${esc(s.part.dimensionStatus)}　${esc(s.part.adaptation)}</p>`)+
   group('选择导出文件',`<p class="desc">3MF 和 STL 只含完成摆放的几何。温度、支撑和标记另存工艺单，须在目标切片器中设置。</p>
-    <div class="file-grid">${btn('3mf','3MF · 毫米','download','',block)}${btn('stl','STL · 毫米','download','',block)}
-    ${btn('report','打印工艺单','steps')}${btn('json','方案 JSON','save')}</div>`)+
+    <div class="file-grid">${btn('3mf',s.part.items?'分件 3MF · 毫米':'3MF · 毫米','download','',block)}${btn('stl','STL · 毫米','download','',block)}
+    ${btn('report','打印工艺单','steps')}${btn('json','方案 JSON','save')}</div>
+    ${designSteps(s.part).length?`<details><summary>设计坐标 STEP · 试制包已包含</summary>
+      <p class="desc">按原设计坐标和尺寸保存，未应用打印摆放或缩放。</p>
+      <div class="source-links">${designSteps(s.part).map(([name,url])=>`<a href="${url}" download="${esc(name)}.step">${esc(name)} ${icon('download',14)}</a>`).join('')}</div></details>`:''}`)+
   group('交给 '+b.slicer,`<ol>${b.steps.map(step=>'<li>'+step+'</li>').join('')}</ol>
     <p class="desc">在具备通风与源头控制的环境试制。待平台与零件冷却后取件，拆除支撑，测量关键尺寸。</p>
     <div class="quick-more-row">${link(b.link,'切片软件')}${link(sources.safety,'通风与安全')}</div>`)+

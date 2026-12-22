@@ -1,6 +1,8 @@
 import {btn,glyph,flow,tab,row,note} from '../print/ui.js';
 import {icon,logo} from '../print/icons.js';
 import {models,meta,motionAt,poseAt,ordered} from './catalog.js';
+import {fitControls} from './fit-diagram.js';
+import {stepPath} from './dimensions.js';
 import {fitResult,referenceText} from '../print/observations.js';
 import {fmt} from '../print/profiles.js';
 
@@ -18,7 +20,7 @@ export const shell=()=>`
   <main class="pl-stage asm-stage">
    <div class="asm-scene">
     <svg class="asm-path" width="100%" height="100%" aria-hidden="true"></svg>
-    ${btn('place','<span>'+icon('plus',22)+'</span>','','asm-cue','hidden')}
+    ${btn('place','<span>'+icon('plus',22)+'</span>','','asm-cue','hidden aria-label="点这里或拖入零件" title="点这里或拖入零件"')}
     <div class="asm-scale"></div><svg class="asm-callout" aria-hidden="true" width="100%" height="100%"></svg><div class="asm-viewtools"></div>
     <div class="asm-loading" role="status">读取装配体…</div>
     <div class="asm-legend"></div>
@@ -41,8 +43,8 @@ export const shell=()=>`
 export function title(s){
   const d=s.data;
   return `<div class="eyebrow">${d.level}<i></i>${d.count} 件<i></i>${d.principle}</div>
-  <h1>${btn('models',d.title+icon('down',18),'','','aria-haspopup="dialog"')}</h1>
-  <span>${btn('help','操作指南','help')}${btn('intro','机构说明','info')}</span>`;
+  <h1>${btn(document.documentElement.classList.contains('lesson-active')?'intro':'models',d.title+icon('down',18),'','','aria-haspopup="dialog"')}</h1>
+  <span>${btn('help','操作指南','help')}${btn('intro',d.fit?'配合尺寸':'机构说明','info')}</span>`;
 }
 export const modeTabs=s=>Object.entries(heading).map(([k,n],i)=>tab('mode',icon(['box','layers','rotate','goal'][i],16)+n,s.mode===k&&!s.preview,`data-mode="${k}"`)).join('');
 export const modelsTabs=s=>action('hinge','合页',s.data.key)+action('pulley','定滑轮',s.data.key)+action('vice','虎钳',s.data.key);
@@ -90,10 +92,10 @@ export function foot(s){
  if(mode==='operate')return `<p class="asm-note">${data.limit}</p>`+btn('mode','回到装配','box','primary','data-mode="build"');
  if(mode==='inspect'){
    if(data.key==='vice')return note('原模型用于机构观察，不提供承力件的打印方案。')+btn('old-vice','原版自由取件','box','plain-wide');
-   const dia=data.key==='hinge'?6:8,prev=fitResult(dia);
-   return `<div class="asm-fit-recap">${referenceText(dia)}${prev?`<small>${prev}</small>`:''}</div>
+   const dia=data.fit.pin,prev=fitResult(dia,data.fit.gap);
+   return `<div class="asm-fit-recap">${btn('intro',referenceText(dia,data.fit.gap)+' '+icon('down',13),'','link-btn')}${prev?`<small>${prev}</small>`:''}</div>
     <div class="asm-fit-choice">${btn('to-specimen','先试配 Ø'+(data.key==='pulley'?8:6)+' 孔轴','measure','mini')}${btn('print-tray','整套排盘','grid','mini')}</div><div class="asm-transfer">
-      <a download="${meta[selected].name}.step" href="./assembly/${selected}.step" class="plain-wide">${icon('download')} P${num(data.ids.indexOf(selected)+1)} STEP</a>
+      <a download="${meta[selected].name}.step" href="${stepPath(data.key,selected,data.fit.gap)}" class="plain-wide">${icon('download')} P${num(data.ids.indexOf(selected)+1)} STEP</a>
       ${btn('print-part','试制此件','print','primary')}
     </div>`;
  }
@@ -128,7 +130,7 @@ export function dock(s){
    return `<div class="asm-instruction"><div><h3>${icon('check')} ${build?'装配完成':'拆卸完成'}</h3>${btn('reset','再练一次','reset','mini')}</div>
    <p>${build?data.description:'基准件 '+meta[data.base].name+' 已保留。试着把刚才拆下的零件重新装回去。'}</p></div>`;
  }
- const part=meta[step.key],index=Math.max(0,s.history.length-(s.history.includes(step.key)?1:0));
+ const part=data.parts.get(step.key),index=Math.max(0,s.history.length-(s.history.includes(step.key)?1:0));
  const info=mode==='build'?part.tip:step.label+'。'+(step.clearanceAxisWorld?'先解除轴向配合，再向上提起，避开相邻零件。':step.pitch_m?'按螺距反向旋出，脱离后沿轴线取走。':'沿孔轴线退出，观察相邻件的约束。');
  return `<div class="asm-instruction"><div><strong>步骤 ${num(index+1)} / ${num(data.steps.length)}</strong><h3>${part.name}</h3>${controls(s)}</div>
  <p>${info}</p>
@@ -143,7 +145,7 @@ export function poseLabel(s){
 export function opLabel(s){
  const op=s.data.operation,m=motionAt(s.data.key,s.data.mechanism,s.value);
  return [fmt(s.value,1)+' '+op.unit,s.data.key==='vice'?'相对初始 '+(m.turns>=0?'↻ ':'↺ ')+Math.abs(m.turns).toFixed(2)+' 圈 · 0–55 mm':
-   s.data.key==='hinge'?'单边径向间隙 0.30 mm':'单边径向间隙 0.35 mm'];
+   '单边径向间隙 '+s.data.fit.gap.toFixed(2)+' mm'];
 }
 export const status=s=>`<div class="status-one"><i></i>${s.data.title}　·　${s.data.count} 件</div>
  <span>基准件　${meta[s.data.base].name}</span><span>${s.data.key==='vice'?'原始 GLB · 运动示意，未作干涉认证':'原创教学实体 · 不作承力用途'}</span>
@@ -157,6 +159,7 @@ export function dialog(id,s){
   }).join('')}</div><p>每个模型分别保存本机进度。入门可先装合页，再给滑轮穿轴，最后挑战机用虎钳。</p>`];
  if(id==='intro')return [d.title+' · '+d.principle,`<img class="asm-cover" alt="完整装配体" src="${s.thumb('full')}">
    ${row('基准件',meta[d.base].name)}${row('零件数量',d.count+' 件，含基准件')}<p>${d.description}</p>
+   ${d.fit?fitControls(d.key,d.fit.gap):''}
    ${note(d.limit,'warn')}
    <p>${d.key==='vice'?'复用原始装配体。安装轨迹取自原模型的拆卸路径并反向播放。螺纹、销孔、导轨等处有网格接触或相交，不能据此确认公差与无干涉。运动模式回到装配基准再演示联动。':'装配几何按毫米建模。网页不计算重力、变形和摩擦，部分零件装入时需要临时扶住。打印前请核对朝向、孔径和试配余量。'}</p>
    ${btn('mode','试试机构运动','rotate','primary','data-mode="operate"')}`];

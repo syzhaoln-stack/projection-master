@@ -5,6 +5,7 @@ export const sources={
   profiles:'https://github.com/bambulab/BambuStudio/tree/master/resources/profiles/BBL/filament',
   layer:'https://help.prusa3d.com/article/layers-and-perimeters_1748',
   safety:'https://www.cdc.gov/niosh/bulletin/2024/safe-3d-printing.html',
+  surface:'https://help.prusa3d.com/article/print-surface-preparation_686951',
   geometry:'https://help.prusa3d.com/article/support-material_1698'
 };
 export const brands = {
@@ -105,6 +106,7 @@ export function checks(mesh,assessment,support,cfg){
   if(Math.min(...mesh.size)<cfg.nozzle || mesh.size[2]<cfg.layer)errors.push('外廓小于喷嘴或单层高度，请先核对单位和比例。');
   if(cfg.temp>d.hotend || cfg.plate>d.bedMax) errors.push('设定温度超过热端或热床上限，需降低设定或更换设备。');
   if(cfg.temp<m.nozzle[0] || cfg.temp>m.nozzle[1] || cfg.plate<bed[0] || cfg.plate>bed[1])warnings.push('设定温度超出示例耗材参考范围，请核对实际线材和打印板预设。');
+  if(cfg.material==='petg'&&cfg.surface==='smooth')warnings.push('PETG 在光面 PEI 上可能粘附过强。按板材说明使用胶棒作隔离层，或换用适配的纹理板。');
   if(cfg.material==='abs' && !d.enclosed) {
     if(d.brand==='bambu')errors.push('拓竹 A1 系列不推荐 ABS。请改用 PLA、PETG 或匹配的封闭机型。');
     else warnings.push('当前是开放机型。使用 ABS 需另行核实封箱、通风和厂家预设。');

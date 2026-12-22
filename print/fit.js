@@ -1,6 +1,7 @@
 // Shared drawing and lesson data for the two clearance specimens (mm).
 // Each hole is defined by its radial clearance, not a diameter increment.
-export const clearances=[.20,.30,.35,.40];
+import {clearances} from '../assembly/dimensions.js';
+export {clearances};
 export const feelOptions=['','无法插入','偏紧','顺滑','偏松'];
 export const testAxes=[6,8];
 export const slots=diameter=>clearances.map((gap,i)=>({

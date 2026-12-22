@@ -1,7 +1,8 @@
 import {prepareMesh,POSES} from './geometry.js';
 import {partFromSource,examples,getExample} from './files.js';
 import {defaults,devices,materials,surfaces,nozzlePresets,supportNames,layerRange} from './profiles.js';
-import {strFromU8,unzipSync} from 'three/addons/libs/fflate.module.js';
+import {archiveEntries} from './archive.js';
+import {strFromU8} from 'three/addons/libs/fflate.module.js';
 import {noteFor,specimenName,testAxes} from './fit.js';
 import {unzlibSync} from 'three/addons/libs/fflate.module.js';
 import {getModelExtension} from '../model-import.js';
@@ -30,14 +31,9 @@ export async function importPart(file){
  let geom,factor=1;
  if(ext==='3mf'){
    const {ThreeMFLoader}=await import('three/addons/loaders/3MFLoader.js');
-   let expanded=0;
-   const files=unzipSync(new Uint8Array(data),{filter:f=>{
-     if((expanded+=f.originalSize)>64*1024*1024)throw new Error('3MF 解压内容超过 64 MB。');
-     return /\.model$/i.test(f.name);
-   }});
-   const models=Object.values(files);
+   const models=archiveEntries(new Uint8Array(data)).filter(f=>/\.model$/i.test(f.name));
    if(models.length!==1)throw new Error('请使用含单个模型文件的基础 3MF，已切片的单盘请从“切片”载入。');
-   const xml=strFromU8(models[0]);
+   const xml=strFromU8(models[0].read());
    const key=xml.match(/<model\b[^>]*\bunit=["'](\w+)["']/i)?.[1]?.toLowerCase()||'millimeter';
    factor={micron:.001,millimeter:1,centimeter:10,inch:25.4,foot:304.8,meter:1000}[key];
    if(!Number.isFinite(factor))throw new Error('无法识别 3MF 单位。');
@@ -48,7 +44,7 @@ export async function importPart(file){
 export async function acceptSelection(selection){
  if(selection.type==='kit'){
    const {fromKit}=await import('../assembly/parts.js');
-   return fromKit(selection.key,selection.id);
+   return fromKit(selection.key,selection.id,selection.gap);
  }
  if(selection.type==='specimen'){
    const dia=selection.diameter;
@@ -56,7 +52,7 @@ export async function acceptSelection(selection){
    const source=await fetch('./specimens/'+dia+'.bin');
    if(!source.ok)throw new Error('请更新教材资源后再试。');
    const {vertices,triangles,items}=JSON.parse(strFromU8(unzlibSync(new Uint8Array(await source.arrayBuffer()))));
-   return {id:'fit'+dia,items,specimen:dia,name:specimenName(dia),figure:'配合实验 · 直立销轴',
+   return {id:'fit'+dia,reference:selection.gap,items,specimen:dia,name:specimenName(dia),figure:'配合实验 · 直立销轴',
      dimensionStatus:noteFor(dia),note:'每个试孔按凹点数识别。保持原比例、轴线与平台垂直。',mesh:prepareMesh(vertices,triangles)};
  }
  if(selection.type==='example')return getExample(examples.some(p=>p.id===selection.id)?selection.id:'textbook51');
@@ -98,6 +94,7 @@ export function validateRecord(record,part){
  }
  if(![1,10,25.4,1000].includes(raw.unit)||(!part.unitChoice&&raw.unit!==1))throw new Error('方案单位与原件不符。');
  c.unit=raw.unit;c.plateOnly=raw.plateOnly===true;
+ if(part.items&&(c.pose!=='base'||c.scale!==100))throw new Error('多件排盘的方向与比例不符。');
  if(!Array.isArray(raw.marks)||raw.marks.length>100)throw new Error('支撑标记数量无效。');
  c.marks=raw.marks.map(({x,y,z,radius,add,face})=>{
    if(![x,y,z,radius,face].every(Number.isFinite)||!(radius>0&&radius<1e5) || !Number.isInteger(face)||face<0||face>=part.mesh.t.length/3)throw new Error('标记与模型表面不匹配。');

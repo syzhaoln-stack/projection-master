@@ -1,7 +1,7 @@
 // Read-only visualization of FFF paths. No command is executed or relayed.
 // The parser retains extrusion segments, not travel, start/end scripts or heat.
 export const pathColors=['#1868d9','#12a3a5','#ed8436','#7655bc'];
-export const pathLabels=['轮廓','填充','支撑','裙边等'];
+export const pathLabels=['轮廓','填充','支撑','底边等'];
 function feature(text){
   if(/support|支撑/i.test(text))return 2;
   if(/skirt|brim|raft|tower|prime/i.test(text))return 3;
@@ -12,6 +12,7 @@ export function parseToolpath(text,label='外部切片'){
   if(text.includes('\0') || text.startsWith('GCDE'))throw new Error('需要文本 G-code，请在切片器中关闭二进制 G-code。');
   let x=0,y=0,z=0,e=0,relative=false,relativeE=false,unit=1,kind=0,plane=17;
   let count=0,skipped=0,unsupported=0,extruded=0,grams=null,time='',spool=0;
+  const extrusion=[0,0,0,0];
   const recorded=new Map(),bounds=[Infinity,Infinity,-Infinity,-Infinity];
   function segment(ax,ay,bx,by,h){
     if(![ax,ay,bx,by,h].every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)||h<0||Math.hypot(ax-bx,ay-by)<1e-6) return;
@@ -58,7 +59,7 @@ export function parseToolpath(text,label='外部切片'){
     const xx=next(x,p.X),yy=next(y,p.Y),zz=next(z,p.Z),ee=next(e,p.E,relativeE);
     const arc=code==='G2'||code==='G3';
     if(ee>e+1e-8 && (arc || xx!==x || yy!==y)){
-      extruded+=ee-e;
+      extruded+=ee-e;extrusion[kind]+=ee-e;
       if(arc && plane===17 && p.R===undefined && (p.I!==undefined || p.J!==undefined)){
         const cx=x+(p.I||0),cy=y+(p.J||0),r=Math.hypot(x-cx,y-cy);
         const a=Math.atan2(y-cy,x-cx);let sweep=Math.atan2(yy-cy,xx-cx)-a;
@@ -79,6 +80,7 @@ export function parseToolpath(text,label='外部切片'){
   if(!recorded.size)throw new Error('没有找到含挤出量的分层路径，请导出普通 FDM 文本 G-code。');
   const layers=[...recorded].sort((a,b)=>a[0]-b[0]).map(([z,paths])=>({z,order:Uint8Array.from(paths.order),paths:paths.map(points=>Float32Array.from(points))}));
   return {layers,bounds,summary:{label,layers:layers.length,grams,time,segments:count,skipped,toolChanges:unsupported,
+    featureGrams:grams!=null&&extruded?extrusion.map(v=>+(grams*v/extruded).toFixed(3)):null,
     kindCounts:pathLabels.map((_,i)=>layers.reduce((n,l)=>n+l.paths[i].length/4,0)),
     extrusionMm:Math.round(extruded),supportLayers:layers.filter(l=>l.paths[2].length).length,
     size:[bounds[2]-bounds[0],bounds[3]-bounds[1],layers.at(-1).z]}};

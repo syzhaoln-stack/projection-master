@@ -1,0 +1,234 @@
+{
+  "baseline": {
+    "id": "baseline",
+    "part": "textbook51",
+    "options": {
+      "device": "a1",
+      "material": "pla",
+      "nozzle": 0.4,
+      "layer": 0.2,
+      "temp": 220,
+      "plate": 55,
+      "support": "normal",
+      "threshold": 45,
+      "plateOnly": false,
+      "fill": 15,
+      "walls": 3,
+      "speed": 60,
+      "brim": 0
+    },
+    "grams": 14.13,
+    "time": "1 时 8 分 49 秒",
+    "supportLayers": 100,
+    "total": 216,
+    "volume": 13747.52816105521,
+    "size": [
+      44,
+      32,
+      34.69558638441159
+    ]
+  },
+  "no-support": {
+    "id": "no-support",
+    "part": "textbook51",
+    "options": {
+      "device": "a1",
+      "material": "pla",
+      "nozzle": 0.4,
+      "layer": 0.2,
+      "temp": 220,
+      "plate": 55,
+      "support": "off",
+      "threshold": 45,
+      "plateOnly": false,
+      "fill": 15,
+      "walls": 3,
+      "speed": 60,
+      "brim": 0
+    },
+    "grams": 11.12,
+    "time": "58 分 22 秒",
+    "supportLayers": 0,
+    "total": 173,
+    "volume": 13747.52816105521,
+    "size": [
+      44,
+      32,
+      34.69558638441159
+    ]
+  },
+  "grid-tree": {
+    "id": "grid-tree",
+    "part": "textbook51",
+    "options": {
+      "device": "a1",
+      "material": "pla",
+      "nozzle": 0.4,
+      "layer": 0.2,
+      "temp": 220,
+      "plate": 55,
+      "support": "tree",
+      "threshold": 45,
+      "plateOnly": false,
+      "fill": 15,
+      "walls": 3,
+      "speed": 60,
+      "brim": 0
+    },
+    "grams": 12.21,
+    "time": "1 时 9 分 18 秒",
+    "supportLayers": 128,
+    "total": 173,
+    "volume": 13747.52816105521,
+    "size": [
+      44,
+      32,
+      34.69558638441159
+    ]
+  },
+  "layer12": {
+    "id": "layer12",
+    "part": "textbook51",
+    "options": {
+      "device": "a1",
+      "material": "pla",
+      "nozzle": 0.4,
+      "layer": 0.12,
+      "temp": 220,
+      "plate": 55,
+      "support": "normal",
+      "threshold": 45,
+      "plateOnly": false,
+      "fill": 15,
+      "walls": 3,
+      "speed": 60,
+      "brim": 0
+    },
+    "grams": 13.1,
+    "time": "1 时 32 分 56 秒",
+    "supportLayers": 109,
+    "total": 368,
+    "volume": 13747.52816105521,
+    "size": [
+      44,
+      32,
+      34.69558638441159
+    ]
+  },
+  "layer28": {
+    "id": "layer28",
+    "part": "textbook51",
+    "options": {
+      "device": "a1",
+      "material": "pla",
+      "nozzle": 0.4,
+      "layer": 0.28,
+      "temp": 220,
+      "plate": 55,
+      "support": "normal",
+      "threshold": 45,
+      "plateOnly": false,
+      "fill": 15,
+      "walls": 3,
+      "speed": 60,
+      "brim": 0
+    },
+    "grams": 15.04,
+    "time": "58 分 45 秒",
+    "supportLayers": 91,
+    "total": 199,
+    "volume": 13747.52816105521,
+    "size": [
+      44,
+      32,
+      34.69558638441159
+    ]
+  },
+  "hinge": {
+    "id": "hinge",
+    "part": "hinge",
+    "options": {
+      "device": "a1",
+      "material": "pla",
+      "nozzle": 0.4,
+      "layer": 0.2,
+      "temp": 220,
+      "plate": 55,
+      "support": "normal",
+      "threshold": 45,
+      "plateOnly": false,
+      "fill": 15,
+      "walls": 3,
+      "speed": 60,
+      "brim": 4
+    },
+    "grams": 33.5,
+    "time": "3 时 46 分 33 秒",
+    "supportLayers": 199,
+    "total": 417,
+    "volume": 21228.759017825636,
+    "size": [
+      126.7984938621521,
+      11.999917030334473,
+      65
+    ]
+  },
+  "hinge-tree": {
+    "id": "hinge-tree",
+    "part": "hinge",
+    "options": {
+      "device": "a1",
+      "material": "pla",
+      "nozzle": 0.4,
+      "layer": 0.2,
+      "temp": 220,
+      "plate": 55,
+      "support": "tree",
+      "threshold": 45,
+      "plateOnly": false,
+      "fill": 15,
+      "walls": 3,
+      "speed": 60,
+      "brim": 4
+    },
+    "grams": 32.33,
+    "time": "3 时 48 分 57 秒",
+    "supportLayers": 261,
+    "total": 325,
+    "volume": 21228.759017825636,
+    "size": [
+      126.7984938621521,
+      11.999917030334473,
+      65
+    ]
+  },
+  "pulley": {
+    "id": "pulley",
+    "part": "pulley",
+    "options": {
+      "device": "a1",
+      "material": "pla",
+      "nozzle": 0.4,
+      "layer": 0.2,
+      "temp": 220,
+      "plate": 55,
+      "support": "normal",
+      "threshold": 45,
+      "plateOnly": false,
+      "fill": 15,
+      "walls": 3,
+      "speed": 60,
+      "brim": 2
+    },
+    "grams": 34.51,
+    "time": "3 时 52 分 54 秒",
+    "supportLayers": 131,
+    "total": 294,
+    "volume": 40335.103908534904,
+    "size": [
+      115.99386215209961,
+      71.99595642089844,
+      46.99587821960449
+    ]
+  }
+}

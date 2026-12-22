@@ -1,4 +1,7 @@
 import {btn,glyph,field,row,note,link,badge,tab,flow,option,sourceTag,swatches,swatchNames} from './ui.js';
+import {caseChooser,lessonLaunch} from './cases.js';
+import {fitControls} from '../assembly/fit-diagram.js';
+import {clearances} from '../assembly/dimensions.js';
 import {referenceIndex,referenceText} from './observations.js';
 import {slots,specimenLog,feelOptions} from './fit.js';
 import {icon,machineIcon} from './icons.js';
@@ -8,6 +11,7 @@ import {examples,escapeText as esc,recordFor,promptFor,comparisonRows} from './f
 export function dialogs(id,s){
   const c=s.cfg,d=devices[c.device],b=brands[d.brand];
   switch(id){
+    case 'cases':return ['切片案例 · 预录路径',caseChooser(s),'wide'];
     case 'fits':return ['孔轴试配 · 选择轴径',fitIntro(s)];
     case 'trial':return ['实测与试配记录',trial(s),'wide'];
     case 'library':return ['选择零件',gallery(s),'wide'];
@@ -42,8 +46,8 @@ export function dialogs(id,s){
       <div class="file-actions">${btn('copy','复制问题','copy','plain-wide')}${btn('photo','保存复核图','download','plain-wide')}</div>
       <p class="desc">${s.cap.ai?'点击下方按钮才会把上方问题和复核图发送给 OpenAI。请先检查图纸保密要求。':'当前未配置本机 OpenAI 服务，可把问题和复核图手动交给 GPT-6.3 Astra。网页不会自动上传。'}</p>
       ${s.cap.ai?btn('review','发送给 GPT-6.3 Astra','ai','primary'):''}<pre data-ai-note></pre>`];
-    case 'navigation':return ['切换学习场景',`<div class="pl-menu">${flow('lab','第 3 章 · 投影基础')}${flow('compound','第 5 章 · 组合体')}${flow('explore','模型与三视图')}${flow('assembly','装配实验')}${flow('vice','原版虎钳')}${flow('quiz','空间练习')}${btn('help','使用指南','help')}</div>`];
-    case 'help':return ['从读图到试制',`<ol><li><b>核对形体。</b> 点击零件名换教材模型或导入文件。对照三视图，确认孔、槽、单位与尺寸。</li>
+    case 'navigation':return ['切换学习场景',`<div class="pl-menu">${flow('lab','第 3 章 · 投影基础')}${flow('compound','第 5 章 · 组合体')}${flow('explore','模型与三视图')}${btn('cases','切片案例','layers')}${flow('assembly','装配实验')}${flow('vice','原版虎钳')}${flow('quiz','空间练习')}${btn('help','使用指南','help')}</div>`];
+    case 'help':return ['从读图到试制',`${lessonLaunch}<ol><li><b>核对形体。</b> 点击零件名换教材模型或导入文件。对照三视图，确认孔、槽、单位与尺寸。</li>
       <li><b>换个方向。</b> 使用 A / B 摆放对比。拖动模型只改变观察方向，切换落板面才会改变打印方向。</li>
       <li><b>选机与支撑。</b> 选择实际设备和耗材，检查喷嘴与层高。观察悬垂面，试着添加或减少支撑。</li>
       <li><b>回看每一层。</b> 播放分层或拖动层尺观察孔顶和截面。可读取切片路径并与几何估算比较。</li>
@@ -86,7 +90,7 @@ function specs(s){
   <div class="field-pair">${field(s,'temp','喷嘴设定',150,350,1,'°C')}${field(s,'plate','热床设定',0,150,1,'°C')}</div>
   ${badge(s)}
   <p class="desc">资料核对日期 2026-12-22</p>
-  <div class="source-links">${link(d.url,'设备规格')}${link(sources.filament,'耗材指南')}${link(sources.profiles,'材料预设')}${link(sources.layer,'层高依据')}${link(sources.safety,'通风与安全')}</div>
+  <div class="source-links">${link(d.url,'设备规格')}${link(sources.filament,'耗材指南')}${link(sources.profiles,'材料预设')}${link(sources.layer,'层高依据')}${link(sources.surface,'打印板处理')}${link(sources.safety,'通风与安全')}</div>
   <div class="file-actions">${btn('devices','换设备','print','plain-wide')}${btn('dismiss','完成','','primary')}</div>`;
 }
 function poses(s){
@@ -119,6 +123,7 @@ function sourcePanel(s){
   <p>${esc(p.dimensionStatus)}</p>${p.units==='教学比例'?note('教学重构按内核 1 单位对应打印副本 1 mm。只用于课堂演示和试制，不作生产尺寸依据。'):''}
   ${p.adaptation?note(esc(p.adaptation))+btn('join','在模型上看肋板接合处','eye','plain-wide'):''}
   ${p.unitChoice?`<h4>原文件的 1 单位代表</h4><div class="segment">${[[1,'毫米'],[10,'厘米'],[25.4,'英寸'],[1000,'米']].map(([n,t])=>option(s,'unit',n,t)).join('')}</div>`:''}
+  ${p.assembly?fitControls(p.assembly,p.gap):''}
   ${p.items?`<h4>分件尺寸 · 初始排盘</h4>${p.items.map(item=>row(esc(item.name),formatSize(item.size))+(item.note?`<p class="desc">${esc(item.note)}</p>`:'')).join('')}
   <p class="desc">各件最小外廓间距 14 mm。扣除两侧底边后余 ${fmt(14-s.cfg.brim*2,2)} mm，还需在切片器检查支撑及打印头避让。</p>`:''}
   ${row(p.items?'原始整盘外廓':'原始外廓',formatSize(p.mesh.size.map(n=>n*s.cfg.unit)))}${row('当前打印外廓',formatSize(s.mesh.size))}
@@ -127,7 +132,7 @@ function sourcePanel(s){
   ${p.items?'':field(s,'scale','等比缩放',.1,2000,.1,'%')}
   <p class="desc">外廓按网格测量，曲面离散后可能与原图有微小差异。网格检查无法排除所有自交、薄壁或装配间隙问题。缩放也改变孔径和配合。</p>
   ${!p.items&&s.check.overflow.length?btn('auto-fit','按平台等比缩放','measure','plain-wide'):''}${badge(s)}
-  ${btn('dismiss','确认尺寸','','primary')}`;
+  <div class="source-confirm">${btn('dismiss','确认尺寸','','primary')}</div>`;
 }
 function challenge(s){
  const a=s.poses[0],b=s.poses[2],same=Math.abs(a.area-b.area)<.05;
@@ -157,17 +162,19 @@ function fitIntro(s){
 }
 function trial(s){
  const d=s.part.specimen,r=specimenLog(d,s.trial.axis,s.trial.holes,s.trial.feel);
- return `<p><b>${referenceText(d)}</b>　从 4 个凹点试到 1 个凹点。单边径向间隙 =（孔径 − 轴径）÷ 2。负值提示可能干涉，孔轴椭圆或表面粗糙也会影响结果。</p>
+ return `<p><b>${referenceText(d,s.part.reference)}</b>　从 4 个凹点试到 1 个凹点。单边径向间隙 =（孔径 − 轴径）÷ 2。负值提示可能干涉，孔轴椭圆或表面粗糙也会影响结果。</p>
  <label class="field"><span>销轴外径 · 名义 Ø${d}</span><div><input type="number" step=".01" min=".01" max="20" placeholder="输入实测轴径" data-test-axis value="${r.actualPin??''}" inputmode="decimal"><small>mm</small></div></label>
  <small data-axis-delta></small>
  <div class="fit-record">
- ${r.slots.map((q,i)=>`<div class="${i===referenceIndex(d)?'match-fit':''}"><span><b>${q.dots} 个凹点</b>　Ø${q.diameter.toFixed(2)}<small>名义单边 ${q.gap.toFixed(2)} mm</small><small data-hole-delta="${i}"></small></span>
+ ${r.slots.map((q,i)=>`<div class="${i===referenceIndex(d,s.part.reference)?'match-fit':''}"><span><b>${q.dots} 个凹点</b>　Ø${q.diameter.toFixed(2)}<small>名义单边 ${q.gap.toFixed(2)} mm</small><small data-hole-delta="${i}"></small></span>
   <label class="field"><div><input type="number" step=".01" min=".01" max="20" aria-label="${q.dots} 个凹点实测孔径" data-hole="${i}" placeholder="实测孔径" value="${q.measured??''}" inputmode="decimal"><small>mm</small></div></label>
   <select aria-label="${q.dots} 个凹点试插结果" data-feel="${i}">${feelOptions.map(x=>`<option value="${x}" ${q.feel===x?'selected':''}>${x||'试插结果'}</option>`).join('')}</select>
   <output data-gap="${i}"></output></div>`).reverse().join('')}
  </div>
+ <div class="apply-result"><span>选用单边间隙，生成对应的${d===6?'合页':'滑轮'}整盘</span>
+   <div class="fit-options">${clearances.map((v,i)=>`<button type="button" data-action="fit-option" data-gap="${v}" aria-pressed="${i===referenceIndex(d,s.part.reference)}"><b>${v.toFixed(2)} mm</b><small>${i+1} 个凹点</small></button>`).reverse().join('')}</div></div>
  <p data-trial-status role="status" class="desc"></p>
- <p class="desc">蓝底行对应${d===6?'合页轴套':'滑轮轴孔'}。这张试板的孔轴垂直于平台。横放的孔还受顶部下垂影响，不能直接套用本次结果。更改材料和工艺后应重新试打。</p>
+ <p class="desc">蓝底行对应${d===6?'合页轴套':'滑轮轴孔'}。试板的孔轴垂直于平台。横放的孔还受顶部下垂影响，不能直接套用本次结果。更改材料和工艺后应重新试打。</p>
  <div class="source-links"><a download="试板-Ø${d}.step" href="./specimens/${d}-plate.step">试板 STEP ${icon('download',14)}</a><a download="销轴-Ø${d}.step" href="./specimens/${d}-pin.step">销轴 STEP ${icon('download',14)}</a></div>
  <div class="file-actions">${btn('fits','更换轴径','measure','plain-wide')}${btn('trial-save','下载记录 CSV','download','primary')}</div>`;
 }

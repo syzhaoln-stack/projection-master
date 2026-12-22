@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {strFromU8,unzlibSync} from 'three/addons/libs/fflate.module.js';
+import {dimensions,fitNotice} from './dimensions.js';
 import {models,meta,assemblyOrder} from './catalog.js';
 import {prepareMesh,orient} from '../print/geometry.js';
 
@@ -20,7 +21,8 @@ function modelData(key,parts,mechanism){
   }
   return {key,...config,steps,parts,mechanism,ids:[config.base,...steps.map(s=>s.key)]};
 }
-export function decodeSimple(key,bytes){
+export function decodeSimple(key,bytes,gap){
+  const fit=dimensions(key,gap);
   const raw=JSON.parse(strFromU8(unzlibSync(bytes)));
   const parts=new Map();
   for(const [id,part] of Object.entries(raw)){
@@ -31,7 +33,11 @@ export function decodeSimple(key,bytes){
     geometry.computeVertexNormals();
     parts.set(id,entry(id,geometry));
   }
-  return modelData(key,parts,null);
+  const data=modelData(key,parts,null);
+  const moving=parts.get(key==='hinge'?'right_leaf':'axle');
+  moving.tip=moving.tip.replace(/单边径向间隙 [\d.]+ mm/,'单边径向间隙 '+fit.gap.toFixed(2)+' mm');
+  if(key==='hinge')data.limit='演示开角为 0° 至 105°，销轴不会自动锁紧。先试打配合样件。';
+  return {...data,fit,limit:fitNotice(fit)+data.limit};
 }
 export async function decodeVise(bytes,mechanism){
   const gltf=await new GLTFLoader().parseAsync(bytes,'');
@@ -53,7 +59,7 @@ async function local(path){
   if(!r.ok)throw new Error('本地模型文件缺失，请重新构建。');
   return r;
 }
-export async function fetchAssembly(key){
+export async function fetchAssembly(key,gap){
   if(key==='vice'){
     const base='./assets/vice-lab/assets/';
     const [bytes,mechanism]=await Promise.all([
@@ -63,7 +69,7 @@ export async function fetchAssembly(key){
     return decodeVise(bytes,mechanism);
   }
   if(key!=='hinge'&&key!=='pulley')throw new Error('未知装配体。');
-  return decodeSimple(key,new Uint8Array(await (await local('./assembly/'+key+'.bin')).arrayBuffer()));
+  return decodeSimple(key,new Uint8Array(await (await local('./assembly/'+key+dimensions(key,gap).suffix+'.bin')).arrayBuffer()),gap);
 }
 export function printable(data,key){
   if(data.key==='vice')throw new Error('虎钳用于机构教学，请从合页或定滑轮选择可试制的零件。');
@@ -80,7 +86,7 @@ export function printable(data,key){
     axle:['front','让较大的轴头朝下，核对轴尾槽台阶与层间强度。用于无载演示。'],
     stop_clip:['back','平放打印，检查 1.4 mm 片厚与槽宽。止动片无弹性锁紧。']
   };
-  return {type:'assembly',part:{id:'assembly',assembly:data.key,component:key,mesh,figure:data.title+' · 原创教具',
+  return {type:'assembly',part:{id:'assembly',assembly:data.key,gap:data.fit.gap,component:key,mesh,figure:data.title+' · 原创教具',
     name:item.name,defaultPose:settings[key][0],note:settings[key][1],
     dimensionStatus:'按毫米从装配坐标转换。'+settings[key][1]+' '+data.limit}};
 }
@@ -117,13 +123,13 @@ export function tray(data){
   if(!mesh.health.closed||mesh.health.shells!==items.length||mesh.v.length!==verts.length||
       mesh.t.length!==faces.length)throw new Error('排盘后网格有异常，请改用单件试制。');
   const tip='按原大分件摆放，各件外廓相距至少 14 mm。3MF 保留零件名和独立对象。请在目标切片器核对底边、支撑与可拆空间。';
-  return {type:'assembly',part:{id:'assembly',assembly:data.key,component:'tray',items,mesh,
+  return {type:'assembly',part:{id:'assembly',assembly:data.key,gap:data.fit.gap,component:'tray',items,mesh,
     name:data.title+' · 整套试制',figure:items.length+' 件同盘 · 原创教具',
     defaultPose:'base',note:tip,dimensionStatus:tip+' '+data.limit}};
 }
-export async function fromKit(key,id='tray'){
+export async function fromKit(key,id='tray',gap){
   if(!['hinge','pulley'].includes(key))throw new Error('未知试制套件。');
-  const data=await fetchAssembly(key);
+  const data=await fetchAssembly(key,gap);
   if(!data.parts.has(id)&&id!=='tray')throw new Error('套件中没有此零件。');
   return id==='tray'?tray(data).part:printable(data,id).part;
 }

@@ -30,14 +30,16 @@ const focusTitle=()=>{
   if(target)target.focus({preventScroll:true});
 };
 function route(mode,modelId){
+  if(html.classList.contains('lesson-active'))return;
   const u=new URL(location.href);u.search='';
   u.searchParams.set('mode',mode);
+  if(mode==='print'&&modelId?.startsWith('case-'))u.searchParams.set('case',modelId.slice(5));
   if(modelId?.startsWith('textbook')||/^fit[68]$|^(hinge|pulley)-/.test(modelId))u.searchParams.set('model',modelId);
   history.replaceState(null,'',u);
 }
 async function drawing(mode,part,first=false){
   if(opening)return;
-  if(mode==='assembly')return assembling(part?.assembly);
+  if(mode==='assembly')return assembling(part?.assembly,part?.gap);
   opening=true;
   try{
     if(!first)route(mode,part?.id);
@@ -51,7 +53,7 @@ async function drawing(mode,part,first=false){
     if(!first)await workbench.openDrawingDesk(mode,part);
   }finally{opening=false;}
 }
-async function assembling(key){
+async function assembling(key,gap){
   if(opening)return;
   opening=true;
   try{
@@ -60,7 +62,7 @@ async function assembling(key){
       show(false,true);
       assembly=createAssembly(assemblyRoot,{drawing,printing});
     }else show(false,true);
-    await assembly.open(key);
+    await assembly.open(key,gap);
   }catch(err){
     if(!assembly)assemblyRoot.textContent='装配区无法启动。'+err.message;
     else assembly.notice(err.message);
@@ -104,10 +106,26 @@ document.addEventListener('keydown',e=>{
     if(e.code==='Space' && !e.target.matches('input,button,textarea,select'))e.preventDefault();
   }
 });
-if(html.classList.contains('assembling')){
-  assembling(new URLSearchParams(location.search).get('kit')).catch(console.error);
+if(new URLSearchParams(location.search).get('lesson')==='hinge'){
+  import('./lesson.js').then(({startLesson})=>startLesson({
+    printRoot:root,assemblyRoot,
+    async assemble(gap){await assembling('hinge',gap);return assembly;},
+    async print(i,gap){
+      const first=i===1?{type:'specimen',diameter:6,gap}:{type:'kit',key:'hinge',id:'tray',gap};
+      await printing(studio?null:first,true);
+      return studio;
+    },
+    leave(onAssembly){
+      if(onAssembly){assembly?.link();assembly?.redraw();}
+      else{route('print',studio?.currentId());studio?.redraw();}
+    }
+  })).catch(console.error);
+}else if(html.classList.contains('assembling')){
+  const q=new URLSearchParams(location.search);
+  assembling(q.get('kit'),Number(q.get('gap'))).catch(console.error);
 }else if(html.classList.contains('printing')){
   const id=new URLSearchParams(location.search).get('model');
-  const kit=/^(hinge|pulley)-(\w+)$/.exec(id);
-  printing(kit?{type:'kit',key:kit[1],id:kit[2]}:/^fit[68]$/.test(id)?{type:'specimen',diameter:+id.slice(3)}:id?{type:'example',id}:null,true).catch(console.error);
+  const kit=/^(hinge|pulley)-(\w+)(?:-g(20|30|35|40))?$/.exec(id);
+  const sample=new URLSearchParams(location.search).get('case');
+  printing(['baseline','grid-tree','no-support','layer12','layer28','hinge','hinge-tree','pulley'].includes(sample)?{type:'case',id:sample}:kit?{type:'kit',key:kit[1],id:kit[2],gap:kit[3]?Number(kit[3])/100:undefined}:/^fit[68]$/.test(id)?{type:'specimen',diameter:+id.slice(3)}:id?{type:'example',id}:null,true).catch(console.error);
 }else drawing(null,null,true).catch(console.error);

@@ -5,10 +5,11 @@ import {MeshBVH} from 'three-mesh-bvh';
 import {Matrix4} from 'three';
 import {decodeSimple,decodeVise} from '../assembly/parts.js';
 import {partPose,workingPose} from '../assembly/transforms.js';
+import {clearances,dimensions} from '../assembly/dimensions.js';
 import {poseAt} from '../assembly/catalog.js';
 const work='./.cache/print-public/assembly/',source='./assets/vice-lab/assets/';
 async function inspect(key,data){
-  const results={id:key,poseError:0,samples:0,contacts:{},moving:{}};
+  const results={id:key,gap:data.fit?.gap,poseError:0,samples:0,contacts:{},moving:{}};
   for(const item of data.parts.values()){
     item.g.boundsTree=new MeshBVH(item.g);
   }
@@ -47,6 +48,12 @@ async function inspect(key,data){
   console.log(JSON.stringify(results,null,2));
   if(results.poseError>1e-6 || (key!=='vice'&&(Object.keys(results.contacts).length||Object.keys(results.moving).length)))process.exitCode=1;
 }
-for(const key of ['hinge','pulley'])await inspect(key,decodeSimple(key,await readFile(work+key+'.bin')));
+for(const key of ['hinge','pulley']){
+  for(const gap of clearances){
+    const {suffix}=dimensions(key,gap);
+    const bytes=await readFile(work+key+suffix+'.bin');
+    await inspect(key,decodeSimple(key,bytes,gap));
+  }
+}
 const buffer=await readFile(source+'虎钳_assembled.glb');
 await inspect('vice',await decodeVise(Uint8Array.from(buffer).buffer,JSON.parse(await readFile(source+'mechanism.json','utf8'))));

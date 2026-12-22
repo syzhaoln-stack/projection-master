@@ -30,7 +30,7 @@ export const shell=()=>`
     ${btn('home','3D 打印','','current','aria-current="page"')}
     ${flow('assembly','装配实验')}${flow('quiz','空间练习')}
   </nav>
-  <div class="pl-actions">${glyph('help','help','使用指南')}${btn('ai','AI 助教','ai','pl-assist')}${btn('navigation','课程','grid','compact-nav')}</div>
+  <div class="pl-actions">${btn('cases','课堂演示','layers','case-entry')}${glyph('help','help','使用指南')}${btn('ai','AI 助教','ai','pl-assist')}${btn('navigation','课程','grid','compact-nav')}</div>
  </header>
  <div class="pl-body">
   <main class="pl-stage">
@@ -58,9 +58,10 @@ export const shell=()=>`
  <input type="file" hidden id="pl-path-file" accept=".gcode,.gco,.gcode.3mf,.3mf">
  <input type="file" hidden id="pl-plan-file" accept=".json">`;
 export function titleFor(s){
- const p=s.part;
- return `<div class="eyebrow">${esc(sourceTag(p))}<i></i>${s.mode==='paths'?(s.paths.local?'本机通用路径':'外部路径 · 未核对匹配'):(p.items?'整盘外廓　':'')+esc(formatSize(s.mesh.size))}</div>
-  <h1>${btn('library',`<span>${esc(s.mode==='paths'&&!s.paths.local?s.paths.summary.label:p.name)}</span>${icon('down',19)}`,'','','title="更换零件" aria-haspopup="dialog"')}</h1>
+ const p=s.part,lesson=document.documentElement.classList.contains('lesson-active');
+ const title=lesson?(p.specimen?'Ø6 孔轴试样':'合页 · 整盘'):p.name;
+ return `<div class="eyebrow">${esc(sourceTag(p))}<i></i>${s.mode==='paths'?(s.paths.recorded?'预录路径':s.paths.local?'本机通用路径':'外部路径 · 未核对匹配'):(p.items?'整盘外廓　':'')+esc(formatSize(s.mesh.size))}</div>
+  <h1>${btn(lesson?'source':'library',`<span>${esc(!lesson&&s.mode==='paths'&&!s.paths.local?s.paths.summary.label:title)}</span>${lesson?'':icon('down',19)}`,'','',`title="${lesson?'尺寸依据':'更换零件'}" aria-haspopup="dialog"`)}</h1>
   <div class="subject-links">${btn('library','换零件','grid','swap')}${s.previous&&p.specimen?btn('previous','回原件','back'):btn('drawings','三视图','views')}${btn('source',p.adaptation?'打印副本':p.id==='file'?'单位与比例':'尺寸依据','info')}</div>`;
 }
 export const modeBar=s=>Object.entries(modes).filter(([key])=>key!=='paths'||s.paths).map(([key,[label,ic]])=>
@@ -75,13 +76,14 @@ export function legend(s){
  const items=s.mode==='paths'?pathLabels.map((t,i)=>[pathColors[i],t]).filter((_,i)=>s.showKinds[i]&&s.paths.summary.kindCounts[i]):
   s.mode==='layers'?[[swatches[s.color],'轮廓'],['#10a4a8','填充示意'],...(s.cfg.support==='off'?[]:[['#ed8936','支撑示意']])]:
   s.mode==='risk'?[['#ff7838',`悬垂面 · 与水平面夹角小于 ${s.cfg.threshold}°`]]:
+  s.mode==='support'&&s.overlay&&s.paths?.local?[...[2,3].filter(i=>s.paths.summary.kindCounts[i]).map(i=>[pathColors[i],i===2?'切片支撑':'底边等']),...(s.showRisk?[['#ff6633','悬垂面']]:[])]:
   s.mode==='support'?[['#ed8936',s.cfg.support==='off'?'支撑已关闭':supportNames[s.cfg.support]+'支撑示意'],...(s.showRisk?[['#ff6633','悬垂面']]:[])]:[];
  return items.map(([color,t])=>`<span><i style="background:${color}"></i>${t}</span>`).join('');
 }
 export const stepNav=s=>steps.map((label,i)=>btn('step',`<b>${i+1}</b>${label}`,'',s.step===i?'now':s.step>i?'past':'',`data-i="${i}" ${s.step===i?'aria-current="step"':''}`)).join('');
 export function statusBar(s){
- const path=s.mode==='paths'&&s.paths?.summary;
- const numbers=path?`<span>${s.paths.local?'PrusaSlicer 通用切片':'外部路径'}</span> ${icon('layers',14)} ${path.layers} 个高度　
+ const path=(s.mode==='paths'||s.paths?.local)&&s.paths?.summary;
+ const numbers=path?`<span>${s.paths.recorded?'PrusaSlicer 预录':s.paths.local?'PrusaSlicer 通用切片':'外部路径'}</span> ${icon('layers',14)} ${path.layers} 个高度　
   ${icon('weight',14)} ${path.grams!=null?fmt(path.grams,2)+' g':'—'}　${icon('time',14)} ${esc(path.time||'—')}`:null;
  const msg=s.check.errors.length?'需调整 '+s.check.errors.length+' 项':s.check.warnings.length?'有 '+s.check.warnings.length+' 项提醒':'外廓在成型范围内';
  return `<div class="status-one ${s.check.errors.length?'error':s.check.warnings.length?'caution':''}"><i></i>${msg}</div>
@@ -95,16 +97,16 @@ export function dock(s){
    const path=s.mode==='paths',max=s.byLine?s.paths.layers[s.layer-1].order.length:path?s.paths.layers.length:s.metrics.layers;
    return `<div class="playback${path?' has-path':''}">
     <div class="play-row"><span class="measure-title">${icon('layers',17)}${s.byLine?'挤出顺序':path?'挤出路径':'分层预览'}</span>
-    <span data-level></span><span class="spacer"></span>${path?btn('by-line',s.byLine?'逐层':'逐线','',s.byLine?'mini active-line':'mini','aria-pressed="'+s.byLine+'" title="在当前高度按顺序播放挤出段"'):''}${btn('single',s.single?'累积显示':'只看单层','','mini')}${btn('rate',s.rate+'×','','mini rate')}</div>
+    ${s.byLine?`<span class="height-count">高度 ${s.layer}/${s.paths.layers.length}</span>`:''}<span data-level></span><span class="spacer"></span>${path?btn('by-line',s.byLine?'按层看':'逐线看','',s.byLine?'mini active-line':'mini','aria-pressed="'+s.byLine+'" title="在当前高度按顺序播放挤出段"'):''}${btn('single',s.single?'累积显示':'只看单层','','mini')}${btn('rate',s.rate+'×','','mini rate')}</div>
     <div class="range-row">${glyph('play',s.playing?'pause':'play',s.playing?'暂停':'播放','play')}
     ${glyph('layer-prev','prev',s.byLine?'上一段':'上一层')}<input aria-label="${s.byLine?'当前挤出段':'当前层'}" type="range" min="1" max="${max}" value="${s.layer}" id="pl-level">
-    ${glyph('layer-next','skip',s.byLine?'下一段':'下一层')}<label class="level-value"><input aria-label="${s.byLine?'跳到挤出段':path?'跳到挤出高度序号':'跳到层'}" id="pl-layer-number" type="number" min="1" max="${max}" value="${s.layer}"> / ${max}</label></div>
+    ${glyph('layer-next','skip',s.byLine?'下一段':'下一层')}<label class="level-value">${s.byLine?'段 ':''}<input aria-label="${s.byLine?'跳到挤出段':path?'跳到挤出高度序号':'跳到层'}" id="pl-layer-number" type="number" min="1" max="${max}" value="${s.layer}"> / ${max}</label></div>
    </div>`;
  }
  if(s.part.specimen){
     return `<div class="fit-dock">
       <div>${btn('fits','Ø'+s.part.specimen+' 孔轴试样 '+icon('down',14),'','dock-heading')}
-      <span>${referenceText(s.part.specimen)}</span>${btn('trial','试配记录','measure','mini')}</div>
+      <span>${referenceText(s.part.specimen,s.part.reference)}</span>${btn('trial','试配记录','measure','mini')}</div>
       <div>${slots(s.part.specimen).map((q,i)=>tab('hole',`<small>${'●'.repeat(q.dots)}</small><b>${q.gap.toFixed(2)}</b>`,s.activeHole===i,`data-i="${i}" aria-label="${q.dots} 个凹点，单边间隙 ${q.gap.toFixed(2)} mm"`)).join('')}</div>
     </div>`;
  }
@@ -122,7 +124,7 @@ export function dock(s){
  </div>`;
 }
 export const levelText=s=>s.byLine
- ? `Z = ${fmt(layerZ(s),3)} mm <small>· ${pathLabels[s.paths.layers[s.layer-1].order[s.line-1]]} · 第 ${s.line} 段</small>`
+ ? `Z = ${fmt(layerZ(s),3)} mm · ${pathLabels[s.paths.layers[s.layer-1].order[s.line-1]]}<small> · 第 ${s.line} 段</small>`
  : s.mode==='paths'
  ? `<small>第 ${s.layer} 个</small> Z = ${Number.isInteger(layerZ(s))?layerZ(s).toFixed(1):fmt(layerZ(s),3)} mm ${s.paths.local?'<small>· 约在模型第 '+Math.min(s.metrics.layers,Math.max(1,Math.ceil(layerZ(s)/s.cfg.layer-1e-6)))+' 层</small>':''}`
  : `<small>层顶</small> Z = ${Math.min(s.mesh.size[2],s.layer*s.cfg.layer).toFixed(2)} mm <small>· 层中截面 ${fmt(layerZ(s),3)} mm</small>`;

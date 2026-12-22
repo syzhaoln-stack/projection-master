@@ -11,7 +11,7 @@ import {createHash} from 'node:crypto';
 export async function prepareSpecimens(output,ensureKernel){
  const folder=join(output,'specimens'),stamp='.cache/specimen-hash';
  const key=createHash('sha256');
- for(const file of ['tools/fit-specimen.mjs','print/fit.js','print/geometry.js','package-lock.json'])key.update(await readFile(file));
+ for(const file of ['tools/fit-specimen.mjs','print/fit.js','assembly/dimensions.js','assembly/teaching-contract.json','print/geometry.js','package-lock.json'])key.update(await readFile(file));
  const hash=key.digest('hex');
  await mkdir(folder,{recursive:true});
  const names=testAxes.flatMap(n=>[n+'.bin',n+'-plate.step',n+'-pin.step']);

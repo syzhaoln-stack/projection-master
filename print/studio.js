@@ -1,4 +1,6 @@
 import {shell,modeBar,viewTools,titleFor,legend,stepNav,statusBar,dock,levelText,btn} from './ui.js';
+import {recordedConfig,recordedSource,loadRecording,hingeRecording} from './cases.js';
+import {modelId,clearances} from '../assembly/dimensions.js';
 import {updateControls,showScrollHint} from './controls.js';
 import {inspector,nextBar} from './inspector.js';
 import {dialogs,drawingSvg} from './dialogs.js';
@@ -8,7 +10,7 @@ import {makeThumbnailRenderer} from './surface.js';
 import {orient,assessFaces,supportMap,comparePoses} from './geometry.js';
 import {devices,defaults,updateProfile,estimate,maxScale,checks,fmt} from './profiles.js';
 import {acceptSelection,importPart,validateRecord,meshKey} from './transfer.js';
-import {examples,getExample,recordFor,stlBytes,threeMF,reportHTML,packKit,saveAs,unpackGcode} from './files.js';
+import {examples,getExample,recordFor,stlBytes,threeMF,reportHTML,packKit,getDesignFiles,saveAs,unpackGcode} from './files.js';
 import {loadTrial,observations,renderTrial,saveTrial,referenceIndex} from './observations.js';
 import {specimenCsv} from './fit.js';
 import {parseToolpath} from './toolpath.js';
@@ -23,7 +25,7 @@ export function createPrintLab(root,drawing){
   showScrollHint(panel);
   let editing=false;
   const s={cfg:fresh(),part:null,step:0,mode:'solid',layer:1,thumbs:{},measurements:[],paths:null,
-    byLine:false,line:1,single:false,showRisk:false,showKinds:[true,true,true,true],dims:true,xray:false,brush:null,color:'blue',
+    byLine:false,line:1,single:false,showRisk:false,overlay:false,showKinds:[true,true,true,true],dims:true,xray:false,brush:null,color:'blue',
     rate:1,fold:{},cap:{},playing:false,showJoin:false,pin:null};
   let waitId=0,job=0,timer,animation,modalKey='',preview='',pending,thumbsStarted=false;
   const notice=(msg)=>{
@@ -124,6 +126,7 @@ export function createPrintLab(root,drawing){
       el?.focus({preventScroll:true});
     }
     viewport.update(s,{refit});
+    if(!partial&&root.dataset.course)root.dispatchEvent(new Event('lessonstate'));
   }
   async function usePart(part,config){
     if(!part.key)part.key=await meshKey(part.mesh);
@@ -132,15 +135,15 @@ export function createPrintLab(root,drawing){
     s.part=part;s.cfg=config||{...s.cfg,pose:part.defaultPose||'base',spin:0,unit:1,scale:100,marks:[],
       ...(part.specimen?{brim:0,support:'off'}:part.assembly?{brim:part.assembly==='hinge'?4:2,support:'normal',plateOnly:false}:{})};
     s.trial=part.specimen?loadTrial(part.specimen,s.cfg):null;
-    s.activeHole=part.specimen?referenceIndex(part.specimen):null;
-    s.showJoin=false;s.paths=null;s.pin=null;s.measurements=[];s.answer=null;
+    s.activeHole=part.specimen?(clearances.includes(part.reference)?clearances.indexOf(part.reference):referenceIndex(part.specimen)):null;
+    s.returnCase=null;s.showJoin=false;s.overlay=false;s.paths=null;s.pin=null;s.measurements=[];s.answer=null;
     s.step=0;s.mode='solid';s.brush=null;s.xray=false;s.single=false;s.byLine=false;s.layer=1;
     compute();display({refit:true,top:true});
     if(part.specimen)viewport.fit('test');
     const u=new URL(location.href);u.search='';u.searchParams.set('mode','print');
     if(part.id.startsWith('textbook')||part.specimen)u.searchParams.set('model',part.id);
-    if(part.assembly)u.searchParams.set('model',part.assembly+'-'+part.component);
-    history.replaceState(null,'',u);
+    if(part.assembly)u.searchParams.set('model',modelId(part));
+    if(!document.documentElement.classList.contains('lesson-active'))history.replaceState(null,'',u);
   }
   async function loading(get,config){
     stop();cancel();close();const id=++waitId;
@@ -154,8 +157,35 @@ export function createPrintLab(root,drawing){
       if(id===waitId){$('.working').hidden=true;root.classList.remove('loading');}
     }
   }
+  function recordLink(id){
+    if(document.documentElement.classList.contains('lesson-active'))return;
+    const url=new URL(location.href);
+    if(id){url.search='';url.searchParams.set('mode','print');url.searchParams.set('case',id);}
+    else{
+      if(!url.searchParams.has('case'))return;
+      url.searchParams.delete('case');url.searchParams.set('model',modelId(s.part));
+    }
+    history.replaceState(null,'',url);
+  }
+  async function watchCase(id){
+    const config=recordedConfig(id);
+    const saved=s.returnCase||(!s.part?null:{part:s.part,cfg:structuredClone(s.cfg),pin:s.pin,
+      measurements:s.measurements,trial:s.trial,paths:s.paths,previous:s.previous});
+    let path,chosen;
+    await loading(async()=>{
+      chosen=await acceptSelection(recordedSource(id));
+      path=await loadRecording(id,chosen);
+      return chosen;
+    },config);
+    if(s.part!==chosen||s.cfg!==config)return;
+    s.paths=path;s.overlay=true;s.returnCase=saved;s.showKinds=[true,true,true,true];
+    s.topic=id==='layer12'||id==='layer28'?1:chosen.assembly?2:id==='baseline'?s.topic||0:0;
+    recordLink(id);
+    view('paths');
+  }
   async function open(selection){
     root.classList.remove('focus-mode');
+    if(selection?.type==='case')return watchCase(selection.id);
     if(selection?.type==='geometry' && selection.geometry?.userData.printZUp && selection.geometry.userData.printSource===s.part?.id && selection.name===s.part?.name){
       display();viewport.resize();return;
     }
@@ -185,7 +215,7 @@ export function createPrintLab(root,drawing){
     else if(stale)notice('设置已变化，旧路径已移除，请重新切片。');
   }
   function invalidate(){
-    cancel();s.paths=null;s.byLine=false;
+    cancel();recordLink(null);s.paths=null;s.overlay=false;s.byLine=false;
     if(s.mode==='paths')s.mode='layers';
   }
   function view(mode,step=true){
@@ -258,11 +288,15 @@ export function createPrintLab(root,drawing){
     return canvas.toDataURL('image/jpeg',.91);
   }
 
-  async function showPath(text,label,local=false){
+  async function showPath(text,label,local=false,overlay=false){
     const p=parseToolpath(text,label);
-    p.local=local;s.paths=p;s.showKinds=[true,true,true,true];s.step=2;view('paths');
+    recordLink(null);p.local=local;
+    if(local)p.origin=devices[s.cfg.device].bed.slice(0,2).map(n=>n/2);
+    s.paths=p;s.showKinds=[true,true,true,true];s.overlay=!!local;
+    if(overlay){s.step=1;s.showRisk=false;view('support',false);}
+    else{s.step=2;view('paths');}
   }
-  async function slice(){
+  async function slice(overlay=false){
     if(s.busy||s.check.errors.length)return;
     cancel();const token=job;s.busy=true;
     const ctrl=new AbortController();pending=ctrl;
@@ -276,7 +310,7 @@ export function createPrintLab(root,drawing){
       const text=await res.text();
       if(job!==token)return;
       if(!res.ok)throw new Error(text.slice(0,220));
-      s.busy=false;await showPath(text,'PrusaSlicer · 通用切片',true);
+      s.busy=false;await showPath(text,'PrusaSlicer · 通用切片',true,overlay);
     }catch(err){
       if(job===token){s.busy=false;display();notice('切片未完成。'+err.message);}
     }finally{if(job===token)pending=null;}
@@ -291,15 +325,20 @@ export function createPrintLab(root,drawing){
     }catch{out.textContent='服务未连接，可复制问题并保存复核图。';}
     finally{button.disabled=false;}
   }
-  const currentName=()=>s.part.name+'_'+devices[s.cfg.device].name+'_'+s.cfg.layer.toFixed(2)+'mm';
-  function download(k){
+  const currentName=()=>s.part.name+(s.part.gap?'_单边'+s.part.gap.toFixed(2):'')+'_'+devices[s.cfg.device].name+'_'+s.cfg.layer.toFixed(2)+'mm';
+  async function download(k){
     const n=currentName();
     if(['3mf','stl','zip'].includes(k)&&s.check.errors.length)return notice('请先处理检查中的错误。');
     if(k==='3mf')saveAs(n+'.3mf',threeMF(s.mesh,s.part.name,devices[s.cfg.device].bed,s.part.items),'model/3mf');
     if(k==='stl')saveAs(n+'.stl',stlBytes(s.mesh),'model/stl');
     if(k==='json')saveAs(n+'.json',JSON.stringify(recordFor(s),null,2),'application/json');
     if(k==='report')saveAs(n+'_工艺单.html',reportHTML(s,viewport.photo()),'text/html;charset=utf-8');
-    if(k==='zip')saveAs(n+'_试制包.zip',packKit(s,viewport.photo()),'application/zip');
+    if(k==='zip'){
+      const shot=viewport.photo();
+      const snapshot={...s,cfg:structuredClone(s.cfg),trial:structuredClone(s.trial),measurements:[...s.measurements]};
+      const original=await getDesignFiles(snapshot.part);
+      saveAs(n+'_试制包.zip',packKit(snapshot,shot,original),'application/zip');
+    }
     if(k==='save-measure'){
       const csv=['轴向,目标 mm,实测 mm,偏差 mm',...s.mesh.size.map((val,i)=>{
         const n=s.measurements[i];
@@ -322,10 +361,13 @@ export function createPrintLab(root,drawing){
       if(id===job)await showPath(text,file.name);
       return;
     }
+    if(root.dataset.course){
+      notice('项目课使用同一套合页。退出项目课后即可换模型或恢复其他方案。');return;
+    }
     if(kind==='plan'||file.name.toLowerCase().endsWith('.json')){
       if(file.size>192*1024)throw new Error('方案文件过大。');
       const record=JSON.parse(await file.text());
-      const part=record.id==='assembly'?await acceptSelection({type:'kit',key:record.assembly,id:record.component}):/^fit[68]$/.test(record.id)?await acceptSelection({type:'specimen',diameter:+record.id.slice(3)}):examples.some(p=>p.id===record.id)?await getExample(record.id):s.part;
+      const part=record.id==='assembly'?await acceptSelection({type:'kit',key:record.assembly,id:record.component,gap:record.radialClearanceMm}):/^fit[68]$/.test(record.id)?await acceptSelection({type:'specimen',diameter:+record.id.slice(3)}):examples.some(p=>p.id===record.id)?await getExample(record.id):s.part;
       if(!part.key)part.key=await meshKey(part.mesh);
       const cfg=validateRecord(record,part);
       await loading(()=>part,cfg);
@@ -349,14 +391,38 @@ export function createPrintLab(root,drawing){
   async function click(button){
     const a=button.dataset.action,{id,field,value}=button.dataset;
     if(!s.part||!a)return;
-    if(['devices','spec','temperatures','custom-layer','poses','source','library','support-help','challenge','compare',
+    if(['cases','devices','spec','temperatures','custom-layer','poses','source','library','support-help','challenge','compare',
       'fits','trial','estimates','summary','help','ai','navigation','color','measure','drawings'].includes(a))return dialog(a);
     if(['3mf','stl','json','report','zip','photo','save-measure'].includes(a))return download(a);
     switch(a){
       case 'dismiss':close();break;
+      case 'case-tab':s.topic=+button.dataset.i;dialog('cases',true);break;
+      case 'watch-case':await watchCase(id);break;
+      case 'return-case':{
+        const saved=s.returnCase;
+        if(!saved)break;
+        await loading(()=>saved.part,saved.cfg);
+        if(s.part===saved.part){
+          Object.assign(s,saved);s.overlay=!!s.paths?.local;
+          if(s.paths)view('paths');else display();
+        }
+        break;
+      }
       case 'home':step(0);break;
       case 'previous':if(s.previous)await loading(()=>s.previous.part,s.previous.cfg);break;
       case 'specimen':await loading(()=>acceptSelection({type:'specimen',diameter:+button.dataset.dia}));break;
+      case 'fit-option':{
+        const key=s.part.assembly||(s.part.specimen===6?'hinge':'pulley');
+        const id=s.part.assembly?s.part.component:'tray';
+        const gap=+button.dataset.gap;
+        if(!clearances.includes(gap))return;
+        if(s.part.assembly&&s.part.gap===gap)return;
+        const keep=s.part.assembly?{...s.cfg,marks:[]}:null;
+        const previousStep=s.step;
+        await loading(()=>acceptSelection({type:'kit',key,id,gap}),keep);
+        if(root.dataset.course)step(previousStep);
+        dialog('source');break;
+      }
       case 'hole':
         s.activeHole=+button.dataset.i;
         if(s.mode!=='solid')view('solid');else display();
@@ -373,9 +439,9 @@ export function createPrintLab(root,drawing){
         setField(field,typeof s.cfg[field]==='number'?Number(value):value);
         if(inside)dialog(modalKey,true);break;
       }
-      case 'view-mode':view(button.dataset.modekey);break;
+      case 'view-mode':view(button.dataset.modekey,!root.dataset.course);break;
       case 'step':step(+button.dataset.i);break;
-      case 'next-step':if(s.step===3){if(s.check.errors.length)step(0);else download('zip');}else step(s.step+1);break;
+      case 'next-step':if(s.step===3){if(s.check.errors.length)step(0);else await download('zip');}else step(s.step+1);break;
       case 'prev-step':step(s.step-1);break;
       case 'reset':invalidate();s.cfg=fresh();if(s.part.specimen){s.cfg.support='off';s.trial=loadTrial(s.part.specimen,s.cfg);}if(s.part.assembly)s.cfg.brim=s.part.assembly==='hinge'?4:2;if(s.part.defaultPose)s.cfg.pose=s.part.defaultPose;s.dims=true;s.color='blue';s.measurements=[];compute();step(0);viewport.fit();break;
       case 'brand':s.brand=button.dataset.brand;dialog('devices',true);break;
@@ -399,7 +465,7 @@ export function createPrintLab(root,drawing){
       case 'challenge-check':close();view('risk');break;
       case 'brush-add':case 'brush-del':{
         const tool=a==='brush-add'?'add':'del';
-        s.brush=s.brush===tool?null:tool;s.mode='support';s.showRisk=true;display();break;
+        s.overlay=false;s.brush=s.brush===tool?null:tool;s.mode='support';s.showRisk=true;display();break;
       }
       case 'brush-undo':setField('marks',s.cfg.marks.slice(0,-1));break;
       case 'brush-end':s.brush=null;display();break;
@@ -424,7 +490,11 @@ export function createPrintLab(root,drawing){
       case 'layer-prev':seek(nowAt()-1);break;
       case 'layer-next':seek(nowAt()+1);break;
       case 'slice':await slice();break;
-      case 'drop-path':s.paths=null;view('layers');break;
+      case 'slice-support':await slice(true);break;
+      case 'overlay':
+        s.overlay=value==='read'&&!!s.paths?.local;
+        s.brush=null;view('support',false);break;
+      case 'drop-path':recordLink(null);s.overlay=false;s.paths=null;view('layers');break;
       case 'copy':{
         const area=$('#pl-prompt');
         try{await navigator.clipboard.writeText(area.value);button.textContent='已复制';}
@@ -494,5 +564,38 @@ export function createPrintLab(root,drawing){
     fetch('./_print/capabilities.json',{cache:'no-store'}).then(r=>r.ok&&r.headers.get('content-type')?.includes('json')?r.json():{})
       .then(cap=>{s.cap=cap;if(s.step===2)display();}).catch(()=>{});
   }
-  return {open,pause(){stop();cancel();close();},notice,currentId:()=>s.part?.assembly?s.part.assembly+'-'+s.part.component:s.part?.id};
+  const lessonGap=()=>s.part?.specimen?clearances[s.activeHole]:s.part?.gap;
+  function chooseHole(gap){
+    s.activeHole=clearances.indexOf(gap);close();
+  }
+  async function teach(i,gap){
+    close();stop();
+    if(i===1){
+      if(s.part?.specimen!==6)await loading(()=>acceptSelection({type:'specimen',diameter:6,gap}));
+      chooseHole(gap);step(0);viewport.fit('test');return;
+    }
+    if(s.part?.assembly!=='hinge'||!s.part.items||s.part.gap!==gap){
+      const keep=s.previous?.part?.component==='tray'&&s.previous.part.assembly==='hinge'?s.previous.cfg:null;
+      await loading(()=>acceptSelection({type:'kit',key:'hinge',id:'tray',gap}),keep?{...keep,marks:[]}:undefined);
+    }
+    if(i===2){step(0);viewport.fit();return;}
+    if(i===5){step(3);viewport.fit();return;}
+    const opt=hingeRecording(gap,s.cfg);
+    if(!s.paths&&opt){
+      s.paths=await loadRecording(opt,s.part);
+      s.overlay=true;s.showKinds=[true,true,true,true];
+    }
+    step(i-2);
+    viewport.fit();
+    if(i===4&&s.paths?.local){
+      const index=s.paths.layers.findIndex(layer=>layer.z>=20.1&&layer.paths[0].length);
+      if(index>=0)seek(index+1);
+    }
+  }
+  function lessonState(){
+    const evidence=s.paths?.recorded?'预录路径':s.paths?.local?'本机路径':s.paths?'外部路径':'几何示意';
+    return {evidence,overlay:s.overlay,view:s.mode,style:s.cfg.support,ready:!!s.cap?.slice,
+      reference:s.cfg.support==='tree'?'hinge-tree':'hinge',marked:!!s.cfg.marks.length,blocked:!!s.check.errors.length};
+  }
+  return {open,teach,lessonGap,lessonState,chooseHole,redraw:()=>display(),pause(){stop();cancel();close();},notice,currentId:()=>s.paths?.recorded?'case-'+s.paths.recorded:modelId(s.part)};
 }

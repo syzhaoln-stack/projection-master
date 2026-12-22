@@ -1,6 +1,7 @@
 import './studio.css';
 import {available,ordered,restoreProgress,demoKey,duration,models,meta} from './catalog.js';
 import {showScrollHint} from '../print/controls.js';
+import {dimensions,defaultGap,clearances} from './dimensions.js';
 import {fetchAssembly,printable,tray} from './parts.js';
 import {createStage} from './stage.js';
 import * as ui from './ui.js';
@@ -12,6 +13,7 @@ export function createAssembly(root,{drawing,printing}){
  const $=q=>root.querySelector(q),cards=$('.asm-cards'),modal=$('dialog'),scene=$('.asm-scene');
  showScrollHint(cards);
  const cache=new Map(),memory=new Map();
+ const lessonMode=()=>document.documentElement.classList.contains('lesson-active');
  let data,p,active=false,selected,former='build',trace=true,xray=false,preview=false,exploded=0;
  let move=null,auto=false,paused=false,speed=1,wait=0,animation=0,operation=0,token=0,drag=null,suppress=false,toastTimer;
  let movingTo=0;
@@ -28,17 +30,22 @@ export function createAssembly(root,{drawing,printing}){
    clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,3700);
  };
  function stored(key){
-   if(memory.has(key))return memory.get(key);
+   if(memory.has(key)||lessonMode())return memory.get(key);
    try{return JSON.parse(localStorage.getItem(demoKey(key)));}catch{return null;}
  }
  function save(){
    p.selected=selected;
+   p.gap=data.fit?.gap;
    memory.set(data.key,p);
+   if(lessonMode())return;
    try{localStorage.setItem(demoKey(data.key),JSON.stringify(p));}catch{/* session-only in private browsing */}
  }
  function link(){
+   if(lessonMode()||!data)return;
    const u=new URL(location.href);u.search='';
-   u.searchParams.set('mode','assembly');u.searchParams.set('kit',data.key);history.replaceState(null,'',u);
+   u.searchParams.set('mode','assembly');u.searchParams.set('kit',data.key);
+   if(data.fit?.suffix)u.searchParams.set('gap',data.fit.gap.toFixed(2));
+   history.replaceState(null,'',u);
  }
  function state(){
    const mode=p.mode,history=p[mode]||[],build=mode==='build',take=mode==='take';
@@ -89,6 +96,7 @@ export function createAssembly(root,{drawing,printing}){
    $('.asm-title').innerHTML=ui.title(s);$('.asm-modes').innerHTML=ui.modeTabs(s);
    $('.asm-peek').innerHTML=ui.peek(s);$('.asm-viewtools').innerHTML=ui.tools(s);
    $('.asm-models').innerHTML=ui.modelsTabs(s);$('.asm-part-head').innerHTML=ui.head(s);
+   if(lessonMode())root.dispatchEvent(new Event('lessonstate'));
    cards.innerHTML=ui.cards(s);cards.classList.toggle('few',data.key!=='vice');
    layoutCards();
    cards.scrollTop=scrolled.top;cards.scrollLeft=scrolled.left;
@@ -233,20 +241,24 @@ function transformOperation(target){
    };
    operation=requestAnimationFrame(change);
  }
- async function open(key){
+ async function open(key,gap){
    if(!Object.hasOwn(models,key))key=data?.key||'vice';
    active=true;close();stage.resize();
    const t=++token;
-   if(data?.key===key){
+   const requested=key==='vice'?undefined:
+     clearances.includes(gap)?gap:(data?.key===key?data?.fit?.gap:stored(key)?.gap);
+   const actual=key==='vice'?undefined:clearances.includes(requested)?requested:defaultGap(key);
+   const asset=key+(actual?dimensions(key,actual).suffix:'');
+   if(data?.key===key&&data.fit?.gap===actual){
      stage.resize();link();render({scroll:true});return;
    }
    if(p&&data)save();
    resetPlay();clearDrag();clearTimeout(toastTimer);$('.pl-toast').hidden=true;
    const el=$('.asm-loading');el.hidden=false;root.classList.add('asm-pending');
    try{
-     const model=cache.get(key)||await fetchAssembly(key);
+     const model=cache.get(asset)||await fetchAssembly(key,actual);
      if(t!==token||!active)return;
-     cache.set(key,model);
+     cache.set(asset,model);
      data=model;stage.attach(model);
      p=restoreProgress(key,data.steps,stored(key));former='build';
      p.selected=stored(key)?.selected;
@@ -272,12 +284,16 @@ function transformOperation(target){
      case 'desk':close();return desk==='print'?printing():drawing(desk);
      case 'home':case 'dismiss':close();break;
      case 'navigation':case 'help':case 'models':case 'intro':show(a);break;
+     case 'fit-option':
+       await open(data.key,+button.dataset.gap);
+       if(lessonMode())teach(Number(root.dataset.course)-1);
+       save();show('intro');break;
      case 'switch-model':return open(id);
      case 'mode':if(k==='inspect')selected=state().step?.key||selected;mode(k);break;
-     case 'back-mode':mode(former);break;
+     case 'back-mode':if(lessonMode())teach(Number(root.dataset.course)-1);else mode(former);break;
      case 'part':trigger(id,button);break;
      case 'part-detail':inspect(id);break;
-     case 'to-specimen':return printing({type:'specimen',diameter:data.key==='pulley'?8:6});
+     case 'to-specimen':return printing({type:'specimen',diameter:data.fit.pin,gap:data.fit.gap});
      case 'print-tray':if(data.key!=='vice')return printing(tray(data));break;
      case 'print-part':if(data.key!=='vice')return printing(printable(data,selected));break;
      case 'place':start();break;
@@ -384,5 +400,15 @@ function transformOperation(target){
  document.addEventListener('visibilitychange',()=>{
    if(document.hidden&&active&&(auto||move)&&!paused)pausePlayback();
  });
- return {open,pause,notice,current:()=>data?.key};
+ function teach(i){
+   close();resetPlay();clearDrag();trace=true;xray=false;
+   preview=i===0;exploded=preview?.64:0;
+   p.mode=i===7?'operate':'build';
+   if(i===7)p.value=37;
+   selected=state().step?.key||data.base;
+   render({home:true,scroll:true,frame:true});
+   save();
+ }
+ return {open,pause,notice,current:()=>data?.key,link,teach,lessonGap:()=>data?.fit?.gap,
+   lessonState:()=>({inspect:p.mode==='inspect',installed:p.build?.length||0,preview}),redraw:()=>render()};
 }

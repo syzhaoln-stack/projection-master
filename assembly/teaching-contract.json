@@ -1,0 +1,428 @@
+{
+  "schema_version": "1.0",
+  "source": {
+    "items": [
+      {
+        "path": "tools/assembly-parts.mjs",
+        "type": "Replicad/OpenCascade, original 2 teaching assemblies, Git 8e6b1b5"
+      },
+      {
+        "path": "tools/fit-specimen.mjs",
+        "type": "Four-hole test coupon and reference pins"
+      }
+    ],
+    "units": "mm",
+    "scale_status": "Original design dimensions at 1:1; no measurements inferred from imagery",
+    "projection_convention": "first-angle, interface diagrams along the indicated axis",
+    "evidence_priority": [
+      "parametric BRep",
+      "STEP",
+      "mesh for display"
+    ]
+  },
+  "coordinate_system": {
+    "x": "width",
+    "y": "up; hinge axis",
+    "z": "toward front; pulley axis",
+    "front_direction": "-Z",
+    "print_axes": "[X, -Z, Y] before part-specific pose"
+  },
+  "entities": [
+    {
+      "id": "left_leaf",
+      "term": "固定页片，两段轴套",
+      "role": "solid",
+      "evidence": "explicit",
+      "material": "unassigned"
+    },
+    {
+      "id": "right_leaf",
+      "term": "活动页片，中间轴套",
+      "role": "solid",
+      "evidence": "explicit",
+      "material": "unassigned"
+    },
+    {
+      "id": "hinge_pin",
+      "term": "带头销轴，Y 轴",
+      "role": "solid",
+      "evidence": "explicit",
+      "material": "unassigned"
+    },
+    {
+      "id": "hinge_hole",
+      "term": "同轴通孔刀具，穿过所有轴套",
+      "role": "tool",
+      "evidence": "explicit",
+      "material": "unassigned"
+    },
+    {
+      "id": "mounts",
+      "term": "过孔与正面圆柱沉孔",
+      "role": "tool",
+      "evidence": "explicit",
+      "material": "unassigned"
+    },
+    {
+      "id": "clevis",
+      "term": "U 形轮座，双耳",
+      "role": "solid",
+      "evidence": "explicit",
+      "material": "unassigned"
+    },
+    {
+      "id": "wheel",
+      "term": "槽轮",
+      "role": "solid",
+      "evidence": "explicit",
+      "material": "unassigned"
+    },
+    {
+      "id": "pulley_hole",
+      "term": "轮座及槽轮 Z 向同轴通孔刀具",
+      "role": "tool",
+      "evidence": "explicit",
+      "material": "unassigned"
+    },
+    {
+      "id": "axle",
+      "term": "带槽轮轴",
+      "role": "solid",
+      "evidence": "explicit",
+      "material": "unassigned"
+    },
+    {
+      "id": "stop_clip",
+      "term": "无弹性锁紧的开口止动片",
+      "role": "solid",
+      "evidence": "explicit",
+      "material": "unassigned"
+    }
+  ],
+  "operations": [
+    {
+      "order": 1,
+      "target": "left_leaf",
+      "kind": "fillet and counterbore",
+      "tools": [
+        "mounts"
+      ]
+    },
+    {
+      "order": 2,
+      "target": "right_leaf",
+      "kind": "fillet and counterbore",
+      "tools": [
+        "mounts"
+      ]
+    },
+    {
+      "order": 3,
+      "target": "left_leaf",
+      "kind": "union outer sleeves and subtract through",
+      "tools": [
+        "hinge_hole"
+      ]
+    },
+    {
+      "order": 4,
+      "target": "right_leaf",
+      "kind": "union centre sleeve and subtract through",
+      "tools": [
+        "hinge_hole"
+      ]
+    },
+    {
+      "order": 5,
+      "target": "hinge_pin",
+      "kind": "revolve stepped profile, rotate to Y",
+      "tools": []
+    },
+    {
+      "order": 6,
+      "target": "clevis",
+      "kind": "union ears, subtract through",
+      "tools": [
+        "pulley_hole"
+      ]
+    },
+    {
+      "order": 7,
+      "target": "wheel",
+      "kind": "revolve profile around bore, cut six holes",
+      "tools": [
+        "pulley_hole"
+      ]
+    },
+    {
+      "order": 8,
+      "target": "axle",
+      "kind": "revolve stepped and grooved profile",
+      "tools": []
+    },
+    {
+      "order": 9,
+      "target": "stop_clip",
+      "kind": "fillet, subtract opening and handle hole",
+      "tools": []
+    }
+  ],
+  "parameters": [
+    {
+      "name": "hingeGap",
+      "value": 0.3,
+      "unit": "mm",
+      "role": "variable",
+      "bounds": [
+        0.2,
+        0.4
+      ],
+      "choices": [
+        0.2,
+        0.3,
+        0.35,
+        0.4
+      ],
+      "evidence": "explicit"
+    },
+    {
+      "name": "pulleyGap",
+      "value": 0.35,
+      "unit": "mm",
+      "role": "variable",
+      "bounds": [
+        0.2,
+        0.4
+      ],
+      "choices": [
+        0.2,
+        0.3,
+        0.35,
+        0.4
+      ],
+      "evidence": "explicit"
+    },
+    {
+      "name": "hingePin",
+      "value": 6,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "pulleyAxle",
+      "value": 8,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "barrelOD",
+      "value": 12,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "hingeSpan",
+      "value": 60,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "fixedEnd",
+      "value": 10.35,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "movingEnd",
+      "value": 9.9,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "leafThickness",
+      "value": 4,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "mountDiameter",
+      "value": 6,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "counterDiameter",
+      "value": 9.3,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "counterDepth",
+      "value": 1.2,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "pinBottom",
+      "value": -31,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "pinShoulder",
+      "value": 30.3,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "pinTop",
+      "value": 34,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "pinHead",
+      "value": 10.8,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "earInner",
+      "value": 8.5,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "earOuter",
+      "value": 14.5,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "wheelHalf",
+      "value": 7,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "grooveLength",
+      "value": 2.1,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "grooveDiameter",
+      "value": 6.3,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "clipOpening",
+      "value": 6.7,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "clipThickness",
+      "value": 1.4,
+      "unit": "mm",
+      "role": "fixed",
+      "evidence": "explicit"
+    },
+    {
+      "name": "hingeHole",
+      "value": "hingePin + 2 * hingeGap",
+      "unit": "mm",
+      "role": "derived",
+      "evidence": "explicit"
+    },
+    {
+      "name": "pulleyHole",
+      "value": "pulleyAxle + 2 * pulleyGap",
+      "unit": "mm",
+      "role": "derived",
+      "evidence": "explicit"
+    },
+    {
+      "name": "axialHinge",
+      "value": "fixedEnd - movingEnd",
+      "unit": "mm",
+      "role": "derived",
+      "evidence": "explicit"
+    },
+    {
+      "name": "axialWheel",
+      "value": "earInner - wheelHalf",
+      "unit": "mm",
+      "role": "derived",
+      "evidence": "explicit"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "coaxial",
+      "participants": [
+        "left_leaf",
+        "right_leaf",
+        "hinge_pin"
+      ],
+      "axis": "Y",
+      "rule": "Only the through bore may change. Preserve 0.45 mm on each axial side."
+    },
+    {
+      "type": "coaxial",
+      "participants": [
+        "clevis",
+        "wheel",
+        "axle"
+      ],
+      "axis": "Z",
+      "rule": "Only the through bore may change. Preserve 1.50 mm on each axial side."
+    }
+  ],
+  "uncertainties": [
+    {
+      "issue": "Printer compensation, hole shrinkage, overhang sag and fit",
+      "impact": "Actual movement and retention",
+      "status": "unknown",
+      "decision": "Teach with a coupon. No guaranteed fit or rated load."
+    }
+  ],
+  "acceptance": {
+    "topology": [
+      "One sealed solid per part. No cutter in the result."
+    ],
+    "geometry": [
+      "Positive volume and distances, nominal radii and axial gaps, no interference in sampled motion."
+    ],
+    "projections": [
+      "Use final geometry. The interface plot is an axial length diagram, not a drawing for manufacturing."
+    ],
+    "annotations": [
+      "Distinguish radial allowance from diametral difference and from axial play."
+    ],
+    "parameter_regression": [
+      "Build every choice as BRep and STEP. Audit through-holes, mass difference, clearance, piece count, extents and 3MF."
+    ]
+  }
+}
