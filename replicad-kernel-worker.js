@@ -207,7 +207,7 @@ function upright51() {
     .extrude(2.5, { extrusionDirection: [0, -1, 0] });
 }
 
-function buildExample51({ visibleComponents = [], appliedCutters = [], cutterValues = {} } = {}) {
+function buildExample51({ visibleComponents = [], appliedCutters = [], cutterValues = {}, printCopy = false } = {}) {
   const visible = new Set(visibleComponents);
   const applied = new Set(appliedCutters);
   let result = roundedBase51();
@@ -218,7 +218,11 @@ function buildExample51({ visibleComponents = [], appliedCutters = [], cutterVal
     result = result.fuse(barrelOuter);
   }
   if (visible.has('rib')) {
-    const rib = makeBox([-1.7, -16, 3.1], [1.7, 11.7, 10]);
+    // In the drawing the rib just touches the cylinder at z=10. The contact
+    // line has four incident triangles. In the explicitly labelled print copy
+    // overlap the cylinder (sagitta across the half-rib is about 0.139 mm).
+    const join = printCopy && visible.has('barrel') ? 0.2 : 0;
+    const rib = makeBox([-1.7, -16, 3.1], [1.7, 11.7, 10 + join]);
     result = result.fuse(rib);
   }
 
@@ -574,6 +578,9 @@ function auditLesson(payload = {}) {
     top: projection(shape, 'top', TEXTBOOK_PROJECTION_CAMERAS.top, lessonId, centerlines.top)
   };
   const { facts, renderMesh } = commonFacts(shape, lessonId, projections);
+  if (payload.printCopy && lessonId === 'example-5-1' && ['rib','barrel'].every(id => payload.visibleComponents?.includes(id))) {
+    facts.printAdaptation = '原图肋顶与圆筒相切。打印副本将肋顶上延 0.20 mm 后求并，消除四面共边，外廓与孔径不变。';
+  }
   addLessonChecks(shape, facts, payload);
   return { facts, renderMesh, projections };
 }

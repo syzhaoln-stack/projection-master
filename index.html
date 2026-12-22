@@ -5,7 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#e9ecf0">
 <link rel="icon" href="data:,">
-<title>机械制图工作台 · 读图、改参、核对</title>
+<title>现代机械制图 · 读图、建模与 3D 打印</title>
+<script>
+  (() => {
+    const p = new URLSearchParams(location.search);
+    if (p.get('mode') === 'assembly') document.documentElement.classList.add('assembling');
+    else if (p.get('mode') === 'print' || !['mode','model','gallery','workflow'].some(k => p.has(k))) {
+      document.documentElement.classList.add('printing');
+    }
+  })();
+</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 :root{
@@ -564,6 +573,7 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12);}
 <link rel="stylesheet" href="./integrated-library.css">
 <link rel="stylesheet" href="./model-gallery.css">
 <link rel="stylesheet" href="./mechanical-workflow.css">
+<link rel="stylesheet" href="./print/studio.css">
 </head>
 <body class="mode-lab">
 
@@ -584,6 +594,8 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12);}
     <button class="mode-tab" data-mode="quiz" role="tab" aria-selected="false">空间练习</button>
   </div>
   <button id="workflow-toggle" type="button" aria-expanded="false" aria-controls="mechanical-workflow">演示工作流</button>
+  <button id="open-print" type="button">3D 打印</button>
+  <button id="open-assembly" type="button">装配实验</button>
 </header>
 
 <section id="mechanical-workflow" hidden aria-label="例5-5机械改参工作流"></section>
@@ -1055,6 +1067,8 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12);}
 })();
 </script>
 
-<script type="module" src="projection-master.js?v=8.7.0"></script>
+<div id="print-lab"><div class="boot-note">正在准备打印工作台…</div></div>
+<div id="pl-assembly"><div class="boot-note">正在准备装配实验…</div></div>
+<script type="module" src="./print/start.js"></script>
 </body>
 </html>

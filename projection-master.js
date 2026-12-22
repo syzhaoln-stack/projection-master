@@ -1,16 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-import { STLLoader } from 'three/addons/loaders/STLLoader.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { parseModelData } from './geometry-import.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import {
   getModelExtension,
   isStepExtension,
-  occtResultToTriangleSoup,
-  STEP_IMPORT_OPTIONS,
   SUPPORTED_MODEL_EXTENSIONS
 } from './model-import.js';
 import {
@@ -1210,31 +1206,6 @@ function addAxisLabel(text, color, position) {
 }
 
 // ===== 导入（OBJ/STL通用）=====
-function extractGeometryFromParsed(parsed) {
-  // OBJ返回Group，STL返回BufferGeometry
-  if (parsed.isBufferGeometry) return parsed.clone();
-  const geos = [];
-  parsed.updateMatrixWorld(true);
-  parsed.traverse(child => {
-    if (!child.isMesh || !child.geometry) return;
-    const g = child.geometry.clone();
-    g.applyMatrix4(child.matrixWorld);
-    const pure = new THREE.BufferGeometry();
-    pure.setAttribute('position', g.attributes.position.clone());
-    if (g.index) pure.setIndex(g.index.clone());
-    geos.push(pure.toNonIndexed());
-    g.dispose();
-  });
-  if (!geos.length) return null;
-  let total = 0; geos.forEach(g => total += g.attributes.position.count);
-  const merged = new Float32Array(total * 3);
-  let offset = 0; geos.forEach(g => { merged.set(g.attributes.position.array, offset); offset += g.attributes.position.array.length; g.dispose(); });
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(merged, 3));
-  out.computeVertexNormals();
-  return out;
-}
-
 function buildImportedModel() {
   if (!state.importedGeometry) return null;
   const g = new THREE.Group();
@@ -1450,89 +1421,6 @@ function bindModelButtons() {
   modelButtons.forEach(btn => btn.addEventListener('click', () => selectLibraryModel(btn)));
 }
 
-const objLoader = new OBJLoader();
-const stlLoader = new STLLoader();
-const gltfLoader = new GLTFLoader();
-const OCCT_DIST_URL = 'https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/';
-let occtRuntimePromise = null;
-
-function loadOcctScript() {
-  if (typeof globalThis.occtimportjs === 'function') return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const existing = document.querySelector('script[data-occt-import-js]');
-    if (existing) {
-      existing.addEventListener('load', resolve, { once: true });
-      existing.addEventListener('error', () => reject(new Error('STEP 解析组件加载失败。')), { once: true });
-      return;
-    }
-    const script = document.createElement('script');
-    script.src = `${OCCT_DIST_URL}occt-import-js.js`;
-    script.async = true;
-    script.dataset.occtImportJs = 'true';
-    script.addEventListener('load', resolve, { once: true });
-    script.addEventListener('error', () => script.remove(), { once: true });
-    script.addEventListener('error', () => reject(new Error('STEP 解析组件加载失败，请检查网络连接。')), { once: true });
-    document.head.appendChild(script);
-  });
-}
-
-async function getOcctRuntime() {
-  if (!occtRuntimePromise) {
-    occtRuntimePromise = loadOcctScript()
-      .then(() => {
-        if (typeof globalThis.occtimportjs !== 'function') {
-          throw new Error('STEP 解析组件未正确初始化。');
-        }
-        return globalThis.occtimportjs({
-          locateFile: file => new URL(file, OCCT_DIST_URL).href
-        });
-      })
-      .catch(error => {
-        occtRuntimePromise = null;
-        throw error;
-      });
-  }
-  return occtRuntimePromise;
-}
-
-async function parseStepGeometry(data) {
-  setStatus('正在载入 STEP 解析组件并三角化实体，首次使用可能需要数秒…');
-  const occt = await getOcctRuntime();
-  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
-  const result = occt.ReadStepFile(bytes, { ...STEP_IMPORT_OPTIONS });
-  const triangleSoup = occtResultToTriangleSoup(result);
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(triangleSoup.positions, 3));
-  if (triangleSoup.normals) {
-    geometry.setAttribute('normal', new THREE.BufferAttribute(triangleSoup.normals, 3));
-  } else {
-    geometry.computeVertexNormals();
-  }
-  geometry.computeBoundingBox();
-  geometry.computeBoundingSphere();
-  geometry.userData.stepMeshCount = triangleSoup.meshCount;
-  geometry.userData.stepTriangleCount = triangleSoup.triangleCount;
-  return geometry;
-}
-
-// 按扩展名解析为统一几何；STEP 在浏览器内经 OpenCascade/WASM 三角化后接入同一投影链路
-async function parseModelData(data, ext) {
-  if (isStepExtension(ext)) {
-    return parseStepGeometry(data);
-  }
-  if (ext === 'stl') {
-    return extractGeometryFromParsed(stlLoader.parse(data));  // data: ArrayBuffer
-  }
-  if (ext === 'obj') {
-    return extractGeometryFromParsed(objLoader.parse(data));  // data: text
-  }
-  if (ext === 'glb' || ext === 'gltf') {
-    const gltf = await gltfLoader.parseAsync(data, '');        // data: ArrayBuffer
-    return extractGeometryFromParsed(gltf.scene);
-  }
-  throw new Error(`仅支持 ${SUPPORTED_MODEL_EXTENSIONS.map(item => item.toUpperCase()).join(' / ')}。`);
-}
-
 // 加载内置/网络资产；STEP 和标记为 zUp 的资产统一校正为 Three.js 的 Y 轴向上
 async function loadAssetFromUrl(url, name, zUp) {
   try {
@@ -1564,7 +1452,7 @@ async function handleFileSelect(file, statusEl) {
     if (!SUPPORTED_MODEL_EXTENSIONS.includes(ext)) {
       throw new Error(`不支持 .${ext || '未知'} 文件；请选择 STEP、OBJ、STL、GLB 或 GLTF。`);
     }
-    if (statusEl) statusEl.innerHTML = `正在读取 <strong>${file.name}</strong>…`;
+    if (statusEl) statusEl.textContent = `正在读取 ${file.name}…`;
     const data = (ext === 'obj') ? await file.text() : await file.arrayBuffer();
     const geom = await parseModelData(data, ext);
     if (!geom) throw new Error('未找到可显示的网格。');
@@ -1581,7 +1469,7 @@ async function handleFileSelect(file, statusEl) {
     rebuildModel();
     const tris = Math.round((geom.index ? geom.index.count : geom.attributes.position.count) / 3);
     const note = isStepExtension(ext) ? '；STEP 实体已在浏览器内三角化并校正为 Y 轴向上' : '';
-    if (statusEl) statusEl.innerHTML = `已导入 <strong>${file.name}</strong>（约 ${tris} 个三角面${note}）。`;
+    if (statusEl) statusEl.textContent = `已导入 ${file.name}（约 ${tris} 个三角面${note}）。`;
     setStatus(`已导入 ${file.name}：模型已居中缩放，三视图和消隐线已重新生成。`);
   } catch (e) {
     console.error(e);
@@ -1682,6 +1570,7 @@ function bindControls() {
     (v) => v.toFixed(1), applyClearance);
 
   document.addEventListener('keydown', (e) => {
+    if (document.documentElement?.matches?.('.printing,.assembling')) return;
     if (e.repeat || e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
     if (e.code === 'Space' && state.mode === 'explore') { e.preventDefault(); toggleUnfold(); }
   });
@@ -2502,6 +2391,7 @@ function mountRenderer() {
 }
 
 function onResize() {
+  if (document.documentElement?.matches?.('.printing,.assembling')) return;
   if (state.mode === 'vice') return;
   const host = getRendererHost();
   const w = host.clientWidth;
@@ -2616,6 +2506,7 @@ function zoomGalleryInspection(factor) {
 
 function animate() {
   requestAnimationFrame(animate);
+  if (document.documentElement?.matches?.('.printing,.assembling')) return;
   advanceGalleryProjectionTurn();
   if (state.mode === 'vice') return;
   if (state.transitionActive) {
@@ -2862,3 +2753,45 @@ async function aiDrawingImagePng({ src, label, source, element }) {
   }
 }
 // END AI VIEW CAPTURE
+// Transfer geometry by value at the application boundary. The projection desk
+// owns its display transform, its undo stack and the current Boolean result.
+export function printSelection(){
+  if(state.mode==='compound'){
+    const current=compoundController.getFabricationSource();
+    if(!current)throw new Error('请合拢构件、退出独立观察，待单一实体校核完成后再转入打印。');
+    return {type:'compound',...current};
+  }
+  if(state.mode!=='explore')return null;
+  if(state.currentModel==='imported'&&state.importedGeometry) {
+    const geometry=state.importedGeometry.clone();
+    const extension=getModelExtension(state.importedName);
+    if(isStepExtension(extension)||geometry.userData.printZUp)geometry.rotateX(Math.PI/2);
+    return {type:'geometry',name:state.importedName,geometry,extension};
+  }
+  return TEXTBOOK_MECHANICAL_MODELS[state.currentModel]?{type:'example',id:state.currentModel}:null;
+}
+export function suspendDrawingDesk(){
+  if(state.mode==='vice')viceController.leave();
+}
+export async function openDrawingDesk(mode,part){
+  if(state.mode==='quiz' && mode!=='quiz')exitPractice(mode);
+  else setAppMode(mode);
+  if(mode==='vice')viceController.enter();
+  onResize();
+  if(mode!=='explore'||!part)return;
+  if(part.id==='file' || part.id==='modified' || part.id==='assembly' || part.specimen){
+    const mesh=part.mesh;
+    const geom=new THREE.BufferGeometry();
+    geom.setAttribute('position',new THREE.Float32BufferAttribute(mesh.v,3));
+    geom.setIndex(new THREE.BufferAttribute(mesh.t.slice(),1));geom.computeVertexNormals();
+    geom.rotateX(-Math.PI/2);geom.userData.printZUp=true;
+    geom.userData.printSource=part.id;
+    ++modelLoadRequest;
+    state.currentModel='imported';state.importedGeometry=geom;state.importedName=part.name;
+    modelButtons.forEach(b=>b.classList.remove('active'));
+    rebuildModel();fitModelCamera();
+  }else if(state.currentModel!==part.id){
+    const btn=modelButtons.find(b=>b.dataset.model===part.id);
+    if(btn)await selectLibraryModel(btn);
+  }
+}

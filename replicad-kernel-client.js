@@ -37,6 +37,7 @@ export function auditLessonWithExactKernel({
   appliedCutters = [],
   visibleComponents = [],
   cutterValues = {},
+  printCopy = false,
   onProgress
 } = {}) {
   const id = nextRequestId++;
@@ -49,7 +50,7 @@ export function auditLessonWithExactKernel({
     getWorker().postMessage({
       id,
       action: 'audit-lesson',
-      payload: { lessonId, slotLength, appliedCutters, visibleComponents, cutterValues }
+      payload: { lessonId, slotLength, appliedCutters, visibleComponents, cutterValues, printCopy }
     });
   });
 }

@@ -253,6 +253,9 @@ export function createTextbookMechanicalModels({ auditLesson = auditLessonWithEx
         }
         return pending.get(entry.id);
       },
+      // The scene is deliberately normalized to 5 units. Printing must start
+      // from the validated kernel coordinates, before that display transform.
+      getFabricationSource: () => results.get(entry.id),
       build: () => buildModel(entry, results.get(entry.id))
     };
   }

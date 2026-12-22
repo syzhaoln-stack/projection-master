@@ -83,11 +83,16 @@ try {
     }
     if (-not $pythonCommand) { throw 'Python 3 is required to serve the built local preview.' }
 
-    # Serve only the built browser assets. The source uses Vite package/WASM imports.
-    $serverArguments = $pythonPrefix + @(
-        '-m', 'http.server', "$previewPort", '--bind', '127.0.0.1',
-        '--directory', ('"{0}"' -f $webRoot)
-    )
+    # Serve only browser assets and the optional loopback print tools.
+    $localTools = Join-Path $projectRoot 'tools\print-server.py'
+    if (Test-Path -LiteralPath $localTools -PathType Leaf) {
+        $serverArguments = $pythonPrefix + @(('"{0}"' -f $localTools), '--port', "$previewPort")
+    } else {
+        $serverArguments = $pythonPrefix + @(
+            '-m', 'http.server', "$previewPort", '--bind', '127.0.0.1',
+            '--directory', ('"{0}"' -f $webRoot)
+        )
+    }
     $serverProcess = Start-Process -FilePath $pythonCommand.Source -ArgumentList $serverArguments `
         -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru
     $ready = $false

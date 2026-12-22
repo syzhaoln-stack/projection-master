@@ -2939,6 +2939,8 @@ export function createCompoundProjectionLab({
     getAiContext,
     applyAiParameters,
     restoreAiSnapshot,
+    getFabricationSource: () => active && exactKernelResultReady() && exactKernelAudit.result.facts.solidCount === 1
+      ? {source:exactKernelAudit.result, payload:exactKernelPayload(), key:exactKernelStateKey()} : null,
     getVerification: () => ({
       status: exactKernelAudit.status,
       ready: Boolean(exactKernelResultReady()),

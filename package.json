@@ -1,12 +1,15 @@
 {
   "name": "engineering-projection-master",
-  "version": "8.7.0",
+  "version": "9.0.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
+    "parts": "node tools/prepare-print-parts.mjs",
+    "predev": "npm run parts",
+    "prebuild": "npm run parts",
     "dev": "node node_modules/vite/bin/vite.js",
     "build:vice": "node tools/build-vice.mjs",
     "build": "node node_modules/vite/bin/vite.js build",

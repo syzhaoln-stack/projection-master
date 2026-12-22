@@ -1,0 +1,106 @@
+/* Same navigation, type and palette on the original projection instruments. */
+:root{
+ --accent:#205de0;--accent-2:#154fc8;--accent-line:#205de0;--accent-soft:#edf4ff;
+ --chrome-0:#fbfcff;--chrome-1:#f3f7fc;--chrome-2:#eaf1fb;
+ --line:#d7e0ec;--line-soft:#e4eaf3;--line-strong:#bbcee4;--panel:white;--panel-2:#f5f8fc;
+ --text:#182a43;--text-2:#394f69;--muted:#59708b;--viewport-bg:#eef3f9;
+ --compound-accent:#205de0;--compound-accent-soft:#eff5ff;
+ --compound-ink:#182b46;--compound-line:#dbe3ee;--compound-muted:#566e89;
+}
+html body #appbar{flex:none;display:flex;align-items:center;flex-wrap:nowrap;justify-content:flex-start;gap:13px;height:64px;min-height:0;padding:0 24px;background:white;border-bottom:1px solid #dbe3ee}
+html body #brand{min-width:max-content;flex:none;gap:10px}
+html body #logo{width:34px;height:36px;background:none;box-shadow:none;border-radius:0}
+html body #logo svg{width:100%;height:100%;fill:none}
+html body #brand h1{font-size:19px;letter-spacing:-.02em;font-weight:750}
+html body #brand .sub{display:none}
+html body #doc-tabs{height:100%;margin:0 auto;gap:clamp(7px,1.55vw,28px);width:max-content;flex:none;align-items:center;max-width:100%;scrollbar-width:none}
+html body #doc-tabs :is(.mode-tab,#open-print,#open-assembly){display:flex;align-items:center;justify-content:center;background:transparent;padding:0 4px;height:100%;border:0;border-radius:0;margin:0;color:#506079;font:550 14px "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;white-space:nowrap;cursor:pointer;flex:none}
+html body #doc-tabs button:before{display:none}
+html body #doc-tabs button.mode-tab.active{color:var(--accent);font-weight:650;box-shadow:inset 0 -3px #205de0}
+html body #doc-tabs :is(.mode-tab,#open-print,#open-assembly):hover{color:var(--accent)}
+html body #appbar :is(#ai-edit-launcher,#workflow-toggle){display:inline-flex;align-items:center;justify-content:center;gap:5px;margin:0;font:600 13px "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:#244da4;background:#eff4ff;border:1px solid #d7e2fa;border-radius:8px;height:36px;padding:0 12px;cursor:pointer;white-space:nowrap}
+html body #appbar #workflow-toggle{background:white;color:#3d5571;border-color:#dfe7f0}
+html body #appbar #workflow-toggle[aria-expanded=true]{color:white;background:#205de0;border-color:transparent}
+html body #appbar :is(#ai-edit-launcher,#workflow-toggle):hover{border-color:#92beff}
+html body #workspace{overflow:clip}
+html body #statusbar{background:#fbfcff;border-color:#dce5f0;height:31px;color:#4b617c}
+html body #tree-panel,html body #props-panel{background:white}
+html body #tree-panel .model-btn{border-radius:7px;padding-block:8px}
+html body #tree-panel .model-btn:hover{background:#f2f7ff}
+html body #tree-panel .model-btn.active{background:#eaf2ff;box-shadow:inset 3px 0 #2462df}
+html body .lab-coursebar{background:#fdfefe;border-color:#dce5f0;box-shadow:none}
+html body #lab-shell .lab-coursebar button,html body #compound-shell button{border-radius:8px}
+html body #compound-shell button[aria-pressed=true]{border-color:#abc5f6}
+html body #ribbon{background:#fff;box-shadow:none;min-height:0}
+html body #ribbon-tabs{align-items:center;height:31px;background:#f8fafd;padding-inline:14px;gap:6px}
+html body #ribbon-tabs button{font-size:13px;padding:5px 14px;border:0;border-radius:0;background:transparent}
+html body #ribbon-tabs button.active{color:#205de0;box-shadow:inset 0 -2px #205de0}
+html body #ribbon-body{min-height:0;overflow:auto;padding:8px 12px;scrollbar-width:thin}
+html body #ribbon-body .rib-panel.active{min-height:0;gap:12px;align-items:center;flex-shrink:0}
+html body #ribbon-body .rib-group{padding:0 12px 0 0;gap:0;align-items:center;flex:none}
+html body #ribbon-body .rib-group-label,html body #ribbon-body .quick-more{display:none}
+html body #ribbon-body .rib-group-row{padding:0;align-items:center!important;flex-direction:row!important;gap:6px}
+html body #ribbon-body .rib-cmd,html body #ribbon-body .quick-chip{display:inline-flex;align-items:center;justify-content:center;flex-direction:row;gap:6px;min-width:0;max-width:none;font:550 13px "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;padding:5px 10px;min-height:34px;white-space:nowrap;border-radius:8px}
+html body #ribbon-body .rib-cmd .ico,html body #ribbon-body .rib-cmd .ico svg{width:17px;height:17px}
+html body #ribbon-body .rib-cmd.check:after{display:none}
+html body #ribbon-body .rib-cmd.check.on{border-color:#cbddff;color:#205de0}
+html body #ribbon-body .rib-cmd .cap{max-width:none;white-space:nowrap}
+html body #ribbon-body .rib-hint{font-size:12px!important;max-width:325px!important;color:#58708c}
+html body #ribbon-body .rib-cmd.primary{background:#eef4ff;border-color:#dbe7fc}
+html body #viewport .vp-hint{box-shadow:none;border:1px solid #dde7ef;bottom:24px;left:15px;font-size:12px;max-width:calc(50% - 109px);line-height:1.55;border-radius:9px}
+html body .unfold-fab{border:0;border-radius:12px;background:#205de0;box-shadow:0 4px 12px #1146a82a}
+html body .unfold-fab:hover{background:#134fc6}
+@media(min-width:1041px) and (max-width:1279px){
+ html body #doc-tabs{gap:8px}
+ html body #appbar{height:57px;padding-inline:14px;gap:9px}
+ html body #doc-tabs :is(.mode-tab,#open-print,#open-assembly){font-size:13px}
+ html body #brand h1{font-size:17px}
+ html body #appbar :is(#ai-edit-launcher,#workflow-toggle){padding-inline:8px;font-size:12px}
+}
+@media(max-width:1040px){
+ html body #appbar{display:flex;flex-wrap:wrap;gap:0 10px;height:auto;padding:8px 13px 0;align-items:center}
+ html body #doc-tabs{order:3;margin:4px 0 0;width:100%;height:37px;gap:clamp(8px,2.7vw,26px);flex:0 0 100%;max-width:100%;justify-content:space-between;overflow-y:hidden;overflow-x:auto;scrollbar-width:none}
+ html body #doc-tabs :is(.mode-tab,#open-print,#open-assembly){font-size:13px}
+ html body #brand h1{font-size:17px}
+ html body #logo{width:29px;height:31px}html body #brand{gap:7px}
+ html body #appbar :is(#workflow-toggle,#ai-edit-launcher){height:31px;font-size:12px;padding:0 9px}
+ html body #appbar #workflow-toggle{margin-left:auto}
+ html body #ribbon-body{padding:7px 11px}
+ html body #ribbon-body .rib-cmd,html body #ribbon-body .quick-chip{font-size:12px;padding-inline:8px}
+ html body #ribbon-body .rib-group{padding-right:5px}
+}
+@media(max-width:700px){
+ html body #appbar{padding-inline:10px;gap:0 6px}
+ html body #doc-tabs{gap:12px}
+ html body #doc-tabs :is(.mode-tab,#open-print,#open-assembly){font-size:12px;padding-inline:0}
+ html body #ribbon-body [data-rib-panel=file] .rib-group:first-child{order:3;display:none}
+ html body #ribbon-body [data-rib-panel=file] .rib-hint{max-width:130px!important;font-size:10px!important}
+ html body #viewport .vp-hint{display:none}
+ html body #statusbar{height:26px;font-size:11px}
+ html body #ribbon-body .rib-panel.active{gap:5px}
+ html body #ribbon-body .rib-cmd{padding-inline:7px}
+ html body #ribbon-tabs{height:29px}
+ html body #ai-edit-panel{top:8px;right:8px;max-height:calc(100dvh - 16px);max-width:calc(100vw - 16px)}
+}
+@media(max-width:380px){
+ html body #appbar #workflow-toggle svg{display:none}
+ html body #brand h1{font-size:15px}
+ html body #appbar :is(#workflow-toggle,#ai-edit-launcher){padding-inline:6px}
+}
+
+#compound-shell .compound-stage.active,#compound-shell .compound-lesson.active,#compound-shell .compound-course-title>span{border-color:#9bbff9;color:#1d54bd}
+#compound-shell .compound-alignment-checks span{border-color:#5485d6}
+@media(max-width:1040px){
+ html body:is(.mode-compound,.mode-vice) #appbar{display:flex;flex-wrap:wrap;height:auto;min-height:0;gap:0 8px;padding:8px 11px 0}
+ html body:is(.mode-compound,.mode-vice) #brand h1{display:block}
+ html body:is(.mode-compound,.mode-vice) #doc-tabs{order:3;margin:4px 0 0;width:100%;height:37px;flex:0 0 100%}
+}
+@media(max-width:560px){
+ html body #doc-tabs{gap:5px}
+ html body #doc-tabs [data-mode=vice]:not(.active){display:none}
+ html body #doc-tabs:has([data-mode=vice].active){gap:10px}
+ html body:is(.mode-compound,.mode-vice) #appbar{gap:0 5px}
+}
+@media(max-width:360px){
+ html body #doc-tabs :is(.mode-tab,#open-print,#open-assembly){font-size:11.5px}
+}

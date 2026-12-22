@@ -21,6 +21,7 @@ export default defineConfig(() => {
 
   return {
     base: './',
+    publicDir: '.cache/print-public',
     server: isCodexSeatbeltSandbox
       ? { watch: { useFsEvents: false, usePolling: true } }
       : undefined,
