@@ -4,7 +4,7 @@ import {readFile,writeFile,mkdir,access} from 'node:fs/promises';
 import {join} from 'node:path';
 import {deflateSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
-import {references,compoundModels} from '../reading/reference.js';
+import {references,partialHoles,compoundModels} from '../reading/reference.js';
 import {createTextbookMechanicalModels} from '../textbook-mechanical-models.js';
 import {auditTextbookMechanicalShape} from '../textbook-mechanical-geometry.js';
 
@@ -18,7 +18,7 @@ export async function prepareReadings(dir,kernel){
   }
   const fingerprint=hash.digest('hex'),stamp='.cache/reading-hash';
   const models=createTextbookMechanicalModels({auditMechanical:id=>auditTextbookMechanicalShape(id)});
-  const keys=[...Object.keys(models),...references.map(r=>r.key)];
+  const keys=[...Object.keys(models),...[...references,...partialHoles].map(r=>r.key)];
   const path=key=>join(root,key+'.bin');
   if(await readFile(stamp,'utf8').catch(()=>'')===fingerprint&&
      await Promise.all(keys.map(id=>access(path(id)))).then(()=>true,()=>false))return;
@@ -29,6 +29,9 @@ export async function prepareReadings(dir,kernel){
     const result=await engine.auditLesson(payload);
     results.set(key,result);
     results.set(compoundModels[payload.lessonId],result);
+  }
+  for(const {key,payload} of partialHoles){
+    results.set(key,await engine.auditLesson(payload));
   }
   for(const [key,model] of Object.entries(models)){
     if(!results.has(key)){

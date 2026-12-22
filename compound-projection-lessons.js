@@ -53,7 +53,7 @@ export const COMPOUND_LESSONS = Object.freeze([
       { label: '画底板三面投影', action: '确定左右、前后和高度基准 → 建立前角圆滑的底板A0', note: '对应图5-2a：先画底板轮廓，两个小孔留到最后统一处理。', visible: ['base'], appliedCutters: [], activeCutter: 'base-hole-left', showCutter: false },
       { label: '叠加拱顶立板', action: '在底板后部定位立板A1 → 拉伸成薄板', note: '对应图5-2b：先由正面投影确定拱顶外形，再投影到另外两面。', visible: ['base', 'upright'], appliedCutters: [], activeCutter: 'bore', showCutter: false },
       { label: '叠加圆筒与矩形肋板', action: '圆柱A2沿前后方向拉伸 + 矩形肋板A3贴到圆筒下缘', note: '对应图5-2c：肋板是独立长方体，上表面只与圆筒下缘相切；其俯视投影被圆筒遮挡，应画细虚线。', visible: ['base', 'upright', 'barrel', 'rib'], appliedCutters: [], activeCutter: 'bore', showCutter: false },
-      { label: '切出三个贯穿孔', action: '圆筒A2−B1；底板A0−B2−B3', note: '对应图5-2d：中心孔和两个底板小孔一次补齐；默认隐藏刀具，点击B1～B3即可显示、拖动并观察投影同步变化。', visible: ['base', 'upright', 'barrel', 'rib'], appliedCutters: ['bore', 'base-hole-left', 'base-hole-right'], activeCutter: 'bore', showCutter: false }
+      { label: '切出三个贯穿孔', action: '圆筒A2−B1；底板A0−B2−B3', note: '对应图5-2d，依次切出中心孔和两个底板孔，核对每个孔的圆形投影和不可见轮廓。', visible: ['base', 'upright', 'barrel', 'rib'], appliedCutters: ['bore', 'base-hole-left', 'base-hole-right'], activeCutter: 'bore', showCutter: false }
     ],
     parameters: [],
     question: {

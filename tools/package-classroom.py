@@ -27,6 +27,8 @@ START = {
     "专题入口/07 虎钳装配": "-Vise",
     "专题入口/08 虎钳剖视与传动": "-Section",
     "专题入口/09 空间练习": "-Practice",
+    "专题入口/10 跟着做例5-1": "-Construct",
+    "专题入口/11 三视图对齐": "-Align",
 }
 
 
@@ -53,6 +55,8 @@ def licenses():
 
 def build(target, extras):
     required = ["index.html", "course/index.html", "course/walkthrough.mp4",
+                "course/build51.mp4", "course/build51.vtt", "course/build51-steps.vtt",
+                "readings/textbook51-cut-3.bin",
                 "course/worksheet.html", "readings/textbook13C.bin", "parts/textbook13C.step",
                 "cases/hinge-tree.plz", "occt/license.occt.txt", "assets/vice-lab/index.html"]
     for name in required:

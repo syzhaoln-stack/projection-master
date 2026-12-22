@@ -1,0 +1,283 @@
+/* First-angle construction desk. One drawing field for all three views. */
+body.mode-compound #compound-shell{background:#edf2f8;--rule:#e5ebf3;--ink:#132c4e;--soft:#506988;--blue:#1c55c3}
+#compound-shell .compound-course-title>span{min-width:53px;height:32px;white-space:nowrap;padding:4px 6px;background:#edf4ff;border:0}
+#compound-shell .compound-lesson.active{box-shadow:inset 0 -2px #2361dc;background:#eef4ff;border-color:transparent}
+#compound-shell .compound-lesson:not(.active){background:#f6f8fb}
+#compound-shell .compound-workspace{
+  grid-template-columns:minmax(0,.87fr) minmax(0,1.13fr) clamp(300px,24vw,380px);
+  gap:12px;padding:12px;
+}
+#compound-shell .compound-workspace :is(.compound-model-panel,.compound-projection-panel,.compound-control-rail){
+  border:0;border-radius:12px;box-shadow:0 2px 6px #1e416807;
+  background:white;min-width:0;
+}
+#compound-shell .compound-workspace .compound-panel-head{
+  border-bottom:1px solid var(--rule);background:white;min-height:62px;gap:7px;padding:9px 16px;
+}
+#compound-shell #compound-source{color:#416287;font-weight:550;letter-spacing:.015em}
+#compound-shell .compound-axis-note{border:0;color:#3a608c;font-weight:540;background:transparent;padding:4px}
+#compound-shell .compound-model-help{border:0;background:transparent;color:#465f7b;left:8px;bottom:8px}
+#compound-shell .compound-projection-panel{display:grid;grid-template-rows:auto minmax(0,1fr) auto;container-type:inline-size}
+#compound-shell .compound-projection-meta{gap:5px;flex:none}
+#compound-shell .sheet-caption{display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px}
+#compound-shell .sheet-caption strong{font-size:16px;color:var(--ink);font-weight:670}
+#compound-shell #compound-kernel-status{font-size:12px;color:#60758d;font-weight:460;letter-spacing:normal;margin:0}
+#compound-shell #compound-kernel-status[data-tone=passed]{color:#177562}
+#compound-shell #compound-kernel-status[data-tone=error]{color:#9b4314}
+#compound-shell #compound-kernel-status:before{content:"";display:inline-block;border-radius:50%;width:6px;height:6px;vertical-align:2px;background:currentColor;margin-right:6px}
+#compound-shell .compound-projection-meta button{
+  border:0;font-family:inherit;font-size:13px;font-weight:550;cursor:pointer;
+  min-height:34px;padding:6px 11px;background:#f3f6fa;color:#3b5576;white-space:nowrap;
+}
+#compound-shell .compound-projection-meta button[aria-pressed=true]{background:#e9f1ff;color:var(--blue)}
+#compound-shell .compound-projection-meta button:disabled{color:#899ab1;cursor:default}
+#compound-shell .compound-projection-meta button:hover:enabled{background:#e1edff}
+#compound-shell .compound-projection-panel button:focus-visible{outline:2px solid #3472da;outline-offset:-2px}
+#compound-shell .compound-projection-panel .compound-projection-board{
+  --caption:32px;--gutter:14px;
+  position:relative;isolation:isolate;min-height:0;min-width:0;display:grid;
+  grid-template-columns:minmax(0,var(--compound-front-track,1fr)) minmax(0,var(--compound-side-track,1fr));
+  grid-template-rows:minmax(0,calc(var(--caption) + (100% - 2 * var(--caption) - var(--gutter)) * var(--compound-elevation-ratio,.5))) minmax(0,1fr);
+  gap:var(--gutter);padding:15px 16px 8px;background:white;
+}
+#compound-shell .compound-mobile-view-tabs{display:none}
+#compound-shell .compound-projection-board .compound-view-card{
+  display:grid;grid-template-rows:var(--caption) minmax(0,1fr);background:white;
+  border:0;outline:0;padding:0;box-shadow:none;border-radius:0;position:relative;
+}
+#compound-shell .compound-view-card.front{grid-column:1;grid-row:1}
+#compound-shell .compound-view-card.side{grid-column:2;grid-row:1}
+#compound-shell .compound-view-card.top{grid-column:1;grid-row:2}
+#compound-shell .compound-projection-board .compound-view-card header{
+  overflow:visible;display:flex;align-items:center;position:relative;min-width:0;min-height:0;
+  padding:0;margin:0;border:0;background:transparent;pointer-events:auto;
+}
+#compound-shell .compound-projection-board .compound-view-image{grid-row:2;height:100%;min-height:0}
+#compound-shell button.sheet-view{
+  display:flex;align-items:center;justify-content:flex-start;gap:7px;max-width:100%;height:100%;padding:0 6px 0 3px;
+  cursor:zoom-in;background:white;color:#364e70;font-family:inherit;border:0;white-space:nowrap;
+}
+#compound-shell button.sheet-view em{
+  display:grid;place-items:center;flex:none;font:650 12px "Segoe UI",sans-serif;width:22px;height:22px;color:#4c6381;background:#eef2f7;border-radius:6px;
+}
+#compound-shell button.sheet-view strong{font-size:14px;color:inherit;font-weight:630}
+#compound-shell button.sheet-view strong:before{display:none}
+#compound-shell button.sheet-view span{font-size:12px;color:#607793}
+#compound-shell button.sheet-view svg{color:#647e9d;flex:none}
+#compound-shell button.sheet-view b{display:none}
+#compound-shell .task-look button.sheet-view{color:#164db8}
+#compound-shell .task-look button.sheet-view em{color:white;background:#215dd7}
+#compound-shell button.sheet-view:is(:hover,:focus-visible,[aria-pressed=true]){background:#edf4ff;color:#1659bb}
+#compound-shell button.sheet-view[aria-pressed=true]{cursor:zoom-out}
+#compound-shell button.sheet-view[aria-pressed=true] svg{display:none}
+#compound-shell button.sheet-view[aria-pressed=true] b{display:block;font-size:12px;padding-inline:3px}
+#compound-shell .compound-projection-panel .compound-projection-board[data-focus]{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+#compound-shell .compound-projection-board[data-focus] .sheet-guides{display:none}
+#compound-shell .compound-projection-board[data-focus] .compound-view-card{display:none;grid-column:1;grid-row:1}
+#compound-shell .compound-projection-board[data-focus=front] .front,
+#compound-shell .compound-projection-board[data-focus=side] .side,
+#compound-shell .compound-projection-board[data-focus=top] .top{display:grid}
+#compound-shell .compound-projection-board .compound-first-angle-note{
+  display:flex;align-items:center;justify-content:center;grid-column:2;grid-row:2;
+  min-width:0;min-height:0;padding:0;border:0;background:none;overflow:hidden;
+}
+#compound-shell .compound-projection-board:is(.has-guides,[data-focus]) .compound-first-angle-note{display:none}
+#compound-shell .compound-alignment-checks{display:grid;gap:14px;text-align:left}
+#compound-shell .compound-alignment-checks span{
+  display:flex;align-items:center;padding:0;border:0;color:#4e6684;
+  gap:12px;white-space:nowrap;font-size:13px;line-height:1.3;
+}
+#compound-shell .compound-alignment-checks i{display:inline-block;width:42px;height:2px;flex:none;background:#12263f}
+#compound-shell .compound-alignment-checks .legend-hidden i{height:1px;background:repeating-linear-gradient(to right,#334d6b 0 6px,transparent 6px 10px)}
+#compound-shell .compound-alignment-checks .legend-center i{height:1px;background:repeating-linear-gradient(to right,#506887 0 13px,transparent 13px 16px,#506887 16px 18px,transparent 18px 21px)}
+#compound-shell .compound-projection-panel:not(.hidden-lines) .legend-hidden{opacity:.46;text-decoration:line-through}
+#compound-shell .bold-edges .compound-alignment-checks i{height:3px}
+#compound-shell .bold-edges .compound-alignment-checks :is(.legend-hidden,.legend-center) i{height:1.5px}
+#compound-shell .sheet-base{
+  display:flex;align-items:center;justify-content:space-between;gap:3px;color:#5c7190;
+  font-size:12px;border-top:1px solid #eff3f8;padding:9px 17px;line-height:1.4;
+}
+#compound-shell .sheet-instruction b{font-weight:560;margin-left:14px}
+#compound-shell .sheet-instruction b:nth-child(1){color:#255eb7}
+#compound-shell .sheet-instruction b:nth-child(2){color:#8550b1}
+#compound-shell .sheet-instruction b:nth-child(3){color:#087565}
+#compound-shell .sheet-guides{pointer-events:none;width:100%;height:100%;position:absolute;inset:0;z-index:2;fill:none}
+#compound-shell .sheet-guides polyline{stroke-width:1.15;stroke-dasharray:5 4;opacity:.82}
+#compound-shell .sheet-guides .by-length{stroke:#4273c4}
+#compound-shell .sheet-guides .by-height{stroke:#975ebc}
+#compound-shell .sheet-guides .by-depth{stroke:#0a8e78}
+#compound-shell .sheet-guides .turn-line{stroke:#8fa8c2;stroke-dasharray:8 3 1.5 3}
+#compound-shell .sheet-guides circle{fill:#0b8975}
+#compound-shell .sheet-guides text{fill:#426484;stroke:white;stroke-width:3.8px;paint-order:stroke;text-anchor:middle;font-weight:600;font-size:12px}
+#compound-shell .compound-workspace .compound-control-rail{gap:0;padding:0;scrollbar-gutter:auto}
+#compound-shell .compound-control-rail .compound-card{border:0;border-radius:0;box-shadow:none}
+#compound-shell .compound-control-rail .compound-card:not(.compound-step-card){border-top:1px solid var(--rule);padding-inline:16px}
+#compound-shell .compound-control-rail .compound-tool-disclosure:not([open]){padding-block:7px}
+#compound-shell .compound-control-rail .compound-tool-disclosure summary{color:#425b7b}
+#compound-shell .compound-control-rail .compound-tool-disclosure summary span{color:#607997}
+#compound-shell .compound-step-card:has(#compound-boolean-card[open]) #compound-stage-note .task-holes{display:none}
+#compound-shell #compound-boolean-workbench .compound-boolean-actions button:only-child{grid-column:1/-1}
+#compound-shell #compound-boolean-workbench .compound-cutter-tab{font-family:inherit;box-shadow:none;border-color:#dce5f0;color:#355776}
+#compound-shell #compound-boolean-workbench .compound-cutter-tab.active{border-color:#eba244;background:#fff4e2;color:#863a08}
+#compound-shell #compound-boolean-workbench .compound-cutter-tab.applied:not(.active){background:#eff9f6;border-color:#ddf1ea;color:#105f4e}
+#compound-shell #compound-boolean-workbench .compound-cutter-tab i{font-style:normal;font-size:11px}
+#compound-shell [data-task] #compound-boolean-workbench .compound-drag-note{
+ background:none;border:0;padding:0;color:#496582;font-size:12px;line-height:1.52;
+}
+#compound-shell #compound-boolean-workbench .task-extra-actions{padding:0;border:0}
+#compound-shell .task-extra-actions button{background:none;border:0;color:#385778}
+@container (max-width:473px){
+ #compound-shell .compound-projection-panel .compound-projection-board{--caption:30px;--gutter:10px;padding:10px}
+ #compound-shell button.sheet-view{gap:5px;padding-left:0}
+ #compound-shell button.sheet-view:not([aria-pressed=true]) span{display:none}
+ #compound-shell .compound-alignment-checks{gap:11px}
+ #compound-shell .compound-alignment-checks span{gap:8px;font-size:12px}
+ #compound-shell .compound-alignment-checks i{width:34px}
+ #compound-shell .compound-projection-meta{gap:4px}
+ #compound-shell .compound-projection-meta button{padding-inline:8px}
+ #compound-shell .sheet-caption{display:block}
+ #compound-shell .sheet-caption strong{font-size:14px}
+ #compound-shell #compound-kernel-status{font-size:11px;margin-top:2px}
+ #compound-shell .sheet-base{padding-inline:11px}
+}
+@container (max-width:349px){
+ #compound-shell .compound-projection-panel .compound-projection-board{--gutter:6px;padding:7px}
+ #compound-shell button.sheet-view strong{font-size:12px}
+ #compound-shell .compound-alignment-checks span{font-size:11px;gap:4px}
+ #compound-shell .compound-alignment-checks i{width:25px}
+ #compound-shell .sheet-instruction b{margin-left:6px;font-size:11px}
+ #compound-shell .compound-projection-meta button{font-size:12px;padding-inline:6px}
+}
+@media(min-width:851px) and (max-width:1140px){
+ #compound-shell .compound-workspace{grid-template-columns:minmax(0,.81fr) minmax(0,1.19fr) clamp(260px,28vw,300px);gap:8px;padding:8px}
+ #compound-shell .compound-workspace .compound-panel-head{padding:8px 10px}
+ #compound-shell #compound-title{font-size:14px}
+ #compound-shell .compound-workspace .compound-control-rail{grid-row:1;grid-column:3}
+ #compound-shell .compound-workspace .compound-projection-panel{grid-row:1;grid-column:2}
+ #compound-shell .compound-card.compound-step-card{padding:13px 12px}
+ #compound-shell .compound-workspace{min-height:456px;grid-template-rows:minmax(0,1fr)}
+ #compound-shell .compound-lesson small{display:none}
+ #compound-shell .compound-coursebar{grid-template-columns:auto 1fr auto;min-height:52px;gap:12px;padding:5px 10px}
+ #compound-shell #compound-lesson-nav{grid-column:2;grid-row:1;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #compound-shell .compound-lesson{padding:4px 5px;gap:5px;justify-content:center;min-height:38px}
+ #compound-shell .compound-lesson>span{display:none}
+}
+@media(max-width:850px){
+ #compound-shell .compound-workspace{padding:7px;gap:8px;overflow:visible}
+ #compound-shell .compound-workspace .compound-panel-head{min-height:46px;padding:7px 12px}
+ #compound-shell .compound-workspace .compound-control-rail{display:contents}
+ #compound-shell .compound-control-rail .compound-card.compound-step-card{border-radius:11px}
+ #compound-shell .compound-workspace .compound-projection-panel{min-height:clamp(372px,116vw,630px);order:3}
+ #compound-shell .compound-workspace .compound-model-help{left:0;right:0;bottom:1px;padding:2px;font-size:11px}
+ #compound-shell .compound-control-rail .compound-card:not(.compound-step-card){border:0;border-radius:10px}
+}
+/* Keep a single row of steps and enough drawing height on laptop screens. */
+html body.mode-compound #statusbar{display:none}
+#compound-shell #compound-boolean-workbench .compound-cutter-tab b:empty{display:none}
+#compound-shell #compound-boolean-workbench .compound-cutter-tab:has(b:empty){min-height:56px;display:flex;justify-content:center;align-items:center;padding:4px;flex-direction:column;gap:3px}
+#compound-shell #compound-boolean-workbench .compound-cutter-tab:has(b:empty) i{position:static;display:block}
+#compound-shell .compound-control-rail .compound-question[open]{padding-block:8px 15px}
+#compound-shell .compound-control-rail .compound-question p{font-size:13px;line-height:1.6;margin:.45em 0 .7em}
+#compound-shell .compound-question .compound-answer{font-size:13px;min-height:37px}
+#compound-shell .compound-card.compound-question #compound-submit{min-height:38px;font-size:13px;margin-top:9px}
+#compound-shell .compound-card.compound-question #compound-submit:disabled{background:#edf2fa;color:#687d99;border:0;opacity:1}
+#compound-shell .compound-card.compound-question #compound-feedback{font-size:13px;line-height:1.6}
+#compound-shell .compound-lesson>small{white-space:nowrap}
+@media(min-width:851px) and (max-height:800px){
+ #compound-shell .compound-workspace{padding-block:8px}
+ #compound-shell .compound-workspace .compound-panel-head{min-height:49px;padding-block:6px}
+ #compound-shell .compound-coursebar{padding-block:4px;min-height:49px}
+ #compound-shell .compound-lesson{min-height:35px;padding-block:4px}
+ #compound-shell .compound-projection-panel .compound-projection-board{--caption:27px;--gutter:8px;padding-block:7px}
+ #compound-shell .sheet-base{padding-block:6px}
+ #compound-shell .compound-workspace .compound-control-rail .compound-step-card{padding-block:11px}
+ #compound-shell .compound-control-rail .compound-tool-disclosure:not([open]){padding-block:5px}
+ #compound-shell .compound-step-card #compound-stage-note p{min-height:1.8em}
+ #compound-shell #compound-boolean-workbench{gap:6px}
+ #compound-shell .compound-step-card #compound-boolean-card{margin-top:9px;padding-top:4px}
+}
+@media(max-width:850px){
+ #compound-shell .compound-workspace .compound-control-rail .compound-step-card #compound-sequence{margin-block:5px}
+ #compound-shell .compound-step-card #compound-sequence .compound-stage b{font-size:12px}
+ #compound-shell .compound-step-card #compound-sequence .compound-stage{min-width:0;min-height:48px;gap:3px}
+ #compound-shell .compound-step-card #compound-sequence .compound-stage+.compound-stage:before{top:15px}
+}
+@media(max-width:365px){
+ #compound-shell .compound-step-card #compound-sequence .compound-stage b{font-size:11px}
+ #compound-shell .compound-step-card .compound-stage-actions button{font-size:13px}
+ #compound-shell .compound-workspace .compound-panel-head{padding-inline:9px}
+}
+#compound-shell #compound-boolean-workbench .hole-origin{font-size:12px;line-height:1.5;color:#4f6782;margin:1px 0 0}
+#compound-shell #compound-boolean-workbench .compound-cutter-axis{grid-template-columns:70px minmax(0,1fr) 71px}
+#compound-shell #compound-boolean-workbench .compound-cutter-axis output{font-size:12px;border:0;background:#fbf4e9;border-radius:5px;font-family:inherit}
+/* Keep both live canvases measurable while the phone shows one at a time. */
+#compound-shell .compound-quick-view,#compound-shell .mobile-study-prompt{display:none}
+@media(max-width:850px){
+ #compound-shell .compound-coursebar .compound-course-title{display:none}
+ #compound-shell .compound-quick-view{display:flex;border-radius:8px;justify-self:start;padding:3px;background:#edf2fa}
+ #compound-shell .compound-quick-view button{border:0;border-radius:6px;background:none;color:#496283;cursor:pointer;font:inherit;font-size:13px;font-weight:600;min-height:31px;padding:4px 15px}
+ #compound-shell .compound-quick-view button[aria-pressed=true]{color:#174fb2;background:#fff;box-shadow:0 1px 3px #20487318}
+ #compound-shell .compound-workspace{position:relative;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+ #compound-shell .compound-workspace .compound-projection-panel{order:1;min-height:clamp(309px,min(107vw,100dvh - 473px),578px)}
+ #compound-shell .compound-workspace[data-mobile-panel=model] .compound-projection-panel,
+ #compound-shell .compound-workspace[data-mobile-panel=paper] .compound-model-panel{
+    position:absolute;top:7px;left:7px;right:7px;visibility:hidden;pointer-events:none;
+ }
+ #compound-shell .compound-workspace[data-mobile-panel=model] .mobile-study-prompt{display:inline}
+ #compound-shell .compound-workspace[data-mobile-panel=model] .paper-study-prompt{display:none}
+ #compound-shell #compound-stage-note [data-open-sheet]{display:inline;padding:0 2px;font:inherit;font-weight:650;color:#0e4eb4;border:0;border-bottom:1px solid #9bbbf9;border-radius:0;background:none}
+ #compound-shell .compound-workspace[data-mobile-panel=paper] .compound-step-card #compound-sequence .compound-stage{min-height:44px}
+}
+@media(max-height:650px) and (max-width:850px){
+ #compound-shell .compound-workspace .compound-model-panel{min-height:clamp(135px,27dvh,171px)}
+ #compound-shell .compound-workspace .compound-model-panel .compound-panel-head{min-height:28px;padding:5px 10px}
+ #compound-shell .compound-workspace .compound-model-panel #compound-title{font-size:12px}
+ #compound-shell .compound-workspace .compound-model-panel #compound-source{display:none}
+ #compound-shell .compound-workspace .compound-model-panel .compound-model-help{display:none}
+ #compound-shell .compound-workspace .compound-step-card #compound-stage-note .task-holes{margin-top:5px}
+ #compound-shell .compound-step-card #compound-stage-note .task-holes span{padding-block:2px;font-size:12px}
+ #compound-shell .compound-card.compound-step-card #compound-stage-note p{min-height:0;line-height:1.5}
+ #compound-shell .compound-step-card #compound-stage-note h3{font-size:15px}
+ #compound-shell .compound-quick-view button{min-height:29px;padding:3px 13px}
+ #compound-shell .compound-coursebar{padding-block:4px;gap:4px}
+ #compound-shell .compound-card.compound-step-card{padding-block:7px}
+}
+@media (max-width:850px) and (max-height:771px){
+ #compound-shell .compound-workspace[data-mobile-panel=paper] .compound-step-card{display:flex;flex-direction:column}
+ #compound-shell .compound-workspace[data-mobile-panel=paper] .compound-step-card .compound-stage-actions{order:-1;margin:0 0 12px}
+ #compound-shell .compound-workspace[data-mobile-panel=paper] .compound-projection-panel{min-height:clamp(308px,calc(100dvh - 278px),410px)}
+}
+@media (max-width:850px) and (max-height:611px){
+ #compound-shell .compound-workspace[data-mobile-panel=paper] .compound-projection-panel{min-height:max(280px,calc(100dvh - 257px))}
+ #compound-shell .compound-workspace[data-mobile-panel=paper] .sheet-base{padding-block:4px}
+ #compound-shell .compound-workspace[data-mobile-panel=paper] .compound-projection-board{--caption:25px;padding-block:5px}
+}
+#compound-shell .task-heading{justify-content:start;gap:12px}
+#compound-task-count{margin-left:auto}
+#compound-shell #compound-demo-button:not([hidden]){display:inline-flex;align-items:center;gap:3px;min-height:30px;background:transparent;color:#486384;font:inherit;font-size:13px;border:0;cursor:pointer;padding:3px 5px}
+#compound-shell #compound-demo-button:hover{color:#2054bc;background:#edf4ff}
+#compound-shell #compound-demo-button:focus:not(:focus-visible){outline:0;box-shadow:none}
+#compound-shell #compound-demo{inset:0;margin:auto;padding:0;border:none;max-width:97vw;max-height:97dvh;width:min(1150px,calc((97dvh - 114px)*16/9));border-radius:14px;background:white;color:#122b4d;box-shadow:0 24px 96px #13253d38}
+#compound-demo::backdrop{background:#0e213b99}
+#compound-demo header{display:flex;align-items:center;justify-content:space-between;padding:9px 15px;gap:10px;font-size:16px}
+#compound-demo header button{padding:8px 12px;color:#1855b8;font-size:14px;border:0;font-family:inherit;background:#eaf2ff;cursor:pointer}
+#compound-demo video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:center top;background:#0b2040}
+#compound-demo video:fullscreen{object-fit:contain;object-position:center}
+#compound-demo footer{display:flex;align-items:center;gap:16px;font-size:16px;color:white;background:#0b2040;padding:14px 18px;line-height:1.5}
+#compound-demo footer strong{flex-shrink:0;color:#95e3ff;font-weight:620}
+#compound-demo footer span{padding-left:16px;border-left:1px solid #4c6a92}
+@media(max-width:600px),(max-height:440px){
+ #compound-demo header{font-size:14px;padding:7px 10px}
+ #compound-demo header button{font-size:13px;padding:7px 10px}
+ #compound-demo footer{font-size:14px;gap:10px;min-height:62px;padding:9px 12px}
+ #compound-demo footer span{padding-left:10px}
+ #compound-shell .task-heading{gap:10px}
+}
+@media(max-height:650px){
+ #compound-shell #compound-demo-button:not([hidden]){min-height:24px}
+}
+@media(max-height:440px){
+ #compound-shell #compound-demo{width:min(97vw,calc((97dvh - 96px)*16/9))}
+ #compound-demo header{padding:4px 9px}
+ #compound-demo footer{font-size:13px;min-height:52px;padding:6px 10px}
+}

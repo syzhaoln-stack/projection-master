@@ -146,3 +146,15 @@ test('live 5-5 and 5-6 views use the actual current Boolean mesh, without indepe
   }
   controller.dispose();
 });
+test('a moved bore edge exactly coincident with the rounded join is still a real hidden edge', () => {
+  const r=kernel.auditLesson({lessonId:'example-5-1',visibleComponents:['base','upright','barrel','rib'],
+    appliedCutters:['bore','base-hole-left','base-hole-right'],
+    cutterValues:{'base-hole-left':{x:-1.60,z:1.00}}});
+  const {side,front}=r.projections;
+  assert.ok(r.facts.passed);
+  assert.ok(side.hiddenPathData.includes('M 11.8 0 L 11.8 -3.2'));
+  assert.ok(side.hiddenPathData.includes('M 8.2 0 L 8.2 -3.2'));
+  assert.ok(side.centerlinePathData.includes('M 10 1.2 L 10 -4.4'));
+  assert.ok(side.centerlinePathData.includes('M 10.5 1.2 L 10.5 -4.4'));
+  assert.ok(front.hiddenPathData.includes('M -17.8 0 L -17.8 -3.2'));
+});

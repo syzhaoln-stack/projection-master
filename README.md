@@ -20,6 +20,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-projection-maste
 | [点的投影](http://127.0.0.1:5187/?mode=lab&lesson=point) | `-Point` | 改一个坐标，跟踪三个投影。手动展开投影面 |
 | [每章一例](http://127.0.0.1:5187/?mode=lab&lesson=point&chapter=3) | `-Chapter 3` | 第 1 至 13 章，每章 A、B 两题。演示后要独立操作才记完成 |
 | [例 5-1](http://127.0.0.1:5187/?mode=compound&model=textbook51&stage=1) | `-Reading` | 逐步构形、点棱联动、三等关系 |
+| [跟着做例 5-1](http://127.0.0.1:5187/?mode=compound&model=textbook51&stage=1&view=free) | `-Construct` | 底板、立板、圆筒与肋板、逐孔切除。每次只跟一个蓝色动作 |
+| [三视图对齐](http://127.0.0.1:5187/?mode=compound&model=textbook51&stage=4&view=free&guides=1) | `-Align` | 查看同一零件三个方向的轮廓，追踪 45° 转线。点图名放大或返回 |
 | [补左视图的点](http://127.0.0.1:5187/?mode=compound&model=textbook51&stage=4&task=side) | `-Plot` | 看两图补第三图。支持鼠标、触屏、方向键和回车 |
 | [第 13 章耳板支座](http://127.0.0.1:5187/?mode=explore&model=textbook13C) | `-Bracket` | 固定底面对照三套原件、孔边放大、理论质量、转入打印 |
 | [打印工作台](http://127.0.0.1:5187/) | 默认 | 选机、调参、支撑与切片、导出试制包 |

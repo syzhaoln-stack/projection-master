@@ -114,19 +114,26 @@ function addCross(target, center, halfWidth, halfHeight = halfWidth) {
 function textbookCenterlines(lessonId, payload = {}) {
   const result = { front: [], side: [], top: [] };
   if (lessonId === 'example-5-1') {
-    const visible = new Set(payload.visibleComponents || []);
     const applied = new Set(payload.appliedCutters || []);
-    const hasUpright = visible.has('upright');
-    const hasBarrel = visible.has('barrel');
-    if (hasUpright || hasBarrel) {
-      result.front.push(linePath([-16.2, -20.5], [16.2, -20.5]));
-      result.front.push(linePath([0, 1.5], [0, -36.2]));
-    } else {
-      result.front.push(linePath([0, 1.2], [0, -4.4]));
-    }
+    // Fig. 5-2a establishes both centre datums before adding the upright.
+    // They remain fixed between stages, so the views never shift.
+    result.front.push(linePath([-16.2, -20.5], [16.2, -20.5]));
+    result.front.push(linePath([0, 1.5], [0, -36.2]));
+    result.side.push(linePath([-15.6, -20.5], [17.5, -20.5]));
     result.top.push(linePath([0, -17.5], [0, 17.5]));
-    if (hasBarrel) {
-      result.side.push(linePath([-13.2, -20.5], [17.5, -20.5]));
+    if (applied.has('bore')) {
+      const x=valueAt(payload.cutterValues,'bore','x',0)*SCALE;
+      const h=valueAt(payload.cutterValues,'bore','y',2.05)*SCALE;
+      if (Math.abs(x)>1e-6 || Math.abs(h-20.5)>1e-6) {
+        if (Math.abs(x)>1e-6) {
+          result.front.push(linePath([x,-h+7],[x,-h-7]));
+          result.top.push(linePath([x,-15.6],[x,17.5]));
+        }
+        if (Math.abs(h-20.5)>1e-6) {
+          result.front.push(linePath([x-7,-h],[x+7,-h]));
+          result.side.push(linePath([-15.6,-h],[17.5,-h]));
+        }
+      }
     }
     if (applied.has('base-hole-left') || applied.has('base-hole-right')) {
       for (const id of ['base-hole-left', 'base-hole-right']) {
@@ -136,6 +143,8 @@ function textbookCenterlines(lessonId, payload = {}) {
         const y = valueAt(payload.cutterValues, id, 'z', 1.05) * SCALE;
         addCross(result.top, [x, y], 3.2);
         result.front.push(linePath([x, 1.2], [x, -4.4]));
+        const axis=linePath([y,1.2],[y,-4.4]);
+        if(!result.side.includes(axis))result.side.push(axis);
       }
     }
   }
@@ -151,13 +160,65 @@ function textbookCenterlines(lessonId, payload = {}) {
 // OpenCascade also emits the face boundaries where the R4.2 front
 // rounds meet the flat sides. Those four smooth joins are not outlines.
 // Only split these particular segments. Coincident sharp edges stay intact.
-function baseOutlines(paths, view) {
+function baseOutlines(paths, view, keep = () => false) {
   if (view === 'top') return paths;
   const seam = view === 'front' ? '(-?17\\.8)' : '(11\\.8)';
   const split = new RegExp('([ML]) ' + seam + ' (0|-3\\.2) L \\2 (0|-3\\.2)(?= |$)', 'g');
-  return paths.map(d => d.replace(split, (original, op, x, a, b) =>
-    a === b ? original : op + ' ' + x + ' ' + a + ' M ' + x + ' ' + b))
+  // The straight sides and the arched crown are also tangent. In the
+  // left view both joins project to the same short segment at axis height.
+  const crown=/([ML]) (-14|-11\.5) -20\.5 L (-14|-11\.5) -20\.5(?= |$)/g;
+  return paths.map(d => {
+    const clean=d.replace(split, (original, op, x, a, b) =>
+      a === b || keep(Number(x)) ? original : op + ' ' + x + ' ' + a + ' M ' + x + ' ' + b);
+    if(view==='front')return clean;
+    return clean.replace(crown,(line,op,a,b)=>a===b?line:op+' '+a+' -20.5 M '+b+' -20.5');
+  })
     .filter(d => / [LAQC] /.test(d));
+}
+
+// Several face edges can project onto the same line. Stroking them in
+// opposite directions fills the gaps of a dash pattern. Isolate the
+// vertical spans in plan, merge overlapping spans and stroke each once.
+// Arcs, curves and the other projected segments retain their source data.
+function planHiddenEdges(paths) {
+  const rest=[],vertical=new Map();
+  for(const path of paths){
+    if(!/^M [\d.eE+ -]+(?: L [\d.eE+ -]+)+$/.test(path)){
+      rest.push(path);
+      continue;
+    }
+    const pairs=path.slice(2).split(' L ').map(s=>s.split(' ').map(Number));
+    let chain=[];
+    const save=()=>{
+      if(chain.length>1)rest.push('M '+chain.map(p=>p.join(' ')).join(' L '));
+      chain=[];
+    };
+    for(let i=1;i<pairs.length;i++){
+      const a=pairs[i-1],b=pairs[i];
+      if(a[0]!==b[0]){
+        if(!chain.length)chain.push(a);
+        chain.push(b);
+        continue;
+      }
+      save();
+      const x=a[0],lo=Math.min(a[1],b[1]),hi=Math.max(a[1],b[1]);
+      // Tangency of cylinder and rib lies on the centreline, not a crease.
+      if(lo===hi||(x===0&&lo===-11.5&&hi===16))continue;
+      if(!vertical.has(x))vertical.set(x,[]);
+      vertical.get(x).push([lo,hi]);
+    }
+    save();
+  }
+  for(const [x,intervals] of vertical){
+    const spans=[];
+    for(const [lo,hi] of intervals.sort((a,b)=>a[0]-b[0])){
+      const last=spans.at(-1);
+      if(last && lo<=last[1])last[1]=Math.max(last[1],hi);
+      else spans.push([lo,hi]);
+    }
+    for(const [lo,hi] of spans)rest.push(linePath([x,lo],[x,hi]));
+  }
+  return [...new Set(rest)];
 }
 
 function projection(shape, sheetView, cameraPlane, lessonId, centerlinePathData = []) {
@@ -169,7 +230,19 @@ function projection(shape, sheetView, cameraPlane, lessonId, centerlinePathData 
   }
   const paths = visible.toSVGPaths().flat(Infinity).filter(Boolean);
   const visiblePathData = lessonId === 'example-5-1' ? baseOutlines(paths, sheetView) : paths;
-  const hiddenPathData = hidden.toSVGPaths().flat(Infinity).filter(Boolean);
+  const hiddenPaths = hidden.toSVGPaths().flat(Infinity).filter(Boolean);
+  let hiddenPathData = hiddenPaths;
+  if (lessonId === 'example-5-1' && sheetView === 'top') {
+    hiddenPathData = planHiddenEdges(hiddenPaths);
+  } else if (lessonId === 'example-5-1') {
+    // The far R4.2 tangency can also be reported as a *hidden* edge.
+    // Preserve a real hole boundary exactly coincident with that join.
+    const axes = centerlinePathData
+      .filter(path => path.endsWith(' -4.4'))
+      .map(path => Number(path.split(' ')[1]));
+    const keepHole = p => axes.some(axis => Math.abs(Math.abs(p-axis)-1.8) < 1e-5);
+    hiddenPathData = [...new Set(baseOutlines(hiddenPaths,sheetView,keepHole))];
+  }
   const frame = textbookProjectionFrame(lessonId, sheetView);
   return {
     sheetView,

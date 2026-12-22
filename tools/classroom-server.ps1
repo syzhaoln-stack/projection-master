@@ -12,6 +12,7 @@ $types = @{
     '.html' = 'text/html; charset=utf-8'
     '.mp4' = 'video/mp4'
     '.srt' = 'text/plain; charset=utf-8'
+    '.vtt' = 'text/vtt; charset=utf-8'
     '.wasm' = 'application/wasm'
     '.webmanifest' = 'application/manifest+json'
     '.json' = 'application/json; charset=utf-8'

@@ -55,7 +55,7 @@ const layout=`<nav class="rd-nav" aria-label="选择教材案例"></nav>
       <p>橙色只指示所选棱投到哪里。图线以黑色为准。P 是取样点，实心表示可见，空心表示被遮挡。点在棱上的可见性按三角网格近似判断。</p>
       <p>点图上的线，查看对应空间棱；同一投影位置可能有多条棱。没有对应棱时，点在实体表面可取前方一点。辅助线不属于零件图样。</p>
       <p>点“补点”会暂时隐藏一张图的 P。根据另外两图点选位置，或在图板上用方向键移动，按住 Shift 微调，回车核对。点选允许少量屏幕误差，用于练习对应关系。</p>
-      <p>图形依据教材重构，供观察和读图。需改参数、看刀具或展开投影面时，进入自由实验。</p>
+      <p class="rd-more-tools"></p>
     </div>
     <footer>${tool('dismiss','开始观察','check')}</footer>
   </dialog>`;
@@ -96,7 +96,15 @@ export function createReadingDesk(adapter){
   }
   function modeLabel(){
     toggle.hidden=!available();
+    if(active&&getMode()==='compound'){
+      toggle.innerHTML=icon('layers',16)+'跟着做';
+      toggle.title='从当前步骤动手构形，查看刀具和参数';
+      $('.rd-more-tools').textContent='点右上角“跟着做”，从当前步骤动手叠加或切除。再点“读图引导”回这里核对。';
+      return;
+    }
+    $('.rd-more-tools').textContent='需要改参数或展开投影面时，进入右上角的“自由实验”。';
     if(active&&getMode()==='explore'&&planFor(caseId)){
+      $('.rd-more-tools').textContent='点右上角“对照方案”，把三种耳板支座按相同比例排在一起。';
       toggle.innerHTML=icon('compare',16)+'对照方案';toggle.title='按相同比例比较 A、B、C 和理论质量';return;
     }
     toggle.innerHTML=icon(active?'settings':'views',15)+(active?'自由实验':'读图引导');
@@ -205,6 +213,7 @@ export function createReadingDesk(adapter){
     state.evidence=!exam&&practice&&answer!==null&&item?.name==='四孔分布'?'flange':'';
     root.classList.toggle('rd-placing',!!state.drill);
     root.classList.toggle('rd-enlarge',!!state.drill?.large);
+    scene?.emphasize(state.strike);
     sheet.refresh(state);
     if(state.drill){drillTools();return;}
     $('.rd-tools').innerHTML=`<strong>${state.focus?names[state.focus]:'第一角画法'}</strong>
@@ -212,7 +221,7 @@ export function createReadingDesk(adapter){
       ${state.focus?tool('focus','三图对照','shrink',state.focus):
         tool('clean',state.selection?'净图':'看标记','eye','',!state.selection,'切换图样与本步标记')}
       ${tool('hide','虚线','','',state.hidden,'显示或隐藏虚线')}
-      ${tool('thick','加粗','','',state.strike,'切换图线粗细')}
+      ${tool('thick','加粗','','',state.strike,'同时加粗模型特征边和三视图图线')}
       ${!exam&&!practice&&state.selection&&!state.focus?tool('drill','补点','goal','side',false,'根据两张图补出另一张图的 P 点'):''}`;
     const tag=state.focus?names[state.focus]+' · '+{front:'从前向后，看长和高',side:'从左向右，看宽和高',top:'从上向下，看长和宽'}[state.focus]:'';
     $('.rd-navline').innerHTML=state.focus?tag+'　'+tool('match','正对这张图','goal',state.focus):
@@ -308,7 +317,7 @@ export function createReadingDesk(adapter){
     const heading=custom?'核对修改后的形体':item.name;
     const insight=laws[state.guides]||item.look;
     const question=practice&&!custom;
-    const text=custom?'当前显示自由实验的实际结果。点选修改处，追踪三张图中的棱。教材问答只在原始参数下显示。':insight;
+    const text=custom?'图样已按你的操作更新。点选修改处，追踪三张图中的棱。恢复教材参数后可答题。':insight;
     const solved=answer===item.answer,solution=solved||revealed;
     const enlarge=planFor(caseId)&&number===0&&(!question||solution)?tool('detail','孔边放大','zoomIn'):'';
     const feedback=answer===null?'':solution?
@@ -366,7 +375,7 @@ export function createReadingDesk(adapter){
         source=modelSource(id);
       }
       if(ticket!==session)return;
-      if(!source?.renderMesh||!source.projections)throw new Error('未取得已核验的三视图，请在自由实验中核对当前参数。');
+      if(!source?.renderMesh||!source.projections)throw new Error('三视图仍未生成，请核对当前参数。');
       state.source=source;state.focus='';state.guides=practice?'off':'all';state.active='';
       state.practice=practice;answer=null;revealed=false;
       tabs();renderTask();

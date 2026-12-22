@@ -5,6 +5,8 @@ param(
     [switch]$Vise,
     [switch]$Section,
     [switch]$Reading,
+    [switch]$Construct,
+    [switch]$Align,
     [switch]$Guide,
     [switch]$Bracket,
     [switch]$Point,
@@ -25,6 +27,8 @@ if ($Lesson) { $pageUrl += '?lesson=hinge' }
 elseif ($Guide) { $pageUrl = "http://127.0.0.1:$previewPort/course/index.html" }
 elseif ($Bracket) { $pageUrl += '?mode=explore&model=textbook13C' }
 elseif ($Plot) { $pageUrl += '?mode=compound&model=textbook51&stage=4&task=side' }
+elseif ($Construct) { $pageUrl += '?mode=compound&model=textbook51&stage=1&view=free' }
+elseif ($Align) { $pageUrl += '?mode=compound&model=textbook51&stage=4&view=free&guides=1' }
 elseif ($Reading) { $pageUrl += '?mode=compound&model=textbook51&stage=1' }
 elseif ($Point) { $pageUrl += '?mode=lab&lesson=point' }
 elseif ($Practice) { $pageUrl += '?mode=quiz' }

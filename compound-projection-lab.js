@@ -6,7 +6,10 @@ import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeomet
 import { syncFaces, syncLines } from 'replicad-threejs-helper';
 import { createFaceSelection, disposeFaceSelection, isVisibleModelMesh } from './projection-selection.js';
 import { auditLessonWithExactKernel } from './replicad-kernel-client.js?v=8.3.0';
-import { preparedLesson } from './reading/reference.js';
+import {setupCompoundSheet} from './compound-sheet.js';
+import {featureLines,setLineWeight} from './reading/feature-lines.js';
+import {bindConstructionDemo,holeOrder,holeProgress,isHoles,stepButtons,taskPlan} from './compound-task-guide.js';
+import { preparedLesson,referenceFor } from './reading/reference.js';
 import { createDrawingStyle, centerlineSvgPath, DRAWING_PAPER_STYLE } from './drawing-style.js';
 import { example55SlotPresentation, formatCompoundParameter, example55Measurements, example55DimensionSvg, example55DimensionProjection } from './compound-mechanical-presentation.js';
 import {
@@ -30,14 +33,14 @@ import {
 } from './chapter5-projection-geometry.js?v=8.2.7';
 
 const COLORS = Object.freeze({
-  base: 0x668aa1,
-  add: 0x318cae,
-  addAlt: 0x78afbf,
+  base: 0x5288cf,
+  add: 0x368fc9,
+  addAlt: 0x659fe7,
   feature: 0x9477b4,
-  result: 0x536f82,
-  tool: 0xe0a03b,
+  result: 0x428bf0,
+  tool: 0xffbc25,
   toolApplied: 0xc57a17,
-  dark: 0x20364a
+  dark: 0x164174
 });
 
 function cloneState(state) {
@@ -96,6 +99,8 @@ export function createCompoundProjectionLab({
     cadAction: doc?.getElementById('compound-cad-action') || null,
     operationTags: doc?.getElementById('compound-operation-tags') || null,
     sequence: doc?.getElementById('compound-sequence') || null,
+    taskCount: doc?.getElementById('compound-task-count') || null,
+    toolTitle: doc?.getElementById('compound-tool-title') || null,
     stageNote: doc?.getElementById('compound-stage-note') || null,
     booleanCard: doc?.getElementById('compound-boolean-card') || null,
     booleanWorkbench: doc?.getElementById('compound-boolean-workbench') || null,
@@ -155,6 +160,8 @@ export function createCompoundProjectionLab({
   const pointer = new THREE.Vector2();
   const eventController = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const eventOptions = eventController ? { signal: eventController.signal } : undefined;
+
+  const sheet = setupCompoundSheet(dom.projectionBoard,syncProjectionPointMarkers,eventOptions);
 
   function material(color, options = {}) {
     return new THREE.MeshStandardMaterial({
@@ -497,7 +504,8 @@ export function createCompoundProjectionLab({
         cutterId: cutter.id,
         material: {
           transparent: true,
-          opacity: applied ? 0.4 : 0.58,
+          opacity: applied ? 0.48 : 0.78,
+          emissive: applied ? 0x492600 : 0x9a4d00,
           depthWrite: false,
           side: THREE.DoubleSide
         }
@@ -1147,7 +1155,7 @@ export function createCompoundProjectionLab({
     if (!force && width === edgeResolution.width && height === edgeResolution.height) return;
     edgeResolution = { width, height };
     latestModelRoot.traverse(object => {
-      if (!object.userData?.compoundEdgeOverlay || !object.material?.resolution) return;
+      if (!(object.userData?.compoundEdgeOverlay || object.userData?.featureLines) || !object.material?.resolution) return;
       object.material.resolution.set(width, height);
     });
   }
@@ -1156,6 +1164,15 @@ export function createCompoundProjectionLab({
     if (!root || !displayToolsActive()) return;
     const display = state.display || {};
     root.traverse(object => {
+      if (object.userData?.contactShadow) {
+        object.receiveShadow=true;
+        object.visible=!display.transparent;
+        return;
+      }
+      if (object.userData?.featureLines) {
+        setLineWeight(object,display.boldEdges,display.transparent);
+        return;
+      }
       if (object.userData?.compoundEdgeOverlay) {
         object.visible = !object.userData.exactKernelSuppressed && Boolean(display.boldEdges)
           && !(display.transparent && object.userData.hideWhenTransparent);
@@ -1165,7 +1182,7 @@ export function createCompoundProjectionLab({
         return;
       }
       if (!object.isMesh || object.userData?.pickedPointMarker || object.userData?.projectionSelectionOverlay) return;
-      object.castShadow = Boolean(display.shadows);
+      object.castShadow = Boolean(display.shadows || object.userData?.exactKernel);
       object.receiveShadow = Boolean(display.shadows);
       if (object.userData?.booleanTool) return;
       const materials = Array.isArray(object.material) ? object.material : [object.material];
@@ -1394,7 +1411,7 @@ export function createCompoundProjectionLab({
         : '尚未运行';
     dom.observationTools.innerHTML = `
       <div class="compound-display-switches" aria-label="${lesson.label}显示选项">
-        <button type="button" class="compound-display-switch" data-display-action="shadows" aria-pressed="${display.shadows}">阴影<span>${display.shadows ? '已开启' : '已关闭（推荐）'}</span></button>
+        <button type="button" class="compound-display-switch" data-display-action="shadows" aria-pressed="${display.shadows}">自身阴影<span>${display.shadows ? '已开启' : '已关闭（推荐）'}</span></button>
         <button type="button" class="compound-display-switch" data-display-action="bold-edges" aria-pressed="${display.boldEdges}">工程粗边<span>${display.boldEdges ? '强化特征边' : '标准边线'}</span></button>
         <button type="button" class="compound-display-switch" data-display-action="transparent" aria-pressed="${display.transparent}">透明实体<span>${display.transparent ? '仅保留真实特征边' : '实体显示'}</span></button>
         <button type="button" class="compound-display-switch" data-display-action="hidden-lines" aria-pressed="${display.showHidden}">三视图虚线<span>${display.showHidden ? '显示遮挡边' : '仅显示可见边'}</span></button>
@@ -1504,7 +1521,8 @@ export function createCompoundProjectionLab({
       label = '精确校核未通过';
       tone = 'error';
     }
-    dom.kernelStatus.textContent = label;
+    dom.kernelStatus.title = label;
+    dom.kernelStatus.textContent = ({idle:'正在投影',passed:'精确投影',preview:'实时预览',running:'重新投影中',error:'校核未通过'})[tone];
     dom.kernelStatus.dataset.tone = tone;
   }
 
@@ -1514,6 +1532,7 @@ export function createCompoundProjectionLab({
       syncKernelStatus();
       return;
     }
+    if(delay>20&&referenceFor(exactKernelPayload()))delay=16;
     exactKernelTimer = setTimeout(() => {
       exactKernelTimer = 0;
       runExactKernelAudit({ automatic: true });
@@ -1588,6 +1607,7 @@ export function createCompoundProjectionLab({
     if (exact) {
       exact.traverse(object => {
         object.geometry?.dispose?.();
+        object.shadow?.dispose?.();
         if (Array.isArray(object.material)) object.material.forEach(item => item?.dispose?.());
         else object.material?.dispose?.();
       });
@@ -1621,19 +1641,40 @@ export function createCompoundProjectionLab({
     exact.userData.chapter5Id = 'body';
     const faces = new THREE.Mesh(
       facesGeometry,
-      new THREE.MeshStandardMaterial({ color: COLORS.result, roughness: 0.62, metalness: 0 })
+      new THREE.MeshStandardMaterial({
+        color: COLORS.result, roughness: 0.49, metalness: 0.04,
+        polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1
+      })
     );
     faces.name = `${lesson.modelKey}_exact_kernel_faces`;
     faces.userData.excludeFromProjection = true;
     faces.userData.exactKernel = true;
-    const edges = new THREE.LineSegments(
-      edgesGeometry,
-      new THREE.LineBasicMaterial({ color: COLORS.dark, transparent: true, opacity: 0.9 })
-    );
+    // Filter tangent seams and mesh triangulation. Preserve actual sharp rims
+    // and creases, using the same threshold as the guided reader.
+    edgesGeometry.computeBoundingBox();
+    const edgeFloor=edgesGeometry.boundingBox.min.y;
+    edgesGeometry.dispose();
+    const edges = featureLines(new THREE.EdgesGeometry(facesGeometry,17), state.display.boldEdges);
     edges.name = `${lesson.modelKey}_exact_kernel_edges`;
     edges.userData.excludeFromProjection = true;
     edges.userData.exactKernel = true;
-    exact.add(faces, edges);
+    const fill = new THREE.DirectionalLight(0xdbe8ff,1.18);
+    fill.position.set(-3.4,10.6,1.4);
+    fill.castShadow=true;
+    fill.shadow.mapSize.set(1024,1024);
+    fill.shadow.normalBias=.018;
+    fill.shadow.radius=3;
+    const shade = new THREE.Mesh(
+      new THREE.PlaneGeometry(16,16),
+      new THREE.ShadowMaterial({color:0x23456c,opacity:.105,depthWrite:false})
+    );
+    shade.name='compound-contact-shadow';
+    shade.rotation.x=-Math.PI/2;
+    shade.position.y=edgeFloor-.018;
+    shade.userData.excludeFromProjection = true;
+    shade.userData.contactShadow = true;
+    shade.raycast=()=>{};
+    exact.add(faces, edges, fill, shade);
     root.traverse(object => {
       if (object === root || object.userData?.exactKernel || object.userData?.booleanTool || object.userData?.pickedPointMarker) return;
       if (!object.isMesh && !object.isLine && !object.isLineSegments) return;
@@ -1676,6 +1717,7 @@ export function createCompoundProjectionLab({
       }
     });
     syncAlignedProjectionLayout(exactProjections);
+    sheet?.refresh(exactProjections,state.display,state.pickedPoint,exactKernelAudit.result?.renderMesh?.edges?.lines);
     syncKernelStatus();
     syncMobileProjectionView();
     syncSelectionImages();
@@ -1686,7 +1728,8 @@ export function createCompoundProjectionLab({
     const frame = item.viewBox.trim().split(/\s+/).map(Number);
     const drawing = createDrawingStyle({
       boldEdges: state.display.boldEdges,
-      pixelsPerPaperMm: DRAWING_PAPER_STYLE.previewWidthPx / DRAWING_PAPER_STYLE.previewPaperSpanMm,
+      // 2:1 visible/thin separation in the on-screen sheet only.
+      pixelsPerPaperMm: 4,
       drawingUnitsPerPaperMm: Math.max(frame[2], frame[3]) / DRAWING_PAPER_STYLE.previewPaperSpanMm
     });
     const [longDash, gap, dot] = drawing.centerDash;
@@ -1703,7 +1746,7 @@ export function createCompoundProjectionLab({
       })
       .join('');
     const dimensions = lesson.id === 'example-5-5' ? example55DimensionSvg(state, view) : '';
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${item.viewBox}" preserveAspectRatio="xMidYMid meet" data-drawing-style="mechanical"><rect width="100%" height="100%" fill="#fff"/><g fill="none" stroke="${drawing.color}" stroke-width="${drawing.hiddenWidth}" stroke-dasharray="${drawing.hiddenDashPixels.join(' ')}">${hidden}</g><g fill="none" stroke="${drawing.color}" stroke-width="${drawing.centerWidth}">${centerlines}</g><g fill="none" stroke="${drawing.color}" stroke-width="${drawing.visibleWidth}" stroke-linecap="butt" stroke-linejoin="miter">${visible}</g>${dimensions}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${item.viewBox}" preserveAspectRatio="xMidYMid meet" data-drawing-style="mechanical"><rect width="100%" height="100%" fill="#fff"/><g fill="none" stroke="#334d6b" stroke-width="${drawing.hiddenWidth}" stroke-dasharray="6 4">${hidden}</g><g fill="none" stroke="#506887" stroke-width="${drawing.centerWidth}">${centerlines}</g><g fill="none" stroke="#12263f" stroke-width="${drawing.visibleWidth}" stroke-linecap="butt" stroke-linejoin="miter">${visible}</g>${dimensions}</svg>`;
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
 
@@ -1791,9 +1834,8 @@ export function createCompoundProjectionLab({
     if (lesson.assembly && state.stageIndex >= 2 && detachedVisible.length) {
       return `${stage.label}：已拿开 ${detachedVisible.length} 个叠加构件；模型与三视图同步显示当前装配状态。`;
     }
-    const count = state.appliedCutters.length;
-    if (!count && !state.showCutter) return stage.note;
-    return `${stage.label}：${stage.note} 当前已执行 ${count}/${lesson.cutters.length} 个切除特征。`;
+    const plan=taskPlan(lesson,state);
+    return [plan.headline, plan.holes && `已切 ${state.appliedCutters.length} / 3 孔`, plan.tip].filter(Boolean).join(' · ');
   }
 
   function renderLessonNavigation() {
@@ -1810,9 +1852,13 @@ export function createCompoundProjectionLab({
     dom.lessonNav?.querySelector('.compound-lesson.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
+  const touchView=doc?.defaultView?.matchMedia?.('(pointer:coarse), (max-width:850px)');
+  touchView?.addEventListener('change',()=>{if(active)renderLessonHeader();},eventOptions);
   function renderLessonHeader() {
     if (dom.source) dom.source.textContent = lesson.source;
     if (dom.sourceLabel) dom.sourceLabel.textContent = lesson.source;
+    const demo=doc?.getElementById('compound-demo-button');
+    if(demo)demo.hidden=lesson.id!=='example-5-1';
     if (dom.title) dom.title.textContent = lesson.title;
     if (dom.titleLabel) dom.titleLabel.textContent = lesson.title;
     if (dom.objective) dom.objective.textContent = lesson.objective;
@@ -1821,33 +1867,137 @@ export function createCompoundProjectionLab({
       const label = lesson.id === 'example-5-5' && index === 2 ? example55SlotPresentation(state).operationLabel : operation;
       return `<span>${label}</span>`;
     }).join('');
-    const assemblyMode = Boolean(lesson.assembly && state.stageIndex >= 2);
-    if (!assemblyMode && !state.showCutter) {
-      if (dom.axisNote) dom.axisNote.textContent = presentedStage().label;
-      if (dom.modelHelp) dom.modelHelp.textContent = '拖动旋转 · 滚轮缩放 · 点“读图引导”对照三张图';
-      return;
-    }
-    if (dom.axisNote) dom.axisNote.textContent = assemblyMode ? '蓝色为装配构件 · 选中后可拖动移位' : '黄色为刀具 B · 蓝色为实体 A';
-    if (dom.modelHelp) dom.modelHelp.textContent = assemblyMode
-      ? '拖动蓝色构件 · 逐件拿开或装回 · 滚轮缩放 · 三视图同步'
-      : '拖动黄色刀具 · 滚轮缩放 · 右侧执行 A−B · 三视图同步';
+    const plan = taskPlan(lesson, state);
+    const assemblyMode = Boolean(lesson.assembly && state.stageIndex >= 2 && dom.assemblyCard?.open);
+    if (dom.axisNote) dom.axisNote.textContent = state.showCutter ? (dom.booleanCard?.open ? '黄色为切除工具' : '黄色标出下一孔') : plan.short;
+    if (dom.modelHelp) dom.modelHelp.textContent = state.showCutter
+      ? dom.booleanCard?.open ? '拖动黄色刀具调整位置 · 三视图显示切除结果' : '黄色是待切部分 · 三视图只显示已切结果'
+      : assemblyMode ? '拖动构件或用装配台移位' : touchView?.matches?'单指旋转 · 双指缩放':'拖动旋转 · 滚轮缩放';
   }
 
+  let focusKey = '';
   function renderSequence() {
     if (!dom.sequence) return;
-    dom.sequence.innerHTML = lesson.stages.map((stage, index) => `
-      <button type="button" class="compound-stage${index === state.stageIndex ? ' active' : ''}${index < state.stageIndex ? ' complete' : ''}" data-compound-stage="${index}">
-        <span>${index + 1}</span><b>${presentedStage(index).label}</b>
-      </button>
-    `).join('');
-    if (dom.stageNote) dom.stageNote.textContent = stageStatus();
-    if (dom.progress) dom.progress.textContent = `${state.stageIndex + 1} / ${lesson.stages.length}`;
-    if (dom.cadAction) dom.cadAction.textContent = presentedStage().action;
-    if (dom.previous) dom.previous.disabled = state.stageIndex === 0;
-    if (dom.next) {
-      dom.next.disabled = state.stageIndex === lesson.stages.length - 1;
-      dom.next.textContent = state.stageIndex === lesson.stages.length - 1 ? '已完成' : '进入下一步';
+    const plan = taskPlan(lesson, state);
+    const step = state.stageIndex;
+    const quiz=dom.questionPrompt?.closest('.compound-question');
+    if(quiz){
+      quiz.hidden=plan.kind!=='read';
+      if(quiz.hidden)quiz.open=false;
     }
+    const count = lesson.stages.length;
+    const k = [lesson.id, step, plan.kind, plan.id, state.appliedCutters.join('/')].join(':');
+    const card = dom.sequence.closest('.compound-step-card');
+    const buttons = stepButtons(plan, step);
+    if (dom.sequence.dataset.signature !== lesson.id + '-' + step) {
+      dom.sequence.dataset.signature = lesson.id + '-' + step;
+      dom.sequence.style.setProperty('--step-count', String(count));
+      dom.sequence.innerHTML = buttons;
+    }
+    card.dataset.task = plan.kind;
+    dom.taskCount.textContent = `第 ${step+1} 步 / 共 ${count} 步`;
+    const slot = lesson.id === 'example-5-5' && step >= 3 && !plan.id && plan.kind !== 'restore'
+      ? example55SlotPresentation(state) : null;
+    const headline=slot?.applied ? slot.label+'已切出' : plan.headline;
+    const detail=slot?.applied ? slot.extent==='through'
+      ? `刀具长 ${slot.lengthMm} mm，通到左右两端。对照左视图的槽口与主视图的槽底线。`
+      : slot.resultNote : plan.tip;
+    const opening=lesson.id==='example-5-1' && step===0 && plan.kind==='advance';
+    const caption=opening
+      ? '<span class="mobile-study-prompt">找到底板的两个圆角</span><span class="paper-study-prompt">'+headline+'</span>' : headline;
+    const prompt=opening
+      ? '<span class="mobile-study-prompt">点<button type="button" data-open-sheet>三视图</button>，在俯视图里找圆角。</span><span class="paper-study-prompt">'+detail+'</span>' : detail;
+    const html = `<h3>${caption}</h3><p>${prompt}</p>${holeProgress(plan,state.appliedCutters)}`;
+    if (dom.stageNote.dataset.copy !== html) {
+      dom.stageNote.innerHTML = html;
+      dom.stageNote.dataset.copy = html;
+    }
+    if (dom.progress) dom.progress.textContent = `${step+1} / ${count}`;
+    if (dom.cadAction) dom.cadAction.textContent = presentedStage().action;
+    if (dom.previous) {
+      dom.previous.hidden = step === 0;
+      dom.previous.disabled = step === 0;
+      dom.previous.textContent = plan.prev;
+    }
+    if (dom.next) {
+      dom.next.disabled = false;
+      dom.next.textContent = plan.next;
+      dom.next.dataset.do = plan.kind;
+    }
+    if (k !== focusKey) {
+      focusKey = k;
+      const rail=card.closest('.compound-control-rail');
+      if (rail && !dom.booleanCard?.open && !dom.assemblyCard?.open) rail.scrollTop=0;
+      mobileProjectionView = plan.view;
+      doc.querySelectorAll('.compound-view-card').forEach(el => {
+        el.classList.toggle('task-look', plan.kind !== 'restore' && el.classList.contains(plan.view));
+      });
+      syncMobileProjectionView();
+    }
+  }
+
+  // A thumbnail shortcut opens the same state as the primary button. The
+  // canonical fourth stage is still available through the textbook reader.
+  function visitTask(index) {
+    if (index === state.stageIndex) return;
+    dom.booleanCard.open = false;
+    if (isHoles(lesson, index)) {
+      state.stageIndex = index;
+      state.appliedCutters = [];
+      state.activeCutterId = holeOrder[0];
+      state.showCutter = true;
+      return refreshTask();
+    }
+    selectStage(index);
+  }
+  function refreshTask() {
+    invalidateExactKernel();
+    state.isolatedComponent = null;
+    state.evaluated = false;
+    state.selectedAnswer = null;
+    renderAll();
+    rebuildCurrentModel();
+  }
+  function taskAction(back) {
+    const plan = taskPlan(lesson, state);
+    if (plan.kind === 'restore' && !back) {
+      if (dom.assemblyCard) dom.assemblyCard.open = false;
+      state.isolatedComponent = null;
+      explodeTarget = explodeCurrent = state.explode = 0;
+      assemblyCurrentOffsets.clear();
+      restoreAssembly();
+      return refreshTask();
+    }
+    if (back && plan.holes && state.appliedCutters.length) {
+      dom.booleanCard.open = false;
+      state.activeCutterId = state.appliedCutters.pop();
+      state.showCutter = true;
+      return refreshTask();
+    }
+    if (back) return visitTask(state.stageIndex - 1);
+    if (plan.kind === 'resume') {
+      state.activeCutterId=plan.id;
+      dom.booleanCard.open=false;
+      applyVisibility();
+      renderLessonHeader();
+      renderSequence();
+      return;
+    }
+    if (plan.kind === 'cut') {
+      state.appliedCutters.push(plan.id);
+      const following = taskPlan(lesson, state).id;
+      state.activeCutterId = following || plan.id;
+      state.showCutter = Boolean(following);
+      dom.booleanCard.open = false;
+      return refreshTask();
+    }
+    if (plan.kind === 'read') {
+      const reader = doc.getElementById('study-toggle');
+      if (reader && !reader.hidden) reader.click();
+      else dom.projectionBoard?.scrollIntoView({block:'center'});
+      return;
+    }
+    visitTask(state.stageIndex + 1);
   }
 
   function dimensionReadoutContent() {
@@ -1866,57 +2016,61 @@ export function createCompoundProjectionLab({
     if (element && lesson.id === 'example-5-5') element.innerHTML = dimensionReadoutContent();
   }
 
+  function axisText(axis,value){
+    if(lesson.id==='example-5-1')return (Number(value)*10).toFixed(1)+' mm';
+    return Number(value).toFixed(2)+(axis.unit==='°'?'°':' 格');
+  }
+  function axisName(axis){
+    if(lesson.id!=='example-5-1')return axis.label;
+    return {x:'左右偏移',y:'距底面高度',z:'前后偏移'}[axis.id]||axis.label;
+  }
+
   function renderBooleanWorkbench() {
     if (!dom.booleanWorkbench) return;
-    const assemblyMode = Boolean(lesson.assembly && state.stageIndex >= 2);
-    if (dom.booleanCard) dom.booleanCard.hidden = assemblyMode;
-    if (assemblyMode) return;
-    if (!state.appliedCutters.length && !state.showCutter) {
-      dom.booleanWorkbench.innerHTML = '<button type="button" class="compound-secondary-action" data-boolean-action="toggle-tool">预览后续切除工具</button>';
-      return;
-    }
+    const plan = taskPlan(lesson, state);
+    dom.booleanCard.hidden = !plan.advanced;
+    if (!plan.advanced) {dom.booleanWorkbench.replaceChildren();return;}
+    dom.toolTitle.textContent = plan.holes ? '调整孔位与刀具' : lesson.id === 'example-5-5' ? '调整刀具与尺寸' : '调整切除工具';
     const activeCutter = cutterDefinition(state.activeCutterId) || lesson.cutters[0];
     const values = cutterValues(activeCutter.id);
     const applied = isApplied(activeCutter.id);
     dom.booleanWorkbench.innerHTML = `
-      <div class="compound-equation" aria-label="当前布尔运算">
+      ${plan.holes?'':`<div class="compound-equation" aria-label="当前布尔运算">
         <span class="operand-a">A<br><small>${activeCutter.target}</small></span>
         <b>−</b>
         <span class="operand-b">${activeCutter.symbol}<br><small data-cutter-label="${activeCutter.id}">${cutterLabel(activeCutter)}</small></span>
         <b>=</b>
         <span class="operand-result">A−B<br><small>${applied ? '差集已执行' : '等待执行'}</small></span>
       </div>
-      <div class="compound-tool-shape"><span>当前刀具体</span><strong>${activeCutter.toolType || '封闭切除体'}</strong></div>
-      <div class="compound-cutter-tabs" role="tablist" aria-label="选择切除体">
+      <div class="compound-tool-shape"><span>当前刀具体</span><strong>${activeCutter.toolType || '封闭切除体'}</strong></div>`}
+      <div class="compound-cutter-tabs" role="group" aria-label="选择切除体">
         ${lesson.cutters.map(cutter => `
-          <button type="button" class="compound-cutter-tab${cutter.id === activeCutter.id ? ' active' : ''}${isApplied(cutter.id) ? ' applied' : ''}" data-compound-cutter="${cutter.id}">
-            <b>${cutter.symbol}</b><span data-cutter-label="${cutter.id}">${cutterLabel(cutter)}</span><i>${isApplied(cutter.id) ? '已切' : '待切'}</i>
+          <button type="button" class="compound-cutter-tab${cutter.id === activeCutter.id ? ' active' : ''}${isApplied(cutter.id) ? ' applied' : ''}" data-compound-cutter="${cutter.id}" aria-pressed="${cutter.id===activeCutter.id}">
+            <b>${plan.holes?'':cutter.symbol}</b><span data-cutter-label="${cutter.id}">${cutterLabel(cutter)}</span><i>${isApplied(cutter.id) ? '已切' : '待切'}</i>
           </button>
         `).join('')}
       </div>
+      ${plan.holes?'<p class="hole-origin">以底面中心为零，向右、向前、向上为正。</p>':''}
       <div class="compound-cutter-axes">
         ${activeCutter.axes.map(axis => `
           <label class="compound-cutter-axis">
-            <span>${axis.label}</span>
-            <input type="${axis.unit === '°' ? 'number' : 'range'}" min="${axis.min}" max="${axis.max}" step="${axis.step}" value="${values[axis.id]}" aria-label="${axis.label}" data-cutter-axis="${axis.id}" data-cutter-id="${activeCutter.id}">
-            <output>${Number(values[axis.id]).toFixed(2)}${axis.unit === '°' ? '°' : ''}</output>
+            <span>${axisName(axis)}</span>
+            <input type="${axis.unit === '°' ? 'number' : 'range'}" min="${axis.min}" max="${axis.max}" step="${plan.holes ? .01 :axis.step}" value="${values[axis.id]}" aria-label="${axisName(axis)}" aria-valuetext="${axisText(axis,values[axis.id])}" data-cutter-axis="${axis.id}" data-cutter-id="${activeCutter.id}">
+            <output>${axisText(axis,values[axis.id])}</output>
           </label>
         `).join('')}
       </div>
-      <p class="compound-drag-note"><i aria-hidden="true"></i>黄色体可在模型中直接拖动；滑杆用于精确定位。${activeCutter.id === 'cut-p' && lesson.id === 'example-5-5' ? '角度为主视图中P切面与水平线的夹角；绕原斜边中点调整。' : ''}黄色只作刀具，三视图默认投影差集结果。</p>
+      <p class="compound-drag-note">${state.showCutter?'拖动黄色刀具，或用滑杆微调。':'点「显示刀具」后可拖动。'}${activeCutter.id === 'cut-p' && lesson.id === 'example-5-5' ? '主视图中，P 面绕斜边中点转动。' : ''}切好后看三视图。</p>
       <div class="compound-boolean-actions">
-        <button type="button" class="compound-primary-action" data-boolean-action="toggle-apply">${applied ? '撤销此切除' : '执行 A−B'}</button>
+        ${(plan.kind==='cut' && plan.id===activeCutter.id || plan.holes && activeCutter.id===state.appliedCutters.at(-1)) ? '' : `<button type="button" class="compound-secondary-action" data-boolean-action="toggle-apply">${applied ? '撤销此切除' : '切除当前部分'}</button>`}
         <button type="button" class="compound-secondary-action" data-boolean-action="toggle-tool">${state.showCutter ? '隐藏刀具' : '显示刀具'}</button>
         ${lesson.id === 'example-5-5' ? `<button type="button" class="compound-secondary-action" data-boolean-action="toggle-dimensions" aria-pressed="${Boolean(state.display.showDimensions)}">${state.display.showDimensions ? '隐藏尺寸' : '显示尺寸'}</button>` : ''}
       </div>
       ${lesson.id === 'example-5-5' && state.display.showDimensions ? renderDimensionReadout() : ''}
-      <details class="compound-boolean-more">
-        <summary>批量与复位</summary>
-        <div>
-          <button type="button" class="compound-secondary-action" data-boolean-action="apply-all">直达最终切除</button>
-          <button type="button" class="compound-secondary-action" data-boolean-action="reset-cutters">刀具恢复教材位置</button>
-        </div>
-      </details>
+      <div class="task-extra-actions">
+          <button type="button" class="compound-secondary-action" data-boolean-action="apply-all">${plan.holes?"一次切出全部孔":"完成全部切除"}</button>
+          <button type="button" class="compound-secondary-action" data-boolean-action="reset-cutters">${plan.holes?"恢复标准孔位":"恢复刀具位置"}</button>
+      </div>
     `;
   }
 
@@ -2111,13 +2265,19 @@ export function createCompoundProjectionLab({
   function syncStateWithStage(stage) {
     state.appliedCutters = [...(stage.appliedCutters || [])];
     if (stage.activeCutter) state.activeCutterId = stage.activeCutter;
-    state.showCutter = stage.showCutter !== false;
+    state.showCutter = false;
   }
 
   function selectLesson(id) {
+    sheet?.zoom();
     invalidateExactKernel();
     lesson = getCompoundLesson(id);
     state = createCompoundLessonState(lesson);
+    state.showCutter = false;
+    if (dom.booleanCard) dom.booleanCard.open = false;
+    if (dom.assemblyCard) dom.assemblyCard.open = false;
+    const work=rootElement?.querySelector?.('.compound-workspace');
+    if(work)work.scrollTop=0;
     exactKernelAudit = { status: 'idle', stage: '', key: '', result: null, error: '' };
     setProjectionHidden?.(state.display.showHidden);
     assemblyCurrentOffsets.clear();
@@ -2130,6 +2290,7 @@ export function createCompoundProjectionLab({
 
   function selectStage(index) {
     invalidateExactKernel();
+    if (dom.booleanCard) dom.booleanCard.open = false;
     state.stageIndex = clampStageIndex(lesson, index);
     state.isolatedComponent = null;
     state.selectedAnswer = null;
@@ -2159,6 +2320,8 @@ export function createCompoundProjectionLab({
     state.isolatedComponent = null;
     applyVisibility();
     refreshProjections();
+    renderSequence();
+    renderLessonHeader();
     renderBooleanWorkbench();
     renderComponents();
   }
@@ -2256,6 +2419,7 @@ export function createCompoundProjectionLab({
     invalidateExactKernel();
     explodeTarget = clamp(Number(value) || 0, 0, 1);
     state.explode = explodeTarget;
+    renderSequence();
     explodeProjectionDirty = true;
     if (dom.explode) dom.explode.value = String(Math.round(explodeTarget * 100));
     if (dom.explodeOutput) dom.explodeOutput.textContent = `${Math.round(explodeTarget * 100)}%`;
@@ -2271,8 +2435,13 @@ export function createCompoundProjectionLab({
   }
 
   function reset() {
+    sheet?.zoom();
+    if(active)applyCamera();
     invalidateExactKernel();
     state = createCompoundLessonState(lesson);
+    state.showCutter = false;
+    if (dom.booleanCard) dom.booleanCard.open = false;
+    if (dom.assemblyCard) dom.assemblyCard.open = false;
     setProjectionHidden?.(state.display.showHidden);
     assemblyCurrentOffsets.clear();
     explodeCurrent = 0;
@@ -2285,6 +2454,7 @@ export function createCompoundProjectionLab({
   function captureCamera() {
     if (cameraSnapshot) return;
     cameraSnapshot = {
+      zoom:camera.zoom,
       position: camera.position.clone(),
       up: camera.up.clone(),
       target: controls.target.clone(),
@@ -2296,22 +2466,42 @@ export function createCompoundProjectionLab({
     };
   }
 
+  // The free lab can be a tall desktop column or a low phone viewport.
+  // Adapt the lens to the canvas, leaving user-controlled orbit/dolly intact.
+  let lensOffset = 0;
+  function fitCompoundCamera() {
+    if(!active||!cameraSnapshot||!camera.isPerspectiveCamera)return;
+    const offset=lesson.id==='example-5-1' && state.stageIndex===0 ? -1.18 : 0;
+    if(offset!==lensOffset){
+      camera.position.y+=offset-lensOffset;
+      controls.target.y+=offset-lensOffset;
+      lensOffset=offset;
+    }
+    const zoom = Math.min(1.47,Math.max(.25,1.58*camera.aspect));
+    if(Math.abs(camera.zoom-zoom)<.001)return;
+    camera.zoom=zoom;
+    camera.updateProjectionMatrix();
+  }
   function applyCamera() {
     if (lesson.id === 'example-5-5') camera.position.set(10.2, 5.5, 5.1);
     else camera.position.set(7.8, 5.6, 8.8);
     camera.up.set(0, 1, 0);
     controls.target.set(0, 1.42, 0);
+    lensOffset = 0;
     controls.minDistance = 3;
     controls.maxDistance = 30;
     controls.enablePan = true;
     controls.enableRotate = true;
     controls.enableZoom = true;
+    fitCompoundCamera();
     camera.lookAt(controls.target);
     controls.update();
   }
 
   function restoreCamera() {
     if (!cameraSnapshot) return;
+    camera.zoom=cameraSnapshot.zoom;
+    camera.updateProjectionMatrix();
     camera.position.copy(cameraSnapshot.position);
     camera.up.copy(cameraSnapshot.up);
     controls.target.copy(cameraSnapshot.target);
@@ -2351,6 +2541,7 @@ export function createCompoundProjectionLab({
   }
 
   function update() {
+    fitCompoundCamera();
     updateEdgeResolution();
     const delta = explodeTarget - explodeCurrent;
     let moving = false;
@@ -2423,7 +2614,8 @@ export function createCompoundProjectionLab({
     const hit = raycaster.intersectObjects(latestModelRoot.children, true).find(candidate => {
       const component = componentForObject(candidate.object);
       if (!component?.visible || !candidate.object.visible) return false;
-      if (candidate.object.userData?.booleanTool) return true;
+      if (candidate.object.userData?.booleanTool) return Boolean(dom.booleanCard?.open);
+      if (!dom.assemblyCard?.open) return false;
       const part = assemblyPartDefinition(component.userData.chapter5Id);
       return Boolean(part && component.userData.assemblyPart && !component.userData.assemblyFixed && assemblyPartAvailable(part));
     });
@@ -2487,7 +2679,7 @@ export function createCompoundProjectionLab({
     drag.cutter.axes.forEach(axis => {
       const axisDelta = axis.id === 'x' ? delta.x : axis.id === 'y' ? delta.y : delta.z;
       const raw = drag.startValues[axis.id] + axisDelta;
-      values[axis.id] = Number(clamp(raw, axis.min, axis.max).toFixed(3));
+      values[axis.id] = Number(clamp(raw, axis.min, axis.max).toFixed(lesson.id==='example-5-1'?2:3));
     });
     scheduleRebuild({ fullRender: false });
     renderBooleanWorkbench();
@@ -2554,7 +2746,7 @@ export function createCompoundProjectionLab({
     const lessonButton = event.target.closest?.('[data-compound-lesson]');
     if (lessonButton) return selectLesson(lessonButton.dataset.compoundLesson);
     const stageButton = event.target.closest?.('[data-compound-stage]');
-    if (stageButton) return selectStage(Number(stageButton.dataset.compoundStage));
+    if (stageButton) return visitTask(Number(stageButton.dataset.compoundStage));
     const cutterButton = event.target.closest?.('[data-compound-cutter]');
     if (cutterButton) return selectCutter(cutterButton.dataset.compoundCutter);
     const booleanAction = event.target.closest?.('[data-boolean-action]')?.dataset.booleanAction;
@@ -2570,19 +2762,23 @@ export function createCompoundProjectionLab({
       applyVisibility();
       refreshProjections();
       renderLessonHeader();
+      renderSequence();
       renderBooleanWorkbench();
       return;
     }
     if (booleanAction === 'apply-all') {
       invalidateExactKernel();
-      state.appliedCutters = lesson.cutters.map(cutter => cutter.id);
+      state.appliedCutters = [...lesson.stages.at(-1).appliedCutters];
+      dom.booleanCard.open = false;
       state.stageIndex = lesson.stages.length - 1;
       state.activeCutterId = lesson.stages.at(-1)?.activeCutter || state.activeCutterId;
       state.showCutter = false;
       return scheduleRebuild();
     }
     if (booleanAction === 'reset-cutters') return resetCutterPositions();
-    const displayAction = event.target.closest?.('[data-display-action]')?.dataset.displayAction;
+    const displayAction = event.target.closest?.('[data-display-action]')?.dataset.displayAction
+      || event.target.closest?.('[data-sheet-action]')?.dataset.sheetAction;
+    if (displayAction === 'guides') return;
     if (displayAction && displayToolsActive()) {
       if (displayAction === 'shadows') state.display.shadows = !state.display.shadows;
       if (displayAction === 'bold-edges') state.display.boldEdges = !state.display.boldEdges;
@@ -2658,7 +2854,9 @@ export function createCompoundProjectionLab({
       if (!axis || event.target.value === '' || !Number.isFinite(Number(event.target.value))) return;
       state.cutterValues[cutterId][axisId] = clamp(Number(event.target.value), axis.min, axis.max);
       const output = event.target.parentElement?.querySelector('output');
-      if (output) output.textContent = state.cutterValues[cutterId][axisId].toFixed(2) + (axis.unit === '°' ? '°' : '');
+      const valueText=axisText(axis,state.cutterValues[cutterId][axisId]);
+      event.target.setAttribute('aria-valuetext',valueText);
+      if (output) output.textContent = valueText;
       scheduleRebuild({ fullRender: false });
       return;
     }
@@ -2688,9 +2886,26 @@ export function createCompoundProjectionLab({
         renderAssemblyWorkbench();
       }
     }, eventOptions);
+    bindConstructionDemo(doc,()=>lesson.id==='example-5-1',eventOptions);
     dom.reset?.addEventListener('click', reset, eventOptions);
-    dom.previous?.addEventListener('click', () => selectStage(state.stageIndex - 1), eventOptions);
-    dom.next?.addEventListener('click', () => selectStage(state.stageIndex + 1), eventOptions);
+    dom.previous?.addEventListener('click', () => taskAction(true), eventOptions);
+    dom.next?.addEventListener('click', () => taskAction(false), eventOptions);
+    dom.booleanCard?.addEventListener('toggle', () => {
+      if (!active) return;
+      if (!dom.booleanCard.open) {
+        const plan = taskPlan(lesson,state);
+        if (plan.id) state.activeCutterId = plan.id;
+        state.showCutter = !!(plan.id && plan.holes);
+        applyVisibility();
+        renderBooleanWorkbench();
+        renderSequence();
+      }
+      renderLessonHeader();
+    }, eventOptions);
+    doc?.querySelector('.compound-question')?.addEventListener('toggle',event=>{
+      if(active&&event.target.open)event.target.scrollIntoView({block:'nearest'});
+    },eventOptions);
+    dom.assemblyCard?.addEventListener('toggle', () => {if(active)renderLessonHeader();},eventOptions);
     dom.assemble?.addEventListener('click', () => setExplode(0), eventOptions);
     dom.explodeAll?.addEventListener('click', () => setExplode(1), eventOptions);
     dom.submit?.addEventListener('click', () => {

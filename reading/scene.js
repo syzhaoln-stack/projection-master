@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {featureLines,setLineWeight} from './feature-lines.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
@@ -108,11 +109,19 @@ export function createStudyScene(host,onSelect){
     controls.target.copy(mid);cam.position.copy(mid).addScaledVector(d.normalize(),span*6);
     cam.up.set(0,0,1);controls.update();fit();
   }
+  let bold=false,outline;
+  function emphasize(value) {
+    if (bold===value) return;
+    bold=value;
+    if(outline)setLineWeight(outline,bold);
+    request();
+  }
   function resize(){
     const x=host.clientWidth,y=host.clientHeight;
     if(!x||!y||x===w&&y===h)return;
     w=x;h=y;renderer.setSize(w,h,false);
     for(const object of selection.children)object.material.resolution?.set(w,h);
+    outline?.material.resolution.set(w,h);
     fit();
   }
   new ResizeObserver(resize).observe(host);resize();
@@ -133,7 +142,8 @@ export function createStudyScene(host,onSelect){
     body=new T.Mesh(g,new T.MeshStandardMaterial({color:0x3478d7,roughness:.50,metalness:.07,side:T.DoubleSide,
       polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
     body.raycast=acceleratedRaycast;body.castShadow=true;body.receiveShadow=true;
-    const outline=new T.LineSegments(new T.EdgesGeometry(g,17),new T.LineBasicMaterial({color:0x153d76,transparent:true,opacity:.58}));
+    outline=featureLines(new T.EdgesGeometry(g,17),bold);
+    outline.material.resolution.set(w,h);
     shape.add(body,outline);
     shadow.position.copy(mid);shadow.position.z=g.boundingBox.min.z-span*.011;
     shadow.scale.setScalar(span*4);
@@ -207,5 +217,5 @@ export function createStudyScene(host,onSelect){
     cam.position.sub(controls.target).applyAxisAngle(axis,['ArrowLeft','ArrowUp'].includes(e.key)?.15:-.15).add(controls.target);
     controls.update();
   });
-  return {attach,highlight,orient,zoom,resize,pickDrawing,mark:q=>landmark(edges,q)};
+  return {attach,highlight,orient,zoom,resize,emphasize,pickDrawing,mark:q=>landmark(edges,q)};
 }

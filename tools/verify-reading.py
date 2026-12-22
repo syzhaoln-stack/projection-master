@@ -5,7 +5,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from playwright.sync_api import sync_playwright
 
@@ -32,7 +32,7 @@ def go(q):
     if '?mode=lab' in q:
         see('#lab-path').wait_for()
         p.wait_for_function("()=>document.querySelector('#lab-path').childElementCount>0")
-    if '?mode=explore' in q or '?mode=compound' in q:
+    if ('?mode=explore' in q or '?mode=compound' in q) and 'view=free' not in q:
         ready()
 
 
@@ -177,6 +177,18 @@ def compound():
     go('?mode=compound')
     ready()
     shot('07_底板')
+    assert see('#study-toggle').inner_text()=='跟着做'
+    tap('#study-toggle')
+    assert see('#study-toggle').inner_text()=='读图引导'
+    assert see('#compound-next-stage').inner_text()=='加上拱顶立板'
+    tap('#compound-next-stage')
+    tap('#study-toggle')
+    ready()
+    assert query()['model']=='textbook51' and query()['stage']=='2'
+    tap('#study-toggle')
+    assert see('#compound-next-stage').inner_text()=='加上圆筒和肋板'
+    tap('#study-toggle')
+    ready()
     for model,steps in [('textbook51',4),('textbook55',5),('textbook56',5)]:
         rd('model',model)
         ready()
@@ -235,10 +247,10 @@ def compound():
     rd('model','textbook51')
     ready()
     tap('#study-toggle')
-    assert not see('.compound-equation').is_visible()
-    tap('[data-boolean-action=toggle-tool]')
-    assert see('.compound-equation').is_visible()
-    tap('[data-boolean-action=toggle-tool]')
+    tap('[data-compound-stage="0"]')
+    assert not see('#compound-boolean-card').is_visible()
+    assert not see('[data-boolean-action=toggle-tool]').is_visible()
+    assert see('#compound-next-stage').inner_text()=='加上拱顶立板'
     size(390,844)
     shot('13_自由实验')
     size()
@@ -249,6 +261,238 @@ def compound():
     p.keyboard.press('Escape')
     tap('#doc-tabs [data-mode=lab]')
     assert see('#lab-shell').is_visible()
+
+
+
+def construction():
+    """One primary operation, fixed-scale drawing and reversible cuts."""
+    size(1420,888)
+    go('?mode=compound&model=textbook51&stage=1&view=free')
+    next_step='#compound-next-stage'
+    prev='#compound-prev-stage'
+    detail='#compound-boolean-card summary'
+    def projection():
+        p.wait_for_function("""()=>document.querySelector('#compound-kernel-status').dataset.tone==='passed'&&
+          document.querySelectorAll('[data-compound-image][data-projection-source="exact-brep"]').length===3&&
+          [...document.querySelectorAll('[data-compound-image]')].every(e=>e.complete&&e.naturalWidth)""")
+        p.wait_for_function("()=>document.querySelector('.sheet-scale').textContent==='三图同尺度'")
+        return ev("()=>Array.from(document.querySelectorAll('[data-compound-image]'),i=>i.src)")
+    def same_scale():
+        scales=ev("""()=>[...document.querySelectorAll('[data-compound-image]')].map(img=>{
+          let a=decodeURIComponent(img.src).match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+          const r=img.getBoundingClientRect();
+          return Math.min(r.width/a[2],r.height/a[3]);})""")
+        assert min(scales)>0 and max(scales)-min(scales)<.01,scales
+        assert ev("""()=>new Set(Array.from(document.querySelectorAll('.compound-stage'),b=>Math.round(b.getBoundingClientRect().top))).size""")==1
+        assert ev("""()=>[...document.querySelectorAll('#compound-shell,.compound-workspace,.compound-step-card,#compound-sequence,.compound-projection-board')]
+          .every(e=>e.scrollWidth-e.clientWidth<3)""")
+    labels=['加上拱顶立板','加上圆筒和肋板','定位第一个孔','切出中心孔','切出左底板孔','切出右底板孔','对照三视图']
+    states=[]
+    for i,label in enumerate(labels):
+        images=projection()
+        assert see(next_step).inner_text()==label
+        assert see(detail).is_visible()==(i>=3)
+        assert see('.compound-question').is_visible()==(i==6)
+        assert p.locator('.compound-stage-actions .compound-primary-action:visible').count()==1
+        assert not see('[data-boolean-action=toggle-apply]').is_visible()
+        same_scale()
+        if i in [0,3,5,6]:
+            shot(f'构形_{i}')
+        if i==3:
+            tap(detail)
+            assert see('[data-compound-cutter=bore]').is_visible()
+            assert not see('[data-boolean-action=toggle-apply]').is_visible()
+            assert not see('.task-holes').is_visible()
+            assert not see('.compound-equation').is_visible()
+            shot('构形_可选微调')
+            tap('[data-compound-cutter=base-hole-left]')
+            assert see(next_step).inner_text()=='切出左底板孔'
+            tap('[data-compound-cutter=bore]')
+            tap(detail)
+            assert see('.task-holes').is_visible()
+        if i==4:
+            tap('#compound-demo-button')
+            p.wait_for_function("""()=>{const v=document.querySelector('#compound-demo video')
+              return !v.paused && !v.error && v.readyState>=2 && v.currentTime>.1 && v.textTracks.length===2}""")
+            ev("""()=>{const v=document.querySelector('#compound-demo video')
+              v.pause();v.textTracks[0].mode='hidden';v.currentTime=36}""")
+            p.wait_for_function("""()=>{const v=document.querySelector('#compound-demo video')
+              return !v.seeking && v.readyState>=2 && v.textTracks[0].cues?.length===8 &&
+              v.textTracks[0].activeCues?.[0]?.text.includes('左视图') &&
+              document.querySelector('#compound-demo footer strong').textContent==='左视图'}""")
+            shot('构形_看演示')
+            p.keyboard.press('Escape')
+            p.wait_for_function("()=>document.activeElement.id==='compound-demo-button'")
+            tap('#compound-demo-button')
+            p.wait_for_function("""()=>{const v=document.querySelector('#compound-demo video')
+              return !v.paused && v.currentTime>36}""")
+            tap('#compound-demo form button')
+            p.wait_for_function("()=>document.querySelector('#compound-demo video').paused")
+            assert projection()==images
+            assert see(next_step).inner_text()==label
+        if i>=3:
+            assert p.locator('.task-holes .cut').count()==i-3
+            if states:
+                assert images!=states[-1]
+            states.append(images)
+        if i<6:
+            tap(next_step)
+    tap(prev)
+    assert projection()==states[-2]
+    tap(next_step)
+    assert projection()==states[-1]
+    tap('[data-sheet-action=guides]')
+    see('.sheet-guides .turn-line').wait_for()
+    assert p.locator('.sheet-guides polyline').count()==6
+    assert p.locator('.sheet-guides circle').count()==2
+    shot('构形_三等')
+    for key in ['front','top','side']:
+        tap('[data-zoom-view="'+key+'"]')
+        assert p.locator('.compound-view-card:visible').count()==1
+        assert not see('.sheet-guides .turn-line').is_visible()
+        if key=='front':
+            shot('构形_放大')
+            tap('#compound-demo-button')
+            see('#compound-demo[open]').wait_for()
+            p.keyboard.press('Escape')
+            p.locator('#compound-demo').wait_for(state='hidden')
+            assert see('.compound-projection-board').get_attribute('data-focus')=='front'
+            assert p.locator('.compound-view-card:visible').count()==1
+            p.keyboard.press('Escape')
+        else:
+            tap('[data-zoom-view="'+key+'"]')
+        see('.sheet-guides .turn-line').wait_for()
+        same_scale()
+    tap('[data-sheet-action=bold-edges]')
+    heavy=projection()
+    assert all('stroke-width="2.8"' in unquote(s) for s in heavy)
+    assert heavy!=states[-1]
+    tap('[data-sheet-action=hidden-lines]')
+    assert projection()!=heavy
+    tap('[data-sheet-action=hidden-lines]')
+    tap('[data-sheet-action=bold-edges]')
+    assert projection()==states[-1]
+    for x,y in [(1920,1080),(1366,768),(1280,720),(1024,768),(851,680),(390,844),(320,568)]:
+        size(x,y)
+        p.wait_for_timeout(160)
+        same_scale()
+        if x<=390:
+            tap('[data-scroll-view=model]')
+            shot('构形_按钮_'+str(x))
+            tap('[data-scroll-view=paper]')
+        shot('构形_对齐_'+str(x))
+    size()
+    tap('[data-sheet-action=guides]')
+    tap('.compound-question summary')
+    tap('[data-compound-answer]')
+    tap('#compound-submit')
+    assert see('#compound-feedback').is_visible()
+    for example in ['5-5','5-6']:
+        tap(f'[data-compound-lesson="example-{example}"]')
+        assert not see('#compound-demo-button').is_visible()
+        for i in range(5):
+            projection()
+            same_scale()
+            assert see('.compound-stage.active').get_attribute('data-compound-stage')==str(i)
+            assert see(next_step).bounding_box()['y']>see('.task-heading').bounding_box()['y']>0
+            if i<4:
+                tap(next_step)
+            else:
+                assert see(next_step).inner_text()=='对照三视图'
+                shot('构形_'+example)
+    tap(next_step)
+    ready()
+    assert query()['model']=='textbook56'
+    assert query()['stage']=='5'
+
+
+
+def editing():
+    """Operate a different hole, move it in mm, return to the saved task."""
+    size(1366,768)
+    go('?mode=compound&model=textbook51&stage=1&view=free')
+    tap('[data-compound-stage="3"]')
+    def exact():
+        p.wait_for_function("""()=>document.querySelector('#compound-kernel-status').dataset.tone==='passed'&&
+          document.querySelectorAll('[data-compound-image][data-projection-source="exact-brep"]').length===3""")
+        return ev("()=>Array.from(document.querySelectorAll('[data-compound-image]'),i=>i.src)")
+    opened='#compound-boolean-card summary'
+    trigger='#compound-next-stage'
+    left='[data-compound-cutter=base-hole-left]'
+    right='[data-compound-cutter=base-hole-right]'
+    slider='[data-cutter-axis=z]'
+    original=exact()
+    tap(opened)
+    tap(right)
+    assert see(trigger).inner_text()=='切出右底板孔'
+    assert see(slider).input_value()=='1.05' and see(slider).get_attribute('aria-valuetext')=='10.5 mm'
+    tap(trigger)
+    right_only=exact()
+    assert right_only!=original
+    tap(opened)
+    tap(right)
+    assert see(trigger).inner_text()=='定位中心孔'
+    assert not see('[data-boolean-action=toggle-apply]').is_visible()
+    setting(slider,1.0)
+    moved=exact()
+    assert moved[1]!=right_only[1] and moved[2]!=right_only[2]
+    assert see(slider).get_attribute('aria-valuetext')=='10.0 mm'
+    tap(trigger)
+    assert see(trigger).inner_text()=='切出中心孔'
+    assert not see(left).is_visible()
+    tap(trigger)
+    exact()
+    assert see(trigger).inner_text()=='切出左底板孔'
+    tap(trigger)
+    exact()
+    assert '错开' in see('#compound-stage-note').inner_text()
+    shot('构形_错位两孔')
+    tap(opened)
+    tap('[data-boolean-action=reset-cutters]')
+    exact()
+    assert '错开' not in see('#compound-stage-note').inner_text()
+    tap(opened)
+    tap('#compound-prev-stage')
+    assert see(trigger).inner_text()=='切出左底板孔'
+    tap('#compound-prev-stage')
+    assert exact()==right_only
+    tap('#compound-prev-stage')
+    assert exact()==original
+    tap('#compound-prev-stage')
+    assert see('.compound-stage.active').get_attribute('data-compound-stage')=='2'
+    for width,height in [(320,568),(375,667),(390,844),(768,1024)]:
+        size(width,height)
+        tap('[data-compound-stage="0"]')
+        tap('[data-scroll-view=model]')
+        for stage in [0,3]:
+            if stage:
+                tap('[data-compound-stage="3"]')
+            exact()
+            bounds=see(trigger).bounding_box()
+            assert bounds['y']+bounds['height']<=height+1,(width,bounds)
+            assert ev("()=>document.querySelector('.compound-workspace').scrollWidth<=innerWidth")
+            if stage==0:
+                shot('构形_开场_'+str(width))
+                tap('[data-open-sheet]')
+                assert see('.compound-projection-panel').is_visible()
+                assert not see('.compound-model-panel').is_visible()
+                tap('[data-scroll-view=model]')
+        tap('[data-scroll-view=paper]')
+        p.wait_for_timeout(180)
+        assert see('[data-scroll-view=paper]').get_attribute('aria-pressed')=='true'
+        rect=see('.compound-projection-panel').bounding_box()
+        assert rect['y']+rect['height']<=height+1 and rect['y']>0,(width,rect)
+        assert abs(rect['y']-see('.compound-workspace').bounding_box()['y']-7)<1
+        assert not see('.compound-model-panel').is_visible()
+        cta=see(trigger).bounding_box()
+        assert cta['y']+cta['height']<=height+1,(width,cta)
+        shot('构形_手机图_'+str(width))
+        tap('[data-scroll-view=model]')
+        assert see(trigger).inner_text()=='切出中心孔'
+        assert see('.compound-workspace').evaluate('e=>e.scrollTop<2')
+    go('?mode=compound&model=textbook51&stage=4&view=free&guides=1')
+    see('.sheet-guides .turn-line').wait_for()
+    assert see('[data-scroll-view=paper]').get_attribute('aria-pressed')=='true'
 
 
 def catalog():
@@ -735,6 +979,10 @@ def tour():
         tap('[data-row="'+str(j)+'"]')
         seek_ready()
         assert int(query()['part'])==j+1
+        assert see('#build51').is_visible()==(j==2)
+        if j==2:
+            assert see('#build51').evaluate('e=>e.href').endswith('/course/build51.mp4')
+            assert 'view=free' in see('#try').get_attribute('href')
         assert ev('film.paused')
         assert see('#try').get_attribute('href').startswith(base+'?')
         assert not see('#feedback').is_visible()
@@ -846,7 +1094,7 @@ def run():
     with sync_playwright() as w:
         browser=w.chromium.launch(channel=options.channel,headless=True,
             args=['--enable-unsafe-swiftshader','--disable-background-timer-throttling'])
-        for test in [basics,compound,catalog,quiz,drilling,chapters,records,bracket,tour,screens]:
+        for test in [basics,compound,construction,editing,catalog,quiz,drilling,chapters,records,bracket,tour,screens]:
             if selected and test.__name__ not in selected:
                 continue
             p=browser.new_page(viewport={'width':1536,'height':936},locale='zh-CN')

@@ -232,3 +232,6 @@ nav a{gap:0}
 @media(max-width:650px){
  .screen.vise.zoomed:not(:fullscreen) video{aspect-ratio:1.225}
 }
+.resources{flex-wrap:wrap}
+.resources #build51{order:1;white-space:nowrap}
+@media(max-width:390px){.resources #build51{font-size:13px;margin-right:0}}

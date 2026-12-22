@@ -79,12 +79,11 @@ html body #appbar #study-toggle:hover{background:#e0ecff;border-color:#b4d1fe}
 .rd-view-label b{font:700 13px/20px "Segoe UI",sans-serif;border-radius:5px;background:#eaf0f8;width:22px;color:#465f81}
 .rd-view-label.focus b{background:var(--blue);color:white}
 .rd-view-label small{font-size:12px;color:var(--sub);font-weight:450}
-.rd-outline{stroke:#12263f;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round}
-.rd-center{stroke:#506887;stroke-width:.94;stroke-dasharray:13 3 2 3}
-.rd-hidden{stroke:#2b3c58;stroke-width:1.1;stroke-dasharray:6 4}
-.rd-thick .rd-outline{stroke-width:2.6}
-.rd-thick .rd-hidden{stroke-width:1.55}
-.rd-thick .rd-center{stroke-width:1.25}
+.rd-outline{stroke:#12263f;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.rd-center{stroke:#506887;stroke-width:1;stroke-dasharray:13 3 2 3}
+.rd-hidden{stroke:#334d6b;stroke-width:1;stroke-dasharray:6 4}
+.rd-thick .rd-outline{stroke-width:2.8}
+.rd-thick :is(.rd-hidden,.rd-center){stroke-width:1.4}
 .rd-guide{fill:none;stroke:#4277bf;stroke-width:1.35;stroke-dasharray:5 4}
 .rd-guide.by-width{stroke:#128578}
 .rd-guide.by-height,.rd-arrow.by-height{stroke:#8555ba}
@@ -231,9 +230,9 @@ html body #appbar #study-toggle:hover{background:#e0ecff;border-color:#b4d1fe}
  #read-desk .rd-view-label button:first-child{margin-left:-1px}
  .rd-view-label b{font-size:11px;line-height:17px;width:17px}
  .rd-view-label small{display:none}
- .rd-outline{stroke-width:1.5}
- .rd-hidden{stroke-width:.94;stroke-dasharray:4 3}
- .rd-center{stroke-width:.83;stroke-dasharray:8 2 1 2}
+ .rd-outline{stroke-width:1.75}
+ .rd-hidden{stroke-width:.9;stroke-dasharray:4 3}
+ .rd-center{stroke-width:.9;stroke-dasharray:8 2 1 2}
 }
 @media(max-width:490px){
  html body:not(.reading-now) #appbar #ai-edit-launcher:has(~#study-toggle:not([hidden])),

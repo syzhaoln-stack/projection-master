@@ -14,14 +14,23 @@ export function stageKey(lesson,i){
 export const references=COMPOUND_LESSONS.flatMap(lesson=>lesson.stages.map((_,i)=>({
   key:stageKey(lesson,i),payload:referencePayload(lesson,i)
 })));
+// Intermediate hole cuts are separate from the 14 canonical textbook steps.
+// These are exact local projections, including non-default order and undo.
+const threeHoles=references.find(item=>item.key==='textbook51-3').payload;
+export const partialHoles=Array.from({length:6},(_,i)=>{
+  const mask=i+1;
+  return {key:'textbook51-cut-'+mask,payload:{...threeHoles,
+    appliedCutters:threeHoles.appliedCutters.filter((id,index)=>mask&(1<<index))}};
+});
+const available=[...references,...partialHoles];
 export function referenceFor(payload){
   if(payload?.printCopy)return null;
   const {lessonId,slotLength,visibleComponents,appliedCutters,cutterValues}=payload;
   // A nonstandard tool position must go through the live kernel even when
   // its current view looks identical at first glance.
   const canonical=x=>JSON.stringify(x);
-  return references.find(({payload:p})=>lessonId===p.lessonId&&(slotLength??50)===p.slotLength&&
-    canonical(appliedCutters)===canonical(p.appliedCutters)&&
+  return available.find(({payload:p})=>lessonId===p.lessonId&&(slotLength??50)===p.slotLength&&
+    Array.isArray(appliedCutters)&&canonical([...appliedCutters].sort())===canonical([...p.appliedCutters].sort())&&
     canonical(visibleComponents)===canonical(p.visibleComponents)&&
     canonical(cutterValues)===canonical(p.cutterValues))?.key||null;
 }
