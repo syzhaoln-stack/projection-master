@@ -15,7 +15,7 @@ function setupPanel(s){
  const heights=nozzlePresets[c.nozzle].map((n,i)=>option(s,'layer',n,`<b>${n.toFixed(2)}</b><small>${qualityLabels[i]}</small>`)).join('');
  return heading('打印准备')+
    (s.part.assembly?btn('source','配合尺寸 · 单边 '+s.part.gap.toFixed(2)+' mm','measure','plain-wide'):'')+
-   (s.part.specimen?note('试板 62 × 22 × 6 mm，销头 Ø13 mm，销轴总高 16 mm。点下方间隙，找对应孔。')+btn('trial','试配记录与 STEP','measure','plain-wide'):'')+
+   (s.part.specimen?note('试板 62 × 22 × 6 mm，销头 Ø13 mm，销轴总高 16 mm。点选单边间隙，找对应孔。')+btn('trial','试配记录与 STEP','measure','plain-wide'):'')+
    group('打印设备',machine+`<div class="inline-row"><label>喷嘴直径</label><div class="segment mini-seg">${d.nozzles.map(v=>option(s,'nozzle',v,v.toFixed(1))).join('')}</div><span>mm</span></div>`,btn('spec','规格与限制','info','link-btn'))+
    group('打印材料',`<div class="segment materials">${Object.entries(materials).map(([id,item])=>option(s,'material',id,item.name)).join('')}</div>
     <p class="desc">${m.tip}</p>

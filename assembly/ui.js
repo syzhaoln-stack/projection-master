@@ -24,6 +24,26 @@ export const shell=()=>`
     <div class="asm-scale"></div><svg class="asm-callout" aria-hidden="true" width="100%" height="100%"></svg><div class="asm-viewtools"></div>
     <div class="asm-loading" role="status">读取装配体…</div>
     <div class="asm-legend"></div>
+    <div class="asm-crank">
+      <div class="asm-wheel" role="slider" tabindex="0" aria-label="从方头端转动丝杠，顺时针夹紧" aria-valuemin="0" aria-valuemax="55">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="43" fill="#f4f8ff" stroke="#bdd0ea" stroke-width="1.5"/>
+          <circle cx="50" cy="50" r="37" fill="none" stroke="#6482ac" stroke-width="5" stroke-dasharray="1 8.687"/>
+          <g fill="none" stroke="#2466bb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path data-turn-close d="M71 8 A47 47 0 0 1 96 53 M90 46 L96 54 L99 45"/>
+            <path data-turn-open d="M29 8 A47 47 0 0 0 4 53 M10 46 L4 54 L1 45"/>
+          </g>
+          <g data-dial>
+            <rect x="27" y="27" width="46" height="46" rx="5" fill="#284a7c" stroke="#17385c" stroke-width="1.4"/>
+            <rect x="31" y="31" width="38" height="38" rx="4" fill="#4a6c94"/>
+            <path d="M50 50V19" stroke="#feba55" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="50" cy="16" r="6" fill="#ef8316" stroke="white" stroke-width="2"/>
+          </g>
+          <circle cx="50" cy="50" r="4" fill="white"/>
+        </svg>
+      </div>
+      <div><b data-dial-note>拖转方头</b><span data-direction>顺时针夹紧</span><strong data-slide></strong></div>
+    </div>
    </div>
    <div class="asm-top">
      <div class="asm-title"></div><div class="asm-modes"></div><div class="asm-peek"></div>
@@ -48,13 +68,15 @@ export function title(s){
 }
 export const modeTabs=s=>Object.entries(heading).map(([k,n],i)=>tab('mode',icon(['box','layers','rotate','goal'][i],16)+n,s.mode===k&&!s.preview,`data-mode="${k}"`)).join('');
 export const modelsTabs=s=>action('hinge','合页',s.data.key)+action('pulley','定滑轮',s.data.key)+action('vice','虎钳',s.data.key);
-export const peek=s=>btn('preview',s.preview?'返回'+heading[s.mode]:'整机参考',s.preview?'back':'isom',s.preview?'chosen':'',`aria-pressed="${s.preview}"`);
-export const tools=s=>glyph('fit','home','复位视角')+glyph('side','views','正面观察')+
+export const peek=s=>s.data.key==='vice'&&s.mode==='operate'&&!s.preview?
+  btn('section',s.cut?'恢复外观':'剖开钳身','layers',s.cut?'chosen':'',`aria-pressed="${s.cut}"`):
+  btn('preview',s.preview?'返回'+heading[s.mode]:'整机参考',s.preview?'back':'isom',s.preview?'chosen':'',`aria-pressed="${s.preview}"`);
+export const tools=s=>glyph('fit','home','复位视角')+glyph('side','views',s.cut?'正对剖面':'正面观察')+
   glyph('focus','goal','对准当前零件','',s.step&&!s.preview?'':'disabled')+'<i></i>'+
   glyph('in','zoomIn','放大')+glyph('out','zoomOut','缩小')+
   (s.mode!=='inspect'&&!s.preview?'<i></i>'+glyph('xray','eye','透视遮挡',s.xray?'chosen':'',`aria-pressed="${s.xray}"`):'')+
   (s.mode==='build'&&!s.preview?glyph('trace','layers','整机虚影',s.trace?'chosen':'',`aria-pressed="${s.trace}"`):'');
-export const legend=s=>s.preview?'分解位置用于认件，装拆请看引导轨迹':s.mode==='inspect'?'拖动旋转 · 滚轮缩放':s.mode==='operate'?s.data.description:
+export const legend=s=>s.cut?'纵剖示意 · 丝杠原位转动，金色螺母与活动钳身每圈移动 4 mm':s.preview?'分解位置用于认件，装拆请看引导轨迹':s.mode==='inspect'?'拖动旋转 · 滚轮缩放':s.mode==='operate'?s.data.description:
  s.complete?'':s.busy?'<b data-pose></b>':s.mode==='build'?'<span><i></i>目标位置</span><span><i></i>放置点</span><span class="asm-touch-guide">点零件，或拖到蓝圈</span>':'点按高亮零件或右侧卡片拆下';
 export function head(s){
  const d=s.data,h=s.history;
@@ -63,7 +85,7 @@ export function head(s){
  const hint=s.mode==='build'?'把零件拖到蓝圈，或直接点卡片装入。':'按顺序选择，观察退让和旋出方向。';
  return `<div><h2>${name}</h2>${basic?'<span>'+d.count+' 件</span>':'<strong>'+h.length+' <small>/ '+d.steps.length+'</small></strong>'}</div>
   ${basic?'':`<div class="progress-line"><i style="width:${100*h.length/d.steps.length}%"></i></div>`}
-  <p>${s.preview?'通过下方滑块分解装配体。':s.mode==='operate'?'移动滑块验证运动，点卡片观察单件。':
+  <p>${s.preview?'通过下方滑块分解装配体。':s.mode==='operate'?(s.cut?'从方头端看，拖转旋钮或移动开度尺。点卡片观察单件。':'移动滑块验证运动，点卡片观察单件。'):
   s.mode==='inspect'?(d.key==='vice'?'点击零件，单独旋转观察。':'点击零件，可送去 3D 打印或下载 STEP。'):
   s.complete?'本组已完成。可回放、拆解或验证运动。':hint}</p>`;
 }
@@ -88,8 +110,8 @@ export function cards(s){
 }
 export function foot(s){
  const {data,mode,selected}=s;
- if(s.preview)return btn('preview','返回'+heading[mode],'back','primary');
- if(mode==='operate')return `<p class="asm-note">${data.limit}</p>`+btn('mode','回到装配','box','primary','data-mode="build"');
+ if(s.preview)return '';
+ if(mode==='operate')return `<p class="asm-note">${s.cut?'原 GLB 纵剖示意。剖开钳身、钳口板和方块螺母，隐藏近侧两颗钳口螺钉。丝杠、挡环和销保留完整外形。':data.limit}</p>`+btn('mode','回到装配','box','primary','data-mode="build"');
  if(mode==='inspect'){
    if(data.key==='vice')return note('原模型用于机构观察，不提供承力件的打印方案。')+btn('old-vice','原版自由取件','box','plain-wide');
    const dia=data.fit.pin,prev=fitResult(dia,data.fit.gap);
@@ -112,7 +134,7 @@ function controls(s){
 }
 export function dock(s){
  const {data,mode,step,selected}=s;
- if(s.preview)return `<div class="asm-demo"><div><h3>${data.title} · 整机与分解</h3>${btn('preview','返回当前进度','back','mini')}</div>
+ if(s.preview)return `<div class="asm-demo"><div><h3>${data.title} · 整机与分解</h3><small>拖动滑块观察各件</small></div>
   <div><span>整机</span>${range('exploded',s.exploded,0,1,.01,'分解间距')}<span>分解</span></div></div>`;
  if(mode==='operate'){
    const op=data.operation;
@@ -142,9 +164,22 @@ export function poseLabel(s){
  const part=thread&&p.mm<s.step.threadedTravel_m*1000+.001;
  return (part?(s.mode==='take'?'旋出':'旋入'):'沿轨迹移动')+'　距装配位 '+fmt(p.mm,1)+' mm'+(part?' · '+fmt(Math.abs(p.angle)/(Math.PI*2),2)+' 圈到装配位':'');
 }
+export function updateDial(root,s){
+ const motion=motionAt('vice',s.data.mechanism,s.value);
+ const face=root.querySelector('.asm-wheel');
+ face.querySelector('[data-dial]').setAttribute('transform','rotate('+(motion.turns*360)+' 50 50)');
+ face.setAttribute('aria-valuenow',s.value.toFixed(2));
+ face.setAttribute('aria-valuetext','开度 '+s.value.toFixed(2)+' 毫米，相对初始 '+Number(motion.turns.toFixed(2)).toFixed(2)+' 圈');
+ face.querySelector('[data-turn-close]').style.display=s.atMin?'none':'';
+ face.querySelector('[data-turn-open]').style.display=s.atMax?'none':'';
+ root.querySelector('[data-dial-note]').textContent=s.atMin?'已闭合':s.atMax?'已达最大开度':'拖转方头';
+ root.querySelector('[data-direction]').hidden=s.atMin||s.atMax;
+ const label=s.atMin?'逆时针松开':s.atMax?'顺时针夹紧':Math.abs(motion.mm)<.005?'初始位置':(motion.mm<0?'夹紧 ':'松开 ')+Math.abs(motion.mm).toFixed(2)+' mm';
+ root.querySelector('[data-slide]').textContent=label;
+}
 export function opLabel(s){
  const op=s.data.operation,m=motionAt(s.data.key,s.data.mechanism,s.value);
- return [fmt(s.value,1)+' '+op.unit,s.data.key==='vice'?'相对初始 '+(m.turns>=0?'↻ ':'↺ ')+Math.abs(m.turns).toFixed(2)+' 圈 · 0–55 mm':
+ return [(s.data.key==='vice'?s.value.toFixed(1):fmt(s.value,1))+' '+op.unit,s.data.key==='vice'?'相对初始 '+(Math.abs(m.turns)<.005?'':m.turns>=0?'↻ ':'↺ ')+Math.abs(m.turns).toFixed(2)+' 圈 · 4\u00a0mm/圈':
    '单边径向间隙 '+s.data.fit.gap.toFixed(2)+' mm'];
 }
 export const status=s=>`<div class="status-one"><i></i>${s.data.title}　·　${s.data.count} 件</div>

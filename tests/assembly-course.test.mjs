@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync as read,existsSync} from 'node:fs';
 import {models,assemblyOrder,available,restoreProgress,poseAt,motionAt} from '../assembly/catalog.js';
-import {decodeSimple,printable,tray} from '../assembly/parts.js';
+import {cutParts,capGeometry,cutX,hiddenInSection} from '../assembly/cutaway.js';
+import {workingPose} from '../assembly/transforms.js';
+import {decodeSimple,decodeVise,printable,tray} from '../assembly/parts.js';
 import {clearances,dimensions,stepPath,modelId} from '../assembly/dimensions.js';
 import {orient,bounds} from '../print/geometry.js';
 import {threeMF} from '../print/files.js';
@@ -95,3 +97,28 @@ for(const key of ['hinge','pulley'])for(const gap of clearances){
     }
   });
 }
+
+test('longitudinal vise cut closes five profiles and the nut advances 4 mm per turn',async()=>{
+  const bytes=read('assets/vice-lab/assets/虎钳_assembled.glb');
+  const data=await decodeVise(Uint8Array.from(bytes).buffer,mechanism);
+  const initial=data.operation.initial;
+  assert.equal(Object.keys(cutParts).length,5);
+  for(const id of Object.keys(cutParts)){
+    const g=capGeometry(data.parts.get(id).g),pos=g.getAttribute('position');
+    assert.ok(g.userData.rings>=1&&g.userData.area>=197.99);
+    if(id.startsWith('jaw_plate_'))near(g.userData.area,9*22);
+    for(let i=0;i<pos.count;i++)near(pos.getX(i),cutX);
+    for(const value of [0,initial-4,initial,55]){
+      const pose=workingPose(data,id,value);
+      near(pose.elements[12],0);
+      near(pose.elements[13],0);
+      near(pose.elements[14],mechanism.groups.movingSlide.includes(id)?value-initial:0);
+    }
+  }
+  for(const id of hiddenInSection){
+    assert.ok(data.parts.get(id).g.boundingBox.min.x>cutX);
+  }
+  assert.ok(!Object.hasOwn(cutParts,'lead_screw_01'));
+  near(motionAt('vice',mechanism,initial-4).turns,1);
+  near(workingPose(data,'lead_screw_01',initial-4).elements[14],0);
+});

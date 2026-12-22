@@ -1,14 +1,22 @@
 param(
     [switch]$NoOpen,
-    [switch]$CheckOnly
+    [switch]$CheckOnly,
+    [switch]$Lesson,
+    [switch]$Vise,
+    [switch]$Section,
+    [switch]$Classroom,
+    [ValidateRange(1024,65535)][int]$Port = 5187
 )
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = $PSScriptRoot
 $webRoot = Join-Path $projectRoot 'dist\client'
 $entryPath = Join-Path $webRoot 'index.html'
-$previewPort = 5187
+$previewPort = $Port
 $pageUrl = "http://127.0.0.1:$previewPort/index.html"
+if ($Lesson) { $pageUrl += '?lesson=hinge' }
+elseif ($Section) { $pageUrl += '?mode=assembly&kit=vice&cut=1' }
+elseif ($Vise) { $pageUrl += '?mode=assembly&kit=vice' }
 $serverProcess = $null
 
 function Test-PreviewPort {
@@ -75,25 +83,30 @@ try {
         exit 0
     }
 
-    $pythonCommand = Get-Command python -ErrorAction SilentlyContinue
+    $pythonCommand = $null
     $pythonPrefix = @()
-    if (-not $pythonCommand) {
-        $pythonCommand = Get-Command py -ErrorAction SilentlyContinue
-        $pythonPrefix = @('-3')
+    if (-not $Classroom) {
+        $pythonCommand = Get-Command python.exe -ErrorAction SilentlyContinue
+        if ($pythonCommand -and $pythonCommand.Source -like '*\Microsoft\WindowsApps\python.exe') {
+            $pythonCommand = $null
+        }
+        if (-not $pythonCommand) {
+            $pythonCommand = Get-Command py.exe -ErrorAction SilentlyContinue
+            $pythonPrefix = @('-3')
+        }
     }
-    if (-not $pythonCommand) { throw 'Python 3 is required to serve the built local preview.' }
-
-    # Serve only browser assets and the optional loopback print tools.
     $localTools = Join-Path $projectRoot 'tools\print-server.py'
-    if (Test-Path -LiteralPath $localTools -PathType Leaf) {
+    if ($pythonCommand -and (Test-Path -LiteralPath $localTools -PathType Leaf)) {
+        $binary = $pythonCommand.Source
         $serverArguments = $pythonPrefix + @(('"{0}"' -f $localTools), '--port', "$previewPort")
     } else {
-        $serverArguments = $pythonPrefix + @(
-            '-m', 'http.server', "$previewPort", '--bind', '127.0.0.1',
-            '--directory', ('"{0}"' -f $webRoot)
-        )
+        $fallback = Join-Path $projectRoot 'tools\classroom-server.ps1'
+        if (-not (Test-Path -LiteralPath $fallback)) { throw 'The classroom server is missing.' }
+        Write-Host 'Classroom preview: recorded examples, no live slicing or online AI.'
+        $binary = (Get-Command powershell.exe).Source
+        $serverArguments = @('-NoLogo','-NoProfile','-ExecutionPolicy','Bypass','-File',('"{0}"' -f $fallback),'-Port',"$previewPort")
     }
-    $serverProcess = Start-Process -FilePath $pythonCommand.Source -ArgumentList $serverArguments `
+    $serverProcess = Start-Process -FilePath $binary -ArgumentList $serverArguments `
         -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru
     $ready = $false
     for ($attempt = 0; $attempt -lt 30; $attempt++) {

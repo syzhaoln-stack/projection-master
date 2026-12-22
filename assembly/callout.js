@@ -11,13 +11,13 @@ function viseGap(s,local,w){
   const label=s.value.toFixed(1)+' mm';
   const arc=[];
   // From the square drive end (–Z), increasing world Z rotation is clockwise.
-  const turn=s.value<=s.data.operation.initial?1:-1;
+  const turn=s.turnDirection||1;
   for(let i=0;i<=32;i++){
     const t=Math.PI*(.05+turn*i*.047);
-    arc.push(local(V(23*Math.cos(t),16+23*Math.sin(t),-197)));
+    arc.push(local(V(20*Math.cos(t),16+20*Math.sin(t),-197)));
   }
   const above=cy<(w<550?85:92);
-  const tx=cx,ty=above?cy+22:cy-17;
+  const tx=cx,ty=s.cut?Math.max(22,cy-16):above?cy+22:cy-17;
   return `<defs><marker id="turnArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#cc6803"/></marker></defs>
    <polyline points="${pts(arc)}" stroke="#fff" stroke-width="5" opacity=".89" fill="none"/>
    <polyline points="${pts(arc)}" stroke="#cc6803" stroke-width="2.5" fill="none" marker-end="url(#turnArrow)"/>

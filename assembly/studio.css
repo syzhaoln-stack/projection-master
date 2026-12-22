@@ -267,3 +267,77 @@
  .asm-dock .asm-instruction>div{gap:4px}
  .asm-demo strong{font-size:10px}
 }
+
+
+.asm-foot:empty,.asm-crank{display:none}
+#pl-assembly[data-kit="vice"][data-mode="operate"] .asm-top .asm-peek button{min-height:38px;color:#194fbb}
+#pl-assembly.asm-section[data-kit="vice"][data-mode="operate"] .asm-top .asm-peek button.chosen{color:#fff}
+.asm-section .asm-crank{position:absolute;bottom:56px;right:var(--side);display:flex;align-items:center;gap:8px;background:#fffffff7;padding:7px 15px 7px 8px;border:1px solid #d7e2f2;border-radius:16px;box-shadow:0 7px 24px #1634590d;user-select:none}
+.asm-section .asm-crank :is(b,span,strong){display:block;line-height:1.6}
+.asm-section .asm-crank b{font-size:14px;color:#162f53}
+.asm-section .asm-crank span{font-size:12px;color:#516b8e}
+.asm-section .asm-crank strong{font:600 13px var(--mono);color:#1554ce;margin-top:3px;min-width:92px}
+.asm-wheel{display:grid;place-items:center;width:84px;height:84px;touch-action:none;cursor:grab;border-radius:50%;background:white}
+.asm-wheel svg{width:100%;pointer-events:none}
+.asm-wheel:active{cursor:grabbing}
+.asm-wheel:hover,.asm-wheel:focus-visible{box-shadow:0 0 0 2px #518fff}
+.asm-demo>div>small{color:#657d9e;font-size:12px}
+@media(max-width:1100px),(max-height:790px){
+ .asm-section .asm-crank{bottom:43px;padding:4px 7px;gap:5px}
+ .asm-wheel{width:66px;height:66px}
+ .asm-section .asm-crank b{font-size:12px}
+ .asm-section .asm-crank span{font-size:11px}
+ .asm-section .asm-crank strong{font-size:11px;min-width:80px}
+}
+@media(max-width:800px){
+ #pl-assembly[data-kit="vice"][data-mode="operate"] .asm-top .asm-peek{display:flex}
+ #pl-assembly[data-kit="vice"][data-mode="operate"] .asm-top .asm-peek button{min-height:39px}
+ .asm-section .asm-crank{bottom:22px;right:9px;padding:2px 6px 2px 2px;gap:3px;border-radius:11px}
+ .asm-wheel{width:53px;height:53px}
+ .asm-section .asm-crank b{font-size:11px}
+ .asm-section .asm-crank span{display:none}
+ .asm-section .asm-crank strong{font-size:10px;min-width:75px;margin-top:0}
+ .asm-section .asm-scale{display:none}
+ .asm-section .asm-legend{font-size:10px;bottom:0;line-height:1.4;padding:2px;max-width:100%}
+ .lesson-active #pl-assembly .asm-part-head{padding-right:var(--pad)}
+}
+@media(max-height:560px){
+ .asm-section .asm-crank{bottom:3px;padding:1px;border-radius:50%;background:#fff}
+ .asm-section .asm-crank>div+div,.asm-section .asm-legend{display:none}
+ .asm-wheel{width:48px;height:48px}
+}
+
+@media(max-height:720px) and (max-width:539px){
+ #pl-assembly[data-mode="operate"] .asm-foot{display:none}
+ #pl-assembly[data-mode="operate"] .asm-rail{padding-bottom:7px}
+ #pl-assembly[data-mode="operate"] .asm-viewtools{top:57%}
+ #pl-assembly[data-mode="operate"] .asm-viewtools [data-action="focus"]{display:none}
+ #pl-assembly[data-mode="operate"] .asm-crank{bottom:18px}
+}
+@media(max-height:560px) and (min-width:540px){
+ #pl-assembly[data-mode="operate"] .asm-top{grid-template-columns:minmax(0,1fr) auto auto}
+ #pl-assembly[data-mode="operate"][data-kit="vice"] .asm-top .asm-peek{display:flex;gap:0;padding:2px}
+ #pl-assembly[data-mode="operate"][data-kit="vice"] .asm-top .asm-peek button{min-height:32px;height:32px;font-size:12px;padding-inline:6px}
+ #pl-assembly[data-mode="operate"] .asm-peek svg{display:none}
+}
+@media(max-height:560px) and (min-width:540px) and (max-width:685px){
+ #pl-assembly[data-mode="operate"] .asm-top{grid-template-columns:1fr auto}
+ #pl-assembly[data-mode="operate"] .asm-title{display:none}
+ #pl-assembly[data-mode="operate"] .asm-modes{width:fit-content}
+ #pl-assembly[data-mode="operate"] .pl-body{grid-template-columns:minmax(0,1fr) min(39vw,230px)}
+ #pl-assembly[data-mode="operate"] .asm-stage{--side:7px}
+}
+
+@media(max-width:365px){
+ .asm-dock [data-mechanism]{font-size:10px;white-space:nowrap}
+ .asm-crank .asm-wheel{width:48px;height:48px}
+ #pl-assembly[data-mode="operate"] .asm-crank{bottom:13px}
+}
+@media(max-height:560px) and (min-width:540px){
+ #pl-assembly[data-mode="operate"] .asm-foot{display:none}
+ #pl-assembly[data-mode="operate"] .asm-cards{padding-bottom:12px}
+ .asm-section .asm-crank{overflow:visible}
+ .asm-section .asm-crank>div+div{display:block;position:absolute;top:-14px;right:0;white-space:nowrap;text-align:right;padding-inline:3px;background:#ffffffde;border-radius:3px}
+ .asm-section .asm-crank>div+div b{font-size:10px;line-height:1.25}
+ .asm-section .asm-crank>div+div :is(span,strong){display:none}
+}

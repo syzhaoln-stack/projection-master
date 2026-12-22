@@ -170,7 +170,9 @@ export function createPrintLab(root,drawing){
   async function watchCase(id){
     const config=recordedConfig(id);
     const saved=s.returnCase||(!s.part?null:{part:s.part,cfg:structuredClone(s.cfg),pin:s.pin,
-      measurements:s.measurements,trial:s.trial,paths:s.paths,previous:s.previous});
+      measurements:s.measurements,trial:s.trial,activeHole:s.activeHole,paths:s.paths,previous:s.previous,
+      step:s.step,mode:s.mode,layer:s.layer,line:s.line,byLine:s.byLine,single:s.single,
+      overlay:s.overlay,showKinds:[...s.showKinds],color:s.color,dims:s.dims,xray:s.xray});
     let path,chosen;
     await loading(async()=>{
       chosen=await acceptSelection(recordedSource(id));
@@ -403,8 +405,9 @@ export function createPrintLab(root,drawing){
         if(!saved)break;
         await loading(()=>saved.part,saved.cfg);
         if(s.part===saved.part){
-          Object.assign(s,saved);s.overlay=!!s.paths?.local;
-          if(s.paths)view('paths');else display();
+          Object.assign(s,saved);
+          if(s.paths?.recorded)recordLink(s.paths.recorded);
+          display({refit:true});
         }
         break;
       }

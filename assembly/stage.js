@@ -5,6 +5,7 @@ import {partPose,workingPose} from './transforms.js';
 import {poseAt} from './catalog.js';
 import {shadePart,underBase} from './lighting.js';
 import {callout} from './callout.js';
+import {applyCut,cutX,hiddenInSection} from './cutaway.js';
 
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -79,6 +80,7 @@ export function createStage(host,onPick){
   canvas.tabIndex=0;canvas.setAttribute('aria-label','装配体。拖动旋转，滚轮缩放，按 Home 复位，按方向键调整视角。');
   host.prepend(canvas);renderer.setClearAlpha(0);
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+  renderer.localClippingEnabled=true;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,5000);
@@ -155,7 +157,8 @@ export function createStage(host,onPick){
     if(!state||!w||!h)return;
     stopFit();
     const {home=false,focusActive=false,animated=false,side=false}=options;
-    const direction=home?V(...data.camera).normalize():side?V(.001,.009,1).normalize():cam.position.clone().sub(ctrl.target).normalize();
+    const direction=state.cut&&(home||side)?(side?V(1,.001,.001):V(1,.255,.235).normalize()):
+      home?V(...data.camera).normalize():side?V(.001,.009,1).normalize():cam.position.clone().sub(ctrl.target).normalize();
     const boxCam=cam.clone();boxCam.position.copy(direction).multiplyScalar(1100);boxCam.lookAt(V());boxCam.updateMatrixWorld();
     const boxes=[];
     const inspect=state.mode==='inspect';
@@ -231,6 +234,7 @@ function resize(){
     stopFit();state=null;data=model;focus=null;
     for(const item of meshes.values()){
       item.material.dispose();item.edges.geometry.dispose();
+      item.cap?.geometry.dispose();item.cap?.material.dispose();
     }
     if(contact){contact.material.map?.dispose();contact.material.dispose();contact.geometry.dispose();}
     meshes.clear();group.clear();
@@ -263,6 +267,7 @@ function resize(){
     const under=guidable&&current==='square_nut_01';
     for(const [id,item] of meshes){
       const {body,edges,material}=item;
+      applyCut(id,item,!!state.cut);
       const active=guidable&&id===current;
       const installed=state.installed.has(id);
       const spec=active&&!inFlight&&state.mode==='build';
@@ -271,6 +276,7 @@ function resize(){
         !operate||data.key==='vice'&&['fixed_body_01','moving_body_01','jaw_plate_01','jaw_plate_02'].includes(id)
         ||data.key==='hinge'&&id!=='hinge_pin'||data.key==='pulley'&&['clevis','wheel'].includes(id));
       body.visible=inspect?id===state.selected:state.preview||operate||installed||active||faded;
+      if(state.cut&&hiddenInSection.includes(id))body.visible=false;
       if(!body.visible)continue;
       body.castShadow=body.receiveShadow=!(spec||faded||inner);
       body.renderOrder=spec?4:faded?1:inner?2:0;
@@ -285,7 +291,7 @@ function resize(){
       body.matrixWorldNeedsUpdate=true;
     }
     groundGrid.visible=!inspect;shade.visible=!inspect&&!under&&!state.preview;
-    contact.visible=!inspect&&data.key!=='hinge';
+    contact.visible=!inspect&&!state.cut&&data.key!=='hinge';
     contact.material.opacity=under?.55:.97;
     if(options.frame||options.focusActive||options.home)fit(options);
     draw();
@@ -294,7 +300,10 @@ function resize(){
     const r=canvas.getBoundingClientRect();
     ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},cam);
     const hits=ray.intersectObjects([...meshes.values()].map(m=>m.body).filter(o=>o.visible&&o.material!==ghost),false);
-    return hits[0]?.object.userData.id;
+    if(!state.cut)return hits[0]?.object.userData.id;
+    const caps=ray.intersectObjects([...meshes.values()].filter(m=>m.clipped).map(m=>m.cap),false);
+    const body=hits.find(h=>!meshes.get(h.object.userData.id).clipped||h.point.x<=cutX);
+    return (caps.length&&(!body||caps[0].distance<body.distance)?caps[0]:body)?.object.userData.id;
   }
   function hit(x,y){
     if(!cuePoint||!endPoint)return false;

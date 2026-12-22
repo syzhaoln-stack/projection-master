@@ -225,6 +225,12 @@ def ai_review(item):
     return text
 
 
+class LocalLabServer(ThreadingHTTPServer):
+    # A single classroom tab can request six Vite chunks concurrently. The
+    # standard Windows listen backlog (5) dropped chunks on cold multi-tab opens.
+    request_queue_size = 128
+
+
 class Lab(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB), **kwargs)
@@ -321,7 +327,7 @@ if __name__ == "__main__":
     PROFILES = json.loads((WEB / "_print" / "profiles.json").read_text(encoding="utf-8-sig"))
     SLICER = find_slicer()
     ENABLE_AI = os.environ.get("PRINT_LAB_AI") == "1" and bool(os.environ.get("OPENAI_API_KEY"))
-    with ThreadingHTTPServer(("127.0.0.1", args.port), Lab) as lab:
+    with LocalLabServer(("127.0.0.1", args.port), Lab) as lab:
         print(f"Preview http://127.0.0.1:{args.port}/  local slicing {bool(SLICER)}  AI {ENABLE_AI}", flush=True)
         try:
             lab.serve_forever()

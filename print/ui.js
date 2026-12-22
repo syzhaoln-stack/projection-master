@@ -20,7 +20,7 @@ export const field=(s,k,label,min,max,step=1,unit='')=>`<label class="field"><sp
 export const group=(title,body,extra='')=>`<section class="pg"><div class="pg-title"><h3>${title}</h3>${extra}</div>${body}</section>`;
 export const note=(text,tone='')=>`<div class="note ${tone}">${icon(tone==='good'?'check':tone?'warning':'info',16)}<span>${text}</span></div>`;
 export const flow=(mode,label)=>btn('desk',label,'','',`data-desk="${mode}"`);
-export const sourceTag=p=>p.id==='file'?'本地文件':p.id==='modified'?'改参副本':p.figure.split(' · ')[0];
+export const sourceTag=p=>p.id==='file'?'本地文件':p.id==='modified'?p.figure.split(' · ')[0]+' · 改参副本':p.figure.split(' · ')[0];
 export const badge=s=>s.check.errors.length?note(esc(s.check.errors[0]),'bad'):s.check.warnings.length?note(esc(s.check.warnings[0]),'warn'):'';
 export const shell=()=>`
  <header class="pl-header">
@@ -106,7 +106,7 @@ export function dock(s){
  if(s.part.specimen){
     return `<div class="fit-dock">
       <div>${btn('fits','Ø'+s.part.specimen+' 孔轴试样 '+icon('down',14),'','dock-heading')}
-      <span>${referenceText(s.part.specimen,s.part.reference)}</span>${btn('trial','试配记录','measure','mini')}</div>
+      <span>${referenceText(s.part.specimen,slots(s.part.specimen)[s.activeHole]?.gap)}</span>${btn('trial','试配记录','measure','mini')}</div>
       <div>${slots(s.part.specimen).map((q,i)=>tab('hole',`<small>${'●'.repeat(q.dots)}</small><b>${q.gap.toFixed(2)}</b>`,s.activeHole===i,`data-i="${i}" aria-label="${q.dots} 个凹点，单边间隙 ${q.gap.toFixed(2)} mm"`)).join('')}</div>
     </div>`;
  }
