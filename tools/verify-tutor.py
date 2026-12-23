@@ -89,6 +89,8 @@ def drawing():
     p.locator('.rd-selected-name').wait_for()
     a = ask('#ai-edit-launcher', '肋板侧面', attached=True)
     assert '左视图：反映实形' in a['modelFacts']['summary']
+    assert '先遇到肋板近侧' in a['modelFacts']['summary']
+    assert '主视图：积聚为线 · 竖直线段' in a['modelFacts']['summary']
     assert '肋板侧面' in p.locator('.rd-selected-name').inner_text()
     p.locator('[data-r=face-next]').click()
     b = ask('#ai-edit-launcher', '观察面', first=False)

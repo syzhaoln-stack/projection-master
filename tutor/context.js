@@ -14,7 +14,7 @@ export const labels = (...values) => values.flat().filter(v => v !== '' && v != 
 export const onOff = flag => flag ? '开' : '关';
 export const viewNames = {front:'主视图', top:'俯视图', side:'左视图', left:'左视图', all:'三视图'};
 export const viewName = key => viewNames[key] || key;
-export const projection = ['主视图与俯视图长对正，主视图与左视图高平齐，俯视图与左视图宽相等。实线和虚线应根据各个观察方向的遮挡独立判断。'];
+export const projection = ['主视图与俯视图长对正，主视图与左视图高平齐，俯视图与左视图宽相等。主视图从前向后看，左视图从左向右看，俯视图从上向下看。','投影形状和可见性要分别判断。绿色是选中对象的投影范围，黑色工程线表达轮廓及线型。实形也可能被遮挡。资料未给出遮挡物时，不指定是哪个构件遮挡。'];
 
 export function lessonContext(card) {
   const original = card.original || {};
