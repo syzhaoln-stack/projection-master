@@ -1,0 +1,18 @@
+import{a as e,l as t,m as n,o as r,s as i}from"./index-o-dHIV5F.js";import{M as a,a as o,f as s,j as c,o as l,r as u,t as d}from"./tutor-CCblFyY7.js";import{i as f}from"./pictures-BHzG6D7H.js";import{r as p,t as m}from"./case-models-snMMgKjz.js";function h(){let h=document.createElement(`dialog`);h.id=`case-view`,h.setAttribute(`aria-labelledby`,`cv-title`);let g=e=>h.querySelector(e),_=(e,t,r=``)=>`<button type="button" data-r="${e}">${r?n(r,17):``}${t}</button>`;h.innerHTML=`<header><div><small></small><h2 id="cv-title"></h2></div>
+     ${_(`back`,`回到题图`,`back`)}</header>
+   <div class="cv-status" role="status">正在准备三视图…</div>
+   <div class="cv-pair">
+    <section class="cv-solid">
+     <div class="cv-heading"><strong>点零件的面</strong><span>拖动旋转</span>${_(`iso`,`复位`,`reset`)}</div>
+     <div class="rd-canvas" data-inspect="face"><span class="rd-point" hidden><b>P</b></span><div class="rd-bearing"></div></div>
+    </section>
+    <section class="cv-views">
+     <div class="cv-heading"><strong>同一个面的投影</strong><span>点图名，转到对应方向</span>
+      ${_(`all`,`三图对照`,`shrink`)}</div>
+     <div class="rd-sheet"><svg role="img" aria-label="第一角三视图，点图中的可见面可同步选中零件的面"></svg><div class="rd-view-buttons"></div></div>
+    </section>
+   </div>
+   <footer>
+    <div aria-live="polite"><b></b><p></p></div>
+    ${_(`another`,`换个面`,`rotate`)}
+   </footer>`,document.body.append(h);let v,y,b,x=[],S={},C=0;i(()=>{if(!h.open)return;let n=t(h,`header small`);return{key:`case:`+n,title:t(h,`#cv-title`),step:n,selection:S.surface?.name,projection:e,goal:S.source?t(h,`footer p`):`正在准备三视图`,rows:[[`当前视图`,r(S.focus||`all`)],...d(S.surface)],capture:S.source?()=>f(v,h):null,suggestions:[`这个面在三张图上怎么找？`,`为什么投影形状不同？`,`如何用这个实体核对原题？`]}},{priority:85});function w(){g(`[data-r=all]`).hidden=!S.focus,y.refresh(S)}function T(e,t){if(!e?.group)return;let n=x.find(t=>t.group===e.group),r=u(e,x);S.surface=r,t&&(S.active=``,S.focus=``,v.orient(),v.presentFace(r)),v.highlight(r),g(`footer b`).textContent=r.name+(r.name===r.type?``:` · `+r.type),g(`footer p`).textContent=n?.detail||c(r),w()}function E(){let e=x.findIndex(e=>e.group===S.surface?.group),t=x[(e+1)%x.length];T({...b.select(t.group),point:t.point},!0)}function D(e){S.focus=S.focus===e?``:e,w()}return h.addEventListener(`click`,e=>{let t=e.target.closest(`button`);if(!t)return;let{r:n,v:r}=t.dataset;if(n===`back`)return h.close();if(S.source){if(n===`another`)return E();if(n===`match`||n===`iso`)return v.orient(r),S.active=r||``,w();(n===`focus`||n===`all`)&&D(r||``)}}),h.addEventListener(`keydown`,e=>e.stopPropagation()),h.addEventListener(`close`,()=>{C++}),{async open(e,t){if(h.open)return;let n=++C;S={};let{key:r,targets:i}=m(e,t);g(`header small`).textContent=`第 ${e} 章 · ${t?`B`:`A`} 题　/　三视图对照`,g(`#cv-title`).textContent=p[e-1].title,h.dataset.ready=`no`,g(`.cv-status`).textContent=`正在准备三视图…`,h.showModal();try{let e=await s(r);if(n!==C||!h.open)return;if(b=a(e.renderMesh.faces),x=i.map(e=>({...e,...b.nearest(e.point)})).filter(e=>e.distance<.04),!x.length)throw Error(`未找到本题要观察的面`);S={source:e,selection:null,active:``,focus:``,guides:`off`,hidden:!0,strike:!1},h.dataset.ready=`yes`,v??=o(g(`.rd-canvas`),e=>T(e[0],!1)),g(`.rd-canvas canvas`).setAttribute(`aria-label`,`点选面，拖动或用方向键转动，Home 复位`),y??=l(g(`.rd-sheet`),(e,t,n)=>{e&&T(v.pickDrawing(e,t,n,`face`)[0],!1)},D),v.resize(),v.attach(e),E()}catch(e){h.dataset.ready=`no`,g(`.cv-status`).textContent=`本题图样未能显示，请回到题图重试。`,console.error(e)}}}}export{h as caseViewer};
