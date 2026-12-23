@@ -3,7 +3,7 @@ import './ai-model-assistant.css';
 
 // Conversation is flexible. Only validated, reviewable changes reach the model.
 // No response is evaluated as code or inserted as HTML.
-export function createAiModelAssistant({ getContext, applyPlan, captureImages = null, requestPlan = requestEditPlan, checkService = requestAiServiceStatus }) {
+export function createAiModelAssistant({ getContext, applyPlan, captureImages = null, requestPlan = requestEditPlan, checkService = requestAiServiceStatus, sharedByDefault = false }) {
   const launcher = document.createElement('button');
   launcher.id = 'ai-edit-launcher';
   launcher.type = 'button';
@@ -23,9 +23,9 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
         <div data-ai="own-key-fields"><label for="ai-edit-key">DeepSeek 官方 API 密钥</label><input id="ai-edit-key" type="password" autocomplete="off" spellcheck="false" placeholder="请输入您收到的 DeepSeek API 密钥" maxlength="256">
         <p>密钥仅保存在本页内存中，刷新后清除。发送时，问题、最近对话、模型资料和所附图片直接发给 DeepSeek。</p>
         <button type="button" data-ai="clear-key">清除密钥</button></div>
-        <details class="ai-edit-service-options"><summary>可选：站点共享服务</summary>
+        <div class="ai-edit-service" data-ai="service" hidden><strong data-ai="service-status" role="status"></strong><p data-ai="service-note"></p><button type="button" data-ai="retry-service">重新检查服务</button></div>
+        <details class="ai-edit-service-options"><summary>连接设置</summary>
           <label class="ai-edit-check"><input type="checkbox" data-ai="use-shared-service">使用站点共享 AI 服务</label>
-          <div class="ai-edit-service" data-ai="service" hidden><strong data-ai="service-status" role="status"></strong><p data-ai="service-note"></p><button type="button" data-ai="retry-service">重新检查服务</button></div>
         </details>
       </section>
       <section class="ai-edit-conversation" data-ai="conversation" hidden aria-label="与 AI 的对话"><div data-ai="messages" role="log" aria-live="polite"></div><button type="button" data-ai="clear-history">开始新对话</button></section>
@@ -52,7 +52,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
   const instruction = panel.querySelector('#ai-edit-instruction');
   el('model-label').textContent = `${DEEPSEEK_MODEL_LABEL} · 视觉`;
   el('include-views').checked = true;
-  el('use-shared-service').checked = false;
+  el('use-shared-service').checked = sharedByDefault;
   let context = null, contextKey = null, initialized = false;
   let plan = null, planKey = null, pending = null, undo = null, timer = null, applying = false;
   let conversationId = null, history = [], uploaded = [], viewImages = [];
@@ -93,7 +93,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     el('service-note').textContent = own ? ''
       : serviceState === 'ready' ? '无需填写密钥。点击发送后，问题、最近对话、模型资料和所附图片由网站服务转发给 DeepSeek。'
         : serviceState === 'checking' ? '正在确认服务状态，尚未发送问题或图片。'
-          : '暂时不能使用共享服务。取消上方勾选后，可输入您自己的 API 密钥。';
+          : '请检查网络后重试。也可以在“连接设置”里取消共享，使用个人 API。';
     el('retry-service').hidden = own || serviceState === 'ready';
     el('retry-service').disabled = serviceState === 'checking';
   }
@@ -379,7 +379,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     serviceCheck?.controller.abort(); serviceCheck = null; serviceState = 'unavailable';
     imageVersion++; previewing = false; uploading = false;
     history = []; uploaded = []; viewImages = []; renderConversation(); renderImages();
-    keyInput.value = ''; el('use-shared-service').checked = false; renderConnection(); cancel(''); discardPlan();
+    keyInput.value = ''; el('use-shared-service').checked = sharedByDefault; renderConnection(); cancel(''); discardPlan();
     if (timer) clearInterval(timer); timer = null;
     panel.hidden = true; launcher.setAttribute('aria-expanded', 'false');
   });

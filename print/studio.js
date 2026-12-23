@@ -16,6 +16,7 @@ import {examples,getExample,recordFor,stlBytes,threeMF,reportHTML,packKit,getDes
 import {loadTrial,observations,renderTrial,saveTrial,referenceIndex} from './observations.js';
 import {specimenCsv} from './fit.js';
 import {parseToolpath} from './toolpath.js';
+import {AI_SHARED_DEFAULT,AIEditError,requestEditPlan} from '../ai-edit-protocol.js';
 
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const fresh=()=>structuredClone(defaults);
@@ -242,7 +243,9 @@ export function createPrintLab(root,drawing){
     s.step=clamp(i,0,3);
     view(['solid','support',s.paths?'paths':'layers','solid'][s.step],false);panel.scrollTop=0;
   }
-  function close(){if(modal.open)modal.close();modalKey='';}
+  let reviewJob=null;
+  function stopReview(){reviewJob?.abort();reviewJob=null;}
+  function close(){stopReview();if(modal.open)modal.close();modalKey='';}
   async function thumbnails(){
     if(thumbsStarted)return;thumbsStarted=true;
     let r;
@@ -257,6 +260,7 @@ export function createPrintLab(root,drawing){
     }finally{r?.dispose();}
   }
   function dialog(id,keep=false){
+    stopReview();
     stop();const body=$('.dialog-main');
     const scroll=keep?body.scrollTop:0;
     modalKey=id;
@@ -268,7 +272,22 @@ export function createPrintLab(root,drawing){
     if(id==='measure')measure();
     if(id==='trial')trial();
     if(id==='ai'){
-      preview='';collage().then(url=>{if(modalKey==='ai'){preview=url;$('[data-collage]').src=url;}}).catch(()=>{preview=viewport.photo();if($('[data-collage]'))$('[data-collage]').src=preview;});
+      const image=$('[data-collage]');
+      preview='';
+      collage().catch(()=>viewport.photo()).then(url=>{
+        if(modalKey!=='ai'||!image.isConnected)return;
+        preview=url;image.src=url;
+        if(AI_SHARED_DEFAULT){
+          $('[data-action="review"]').disabled=false;
+          $('[data-ai-note]').textContent='';
+        }
+      }).catch(()=>{
+        if(!image.isConnected||!AI_SHARED_DEFAULT)return;
+        image.hidden=true;
+        const attach=$('[data-send-picture]');attach.checked=false;attach.disabled=true;
+        $('[data-action="review"]').disabled=false;
+        $('[data-ai-note]').textContent='复核图未能生成，可只发送问题和参数。';
+      });
     }
   }
   function trial(){renderTrial(root,s);}
@@ -328,7 +347,37 @@ export function createPrintLab(root,drawing){
     }finally{if(job===token)pending=null;}
   }
   async function review(button){
-    if(!preview||button.disabled)return;
+    if(button.disabled||reviewJob)return;
+    if(AI_SHARED_DEFAULT){
+      const out=$('[data-ai-note]'),question=$('#pl-prompt'),attach=$('[data-send-picture]');
+      const instruction=question.value.trim();
+      if(!instruction){question.focus();out.textContent='请先输入一个问题。';return;}
+      const controller=reviewJob=new AbortController();
+      const pictures=!!(attach.checked&&preview);
+      question.readOnly=true;button.disabled=true;attach.disabled=true;
+      out.textContent=pictures?'正在对照复核图和参数…':'正在核对打印参数…';
+      try{
+        const answer=await requestEditPlan({
+          mode:'shared',signal:controller.signal,instruction,
+          context:{targetId:'print:review',label:'3D 打印方案复核',parameters:[],
+            description:'用简明中文回答打印与制图问题。先说需要观察的部位，再给一项学生能亲自验证的操作。标明估算和未知项。不要生成机器指令，不要替用户确认打印安全。',
+            modelFacts:{type:'FDM 打印教学',summary:$('[data-review-facts]').textContent}},
+          images:pictures?[{label:'当前摆放与可用的三视图',dataUrl:preview}]:[]
+        });
+        if(reviewJob===controller)out.textContent=answer.summary;
+      }catch(e){
+        if(reviewJob!==controller)return;
+        out.textContent=e instanceof AIEditError?e.message:'暂时无法复核，请稍后重试。';
+        if(pictures)out.textContent+=' 也可以取消附图后重试。';
+      }finally{
+        if(reviewJob===controller){
+          reviewJob=null;question.readOnly=false;button.disabled=false;attach.disabled=!preview;
+          out.scrollIntoView({block:'nearest'});
+        }
+      }
+      return;
+    }
+    if(!preview)return;
     const out=$('[data-ai-note]');out.textContent='正在复核图形与参数…';button.disabled=true;
     try{
       const res=await fetch('./_print/review',{method:'POST',headers:{'Content-Type':'application/json','X-Local-Print':'1'},
@@ -581,7 +630,7 @@ export function createPrintLab(root,drawing){
     if(ev.key==='Enter'&&ev.target.type==='number')ev.target.blur();
     if(ev.code==='Space'&&ev.target.matches('canvas')&&!modal.open){ev.preventDefault();play();}
   });
-  modal.addEventListener('cancel',()=>{modalKey='';});
+  modal.addEventListener('cancel',()=>{stopReview();modalKey='';});
   root.addEventListener('dragover',ev=>{if(ev.dataTransfer.types.includes('Files'))ev.preventDefault();});
   root.addEventListener('drop',ev=>{
     if(ev.dataTransfer.files.length){

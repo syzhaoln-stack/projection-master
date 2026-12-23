@@ -4,6 +4,7 @@ import './drawing-desk.css';
 import {chapterEntry} from '../reading/chapter-entry.js';
 
 const html=document.documentElement, root=document.getElementById('print-lab');
+const startWithAssistant=new URLSearchParams(location.search).get('ai')==='1';
 const printButton=document.getElementById('open-print');
 const assemblyRoot=document.getElementById('pl-assembly');
 let workbench,studio,assembly,opening=false;
@@ -52,6 +53,11 @@ async function drawing(mode,part,first=false){
     if(launcher&&launcher.parentNode.id==='brand'){
       document.getElementById('appbar').append(launcher);
       launcher.innerHTML=icon('ai',16)+'AI 助手';
+      if(first&&startWithAssistant){
+        launcher.click();
+        const question=document.querySelector('#ai-edit-instruction');
+        if(question&&!question.value)question.value='对照当前零件，选一个孔或一块面，告诉我怎样在三视图里找到它。';
+      }
     }
     if(!first)await workbench.openDrawingDesk(mode,part);
   }finally{opening=false;}
@@ -84,6 +90,7 @@ async function printing(selection,first=false){
     await studio.open(selection);
     if(!first)focusTitle();
     route('print',studio.currentId());
+    if(first&&startWithAssistant&&!html.classList.contains('lesson-active'))root.querySelector('[data-action="ai"]')?.click();
   }catch(err){
     if(!studio){root.textContent='工作台载入失败，请刷新或检查 WebGL 支持。'+err.message;}
     else studio.notice(err.message);

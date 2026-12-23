@@ -33,6 +33,7 @@ import { computeTiledProjectionLayout } from './tiled-projection-layout.js';
 import { applyGeometryVariation, geometryVariationVector } from './ai-geometry-variation.js';
 import { createAiWorkbenchAdapter } from './ai-workbench-adapter.js';
 import { createAiModelAssistant } from './ai-model-assistant.js';
+import { AI_SHARED_DEFAULT } from './ai-edit-protocol.js';
 import { collectModelFacts } from './ai-model-facts.js';
 import { createDrawingStyle, centerlineSegments } from './drawing-style.js';
 import { createFaceSelection, disposeFaceSelection, isVisibleModelMesh } from './projection-selection.js';
@@ -2650,7 +2651,7 @@ const aiWorkbench = createAiWorkbenchAdapter({
   },
   rebuild: rebuildModel
 });
-createAiModelAssistant({ ...aiWorkbench, captureImages: captureAiImages });
+createAiModelAssistant({ ...aiWorkbench, captureImages: captureAiImages, sharedByDefault: AI_SHARED_DEFAULT });
 createMechanicalWorkflow({
   getMode: () => state.mode,
   enterCompound: async () => { await modelGallery?.close(); setAppMode('compound'); },

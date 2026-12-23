@@ -8,6 +8,9 @@ export const DEEPSEEK_MODEL = 'deepseek-flash';
 export const DEEPSEEK_MODEL_LABEL = 'DeepSeek V4.1 Flash';
 export const EDIT_PLAN_TIMEOUT_MS = 60_000;
 export const AI_SERVICE_STATUS_TIMEOUT_MS = 8_000;
+// Only a public service address belongs in a browser build. A local or offline
+// copy never contacts the classroom service unless the host explicitly opts in.
+export const AI_SHARED_DEFAULT = Boolean(import.meta.env?.VITE_AI_PROXY_URL);
 export const AI_PROXY_URL = import.meta.env?.VITE_AI_PROXY_URL || '/api/ai/chat';
 const MAX_IMAGE_CHARACTERS = 12 * 1024 * 1024;
 const MAX_TOTAL_IMAGE_CHARACTERS = 24 * 1024 * 1024;

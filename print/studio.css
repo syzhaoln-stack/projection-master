@@ -264,6 +264,16 @@ html:not(.assembling) #pl-assembly{display:none!important}
 .measure-form output{align-self:end;line-height:40px;text-align:right;color:var(--blue)}
 .ai-preview{display:block;width:100%;background:#eef3f9;border-radius:10px}
 #print-lab #pl-prompt,.pl-dialog pre{width:100%;line-height:1.7;font:13px/1.7 var(--font);border:1px solid #d6e1ef;border-radius:9px;padding:12px;white-space:pre-wrap;resize:vertical;background:#fbfcfe;overflow:auto;word-break:break-word}
+.pl-dialog .classroom-review{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.pl-dialog .classroom-review .ai-preview{margin:0;object-fit:contain;height:clamp(96px,23dvh,210px);width:100%;background:white}
+.pl-dialog .classroom-review :is(label,summary){font-weight:600;cursor:pointer;font-size:13px}
+.pl-dialog .classroom-review .desc{margin:0;line-height:1.6}
+.pl-dialog .classroom-review summary{color:#275cb0}
+.pl-dialog .classroom-actions,.pl-dialog .classroom-attach{display:flex;align-items:center;gap:9px}
+.pl-dialog .classroom-actions button{flex:1;margin:0}
+.pl-dialog .classroom-review [data-ai-note]{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;font-size:14px;color:#163657}
+.pl-dialog .classroom-review [data-ai-note]:not(:empty){padding:12px 14px;background:#eef5ff;border-radius:10px}
+.pl-dialog .classroom-review [data-ai-note]:empty{display:none}
 .pl-dialog pre:empty{display:none}
 .source-links{flex-wrap:wrap;gap:13px;font-size:13px}
 .pl-toast{position:absolute;bottom:55px;left:50%;transform:translateX(-50%);z-index:15;max-width:min(460px,90%);width:max-content;padding:12px 18px;background:#122b48f5;color:white;font-size:14px;line-height:1.65;box-shadow:0 5px 28px #1737642b;border-radius:10px;pointer-events:none}
