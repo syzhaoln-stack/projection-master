@@ -1,0 +1,178 @@
+{
+  "hinge": {
+    "key": "hinge",
+    "gap": 0.3,
+    "pin": 6,
+    "bore": 6.6,
+    "axial": 0.45,
+    "code": "30",
+    "suffix": "",
+    "hole": 2,
+    "volume": {
+      "left_leaf": 10394.614,
+      "right_leaf": 8769.626,
+      "hinge_pin": 2066.604
+    },
+    "distance": {
+      "left_leaf + right_leaf": 0.45,
+      "hinge_pin + left_leaf": 0.3,
+      "hinge_pin + right_leaf": 0.3
+    }
+  },
+  "hinge-g20": {
+    "key": "hinge",
+    "gap": 0.2,
+    "pin": 6,
+    "bore": 6.4,
+    "axial": 0.45,
+    "code": "20",
+    "suffix": "-g20",
+    "hole": 1,
+    "volume": {
+      "left_leaf": 10474.866,
+      "right_leaf": 8810.058,
+      "hinge_pin": 2066.604
+    },
+    "distance": {
+      "left_leaf + right_leaf": 0.45,
+      "hinge_pin + left_leaf": 0.2,
+      "hinge_pin + right_leaf": 0.2
+    }
+  },
+  "hinge-g35": {
+    "key": "hinge",
+    "gap": 0.35,
+    "pin": 6,
+    "bore": 6.7,
+    "axial": 0.45,
+    "code": "35",
+    "suffix": "-g35",
+    "hole": 3,
+    "volume": {
+      "left_leaf": 10353.562,
+      "right_leaf": 8748.943,
+      "hinge_pin": 2066.604
+    },
+    "distance": {
+      "left_leaf + right_leaf": 0.45,
+      "hinge_pin + left_leaf": 0.3,
+      "hinge_pin + right_leaf": 0.35
+    }
+  },
+  "hinge-g40": {
+    "key": "hinge",
+    "gap": 0.4,
+    "pin": 6,
+    "bore": 6.8,
+    "axial": 0.45,
+    "code": "40",
+    "suffix": "-g40",
+    "hole": 4,
+    "volume": {
+      "left_leaf": 10311.893,
+      "right_leaf": 8727.95,
+      "hinge_pin": 2066.604
+    },
+    "distance": {
+      "left_leaf + right_leaf": 0.45,
+      "hinge_pin + left_leaf": 0.3,
+      "hinge_pin + right_leaf": 0.4
+    }
+  },
+  "pulley": {
+    "key": "pulley",
+    "gap": 0.35,
+    "pin": 8,
+    "bore": 8.7,
+    "axial": 1.5,
+    "code": "35",
+    "suffix": "",
+    "hole": 3,
+    "volume": {
+      "clevis": 24275.238,
+      "wheel": 13646.068,
+      "axle": 2256.188,
+      "stop_clip": 170.882
+    },
+    "distance": {
+      "clevis + wheel": 1.5,
+      "clevis + stop_clip": 1.7,
+      "axle + clevis": 0.35,
+      "axle + wheel": 0.35,
+      "axle + stop_clip": 0.2,
+      "stop_clip + wheel": 9.2
+    }
+  },
+  "pulley-g20": {
+    "key": "pulley",
+    "gap": 0.2,
+    "pin": 8,
+    "bore": 8.4,
+    "axial": 1.5,
+    "code": "20",
+    "suffix": "-g20",
+    "hole": 1,
+    "volume": {
+      "clevis": 24323.587,
+      "wheel": 13702.475,
+      "axle": 2256.188,
+      "stop_clip": 170.882
+    },
+    "distance": {
+      "clevis + wheel": 1.5,
+      "clevis + stop_clip": 1.7,
+      "axle + clevis": 0.2,
+      "axle + wheel": 0.2,
+      "axle + stop_clip": 0.2,
+      "stop_clip + wheel": 9.2
+    }
+  },
+  "pulley-g30": {
+    "key": "pulley",
+    "gap": 0.3,
+    "pin": 8,
+    "bore": 8.6,
+    "axial": 1.5,
+    "code": "30",
+    "suffix": "-g30",
+    "hole": 2,
+    "volume": {
+      "clevis": 24291.543,
+      "wheel": 13665.09,
+      "axle": 2256.188,
+      "stop_clip": 170.882
+    },
+    "distance": {
+      "clevis + wheel": 1.5,
+      "clevis + stop_clip": 1.7,
+      "axle + clevis": 0.3,
+      "axle + wheel": 0.3,
+      "axle + stop_clip": 0.2,
+      "stop_clip + wheel": 9.2
+    }
+  },
+  "pulley-g40": {
+    "key": "pulley",
+    "gap": 0.4,
+    "pin": 8,
+    "bore": 8.8,
+    "axial": 1.5,
+    "code": "40",
+    "suffix": "-g40",
+    "hole": 4,
+    "volume": {
+      "clevis": 24258.744,
+      "wheel": 13626.826,
+      "axle": 2256.188,
+      "stop_clip": 170.882
+    },
+    "distance": {
+      "clevis + wheel": 1.5,
+      "clevis + stop_clip": 1.7,
+      "axle + clevis": 0.4,
+      "axle + wheel": 0.4,
+      "axle + stop_clip": 0.2,
+      "stop_clip + wheel": 9.2
+    }
+  }
+}

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>现代机械制图 · 课堂任务单</title>
+<link rel="icon" href="data:,">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{background:#edf2f9;color:#192f4b;margin:0;font:10.3pt/1.55 "Microsoft YaHei","PingFang SC",sans-serif;--blue:#114bb4;--rule:#b8c7dc;--answer:#03624f}
+button{font:inherit;font-size:12pt;cursor:pointer;background:#1554c4;color:#fff;padding:9px 26px;border:none;border-radius:7px}
+nav{position:sticky;top:0;z-index:2;background:#fff;box-shadow:0 1px 5px #132f5821;display:flex;justify-content:center;gap:26px;align-items:center;padding:10px 12px;color:#415b7d}
+main{width:210mm;min-height:297mm;margin:16px auto;background:white;padding:10mm 14mm 8mm}
+section{padding:3.4mm 0;border-bottom:.25mm solid var(--rule);break-inside:avoid}
+header{display:flex;align-items:end;justify-content:space-between;padding-bottom:4mm;border-bottom:1mm solid #1453bf}
+h1,h2,h3,p{margin:0}
+h1{font-size:20pt;line-height:1.28;font-weight:700;letter-spacing:.1mm}
+.eyebrow{font-size:10pt;letter-spacing:.2mm;display:block;color:var(--blue);font-weight:700;margin-bottom:2mm}
+header p{font-size:10pt;margin-bottom:1mm}
+h2{font-size:12pt;display:flex;gap:3mm;align-items:baseline}
+h2 b{font:700 13pt "Segoe UI",sans-serif;color:var(--blue)}
+small{font-size:9pt;font-weight:400;color:#4b617c}
+h2 small{margin-left:auto}
+.pair{display:grid;grid-template-columns:76mm 1fr;gap:7mm;align-items:center;margin-top:3mm}
+svg{display:block;width:100%;height:auto;font-family:"Segoe UI","Microsoft YaHei",sans-serif;overflow:visible}
+p+p,.pad{margin-top:2.2mm}
+p:has(> i){line-height:2}
+i{display:inline-block;vertical-align:baseline;min-width:12mm;border-bottom:.27mm solid #4c6282;margin:0 1mm}
+i.long{min-width:30mm}
+table{border-collapse:collapse;width:100%;margin-block:2.6mm;font-size:10pt;text-align:center;font-variant-numeric:tabular-nums}
+td,th{border:.24mm solid var(--rule);padding:1.5mm 1mm}
+th{background:#edf4ff!important;font-weight:600}
+th:not(:last-child){width:24%}
+td:last-child{width:28%}
+h3{font-size:10.5pt;margin:1.6mm 0 1mm;color:var(--blue)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:7mm;margin-top:1.6mm}
+.split>div+div{padding-left:6mm;border-left:.25mm solid var(--rule)}
+footer{display:flex;gap:5mm;justify-content:space-between;font-size:8.9pt;line-height:1.65;margin-top:3mm;color:#4b617c}
+footer strong{white-space:nowrap;color:#153b76}
+.answer,.teacher .blank{display:none}
+.teacher .answer{display:block}
+.teacher span.answer{display:inline}
+.teacher p.answer{color:var(--answer)}
+.teacher strong{font-weight:700}
+#project{height:54mm}
+#ear{height:42mm}
+.teacher #ear{height:41mm}
+@media print{
+ html,body{background:#fff;width:210mm;height:297mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ main{margin:0;min-height:0}
+ nav{display:none}
+}
+@media screen and (max-width:830px){main{margin:0}nav{justify-content:flex-start;font-size:13px}}
+</style>
+</head>
+<body>
+<nav><button type="button" onclick="window.print()">打印 A4</button>在打印对话框中也可以选择保存为 PDF</nav>
+<main>
+<header>
+ <div><span class="eyebrow">现代机械制图　 /　 <span class="blank">课堂任务单</span><span class="answer">教师核对页</span></span>
+ <h1>从读图到装配</h1></div>
+ <p class="blank">班级<i style="min-width:26mm"></i>　姓名<i style="min-width:30mm"></i></p>
+ <p class="answer">建议用时 15 分钟　·　先作答，再演示</p>
+</header>
+<section>
+ <h2><b>01</b> 补出侧面投影 <small>第 3 章　/　导览 01、02、04</small></h2>
+ <div class="pair">
+ <svg id="project" viewBox="0 0 304 256" role="img" aria-label="第一角投影，主视图 a′ 和俯视图 a 已知">
+  <defs>
+    <pattern id="mesh" patternUnits="userSpaceOnUse" width="16" height="16" x="145" y="111">
+      <path d="M16 0H0V16" fill="none" stroke="#718bab" stroke-width="1.18"/>
+    </pattern>
+  </defs>
+  <path d="M17 15H273V111H145V223H17Z" fill="url(#mesh)" stroke="#b0c0d5" stroke-width=".7"/>
+  <g stroke="#1a365c" stroke-width="1.55" fill="none"><path d="M10 111H283M145 6V230"/>
+    <path d="M17 108.3v5.4M33 108.3v5.4M49 108.3v5.4M65 108.3v5.4M81 108.3v5.4M97 108.3v5.4M113 108.3v5.4M129 108.3v5.4M161 108.3v5.4M177 108.3v5.4M193 108.3v5.4M209 108.3v5.4M225 108.3v5.4M241 108.3v5.4M257 108.3v5.4M273 108.3v5.4M142.3 15h5.4M142.3 31h5.4M142.3 47h5.4M142.3 63h5.4M142.3 79h5.4M142.3 95h5.4M142.3 127h5.4M142.3 143h5.4M142.3 159h5.4M142.3 175h5.4M142.3 191h5.4M142.3 207h5.4M142.3 223h5.4" stroke-width="1.1"/>
+    <path d="M145 111L255 221" stroke-dasharray="7 4 1.4 4" stroke-width="1"/>
+    <path d="M49 47V191" stroke="#3973b4" stroke-width="1" stroke-dasharray="4 4"/>
+  </g>
+  <g font-size="13" font-weight="600" fill="#1a365c">
+   <text x="0" y="107">X</text><text x="151" y="12">Z</text>
+   <text x="284" y="107">Y<tspan baseline-shift="sub" font-size="10">W</tspan></text>
+   <text x="138" y="246">Y<tspan baseline-shift="sub" font-size="10">H</tspan></text>
+   <text x="129" y="126">O</text><text x="242" y="199">45°</text>
+  </g>
+  <g fill="#0d50c5" font-size="15" font-weight="700">
+   <circle cx="49" cy="47" r="4"/><circle cx="49" cy="191" r="4"/>
+   <text x="29" y="42">a′</text><text x="32" y="185">a</text>
+  </g>
+  <g class="answer" fill="none" stroke-width="1.8" stroke="#037258">
+   <path d="M49 47H225V191H49" stroke-dasharray="6 3"/>
+   <circle cx="225" cy="47" r="4" fill="#037258"/>
+   <text x="234" y="42" font-size="16" font-weight="700" stroke="none" fill="#00634a">a″</text>
+  </g>
+ </svg>
+ <div>
+  <p>每格 1 单位。已知点 A 的正面投影 a′ 和水平投影 a，在右上方补出 a″，保留作图线。</p>
+  <p class="blank">a″ 在原点 O 右侧<i></i>格、上方<i></i>格。</p>
+  <p class="blank">哪两个投影共用高度？<i class="long"></i></p>
+  <p class="blank">如果只把 A 抬高 1 格，<i></i>的位置不变。</p>
+  <p class="answer"><strong>向右 5 格，向上 4 格。</strong> 从 a′ 水平引线找高度，把 a 的宽度沿 45° 转折线传给 a″。</p>
+  <p class="answer">a′ 与 a″ 高平齐。只增大 Z，a 不变。如果学生向右数了 6 格，请他指出 X 和 Y 分别取自哪里。</p>
+  <p class="pad"><small>本题换了一组坐标。上机后核对方法，网页中的格数会不同。</small></p>
+ </div>
+ </div>
+</section>
+<section>
+ <h2><b>02</b> 看清两处余厚 <small>第 13 章 · 方案 C　/　导览 05、06</small></h2>
+ <div class="pair">
+ <svg id="ear" viewBox="-17 -10 330 189" role="img" aria-label="方案 C 主视图示意，厚度 10，孔中心高 19，外弧 R9，同心孔直径 16">
+ <g transform="translate(22 141) scale(4.2)" fill="none" stroke="#173758" stroke-width=".54">
+   <path d="M0 0V-10L39.390674 -27.24456M0 -10H34V-19A9 9 0 0 1 52 -19V0H0Z"/>
+   <circle cx="43" cy="-19" r="8"/>
+   <path d="M30 -19H54M43 -31V-8" stroke-width=".23" stroke-dasharray="3 1 .5 1"/>
+ </g>
+ <defs><marker id="tip" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="5" refX="12" refY="2.5" orient="auto-start-reverse"><path fill="#254971" d="M12 2.5 0 .7V4.3Z"/></marker></defs>
+ <g stroke="#254971" fill="none" stroke-width="1.1">
+   <path d="M22 141H279M240.4 61.2H279M22 141H2M22 99H2M22 141V170M202.6 107V170"/>
+   <path d="M178.84 37.44 151.4 10H108"/>
+   <path d="M288 11H252.8L229.33 34.47" marker-end="url(#tip)"/>
+   <g marker-start="url(#tip)" marker-end="url(#tip)">
+    <path d="M178.84 37.44L226.36 84.96"/><path d="M272 61.2V141"/>
+    <path d="M8 99V141"/><path d="M22 164H202.6"/>
+   </g>
+ </g>
+ <g font-size="15" font-weight="600" fill="#163861">
+   <text x="258" y="7">R9</text><text x="266" y="110" transform="rotate(-90,266,110)">19</text><text x="1" y="130" transform="rotate(-90,1,130)">10</text>
+   <text x="102" y="160">43</text><text x="113" y="6">Ø16</text>
+ </g>
+ <path class="answer" d="M202.6 23.4v4.2m0 67.2V99" stroke="#bd4800" stroke-width="5.5"/>
+ </svg>
+ <div>
+  <p>单位为 mm。孔与外弧同心，孔中心高从底面量起。请在图上圈出需要检查的两个位置。</p>
+  <p class="blank">孔顶余厚<i style="min-width:22mm"></i>　孔底距板面<i style="min-width:22mm"></i></p>
+  <p class="blank">若整体缩到 75%，孔径<i></i>，孔顶余厚<i></i>。</p>
+  <p class="answer">孔顶余厚 9 − 8 = <strong>1</strong>。孔底距板面 19 − 10 − 8 = <strong>1</strong>。</p>
+  <p class="answer">缩放后孔径 <strong>12</strong>，两处均剩 <strong>0.75</strong>。先查连续壁和孔顶路径，不能由几何余厚直接判断强度。</p>
+  <p class="pad"><small>主视示意，尺寸用于教学。先看图，再打开“孔边放大”。</small></p>
+ </div>
+ </div>
+</section>
+<section>
+ <h2><b>03</b> 用切片记录作判断 <small>例 5-1 支座　/　导览 07、08、09</small></h2>
+ <p class="pad">同一摆放方向。拓竹 A1，0.4 mm 喷嘴，PLA，层高 0.20 mm，填充 15%。下表为教学切片估算。</p>
+ <table>
+  <tr><th>支撑方式</th><th>预计耗材</th><th>预计用时</th><th>树状相对普通支撑</th></tr>
+  <tr><td>普通</td><td>14.13 g</td><td>1 时 08 分 49 秒</td><td rowspan="2">少用<span class="blank"><i></i></span><span class="answer"> 1.92 </span>g<br>多用<span class="blank"><i></i></span><span class="answer"> 29 </span>秒</td></tr>
+  <tr><td>树状</td><td>12.21 g</td><td>1 时 09 分 18 秒</td></tr>
+ </table>
+ <p class="blank" style="line-height:2.45">逐层检查时会先放大哪两处？<i style="min-width:103mm"></i><br>还需要检查支撑的哪些细节？<i style="min-width:103mm"></i></p>
+ <p class="answer">先放大水平孔顶和圆筒下缘，逐层看接触处、跨距及清理空间。网页笔刷仅记录意图，需在目标切片器设置支撑。</p>
+</section>
+<section>
+ <h2><b>04</b> 从试片走到装配 <small>第 9、10 章　/　导览 10 至 13</small></h2>
+ <div class="split">
+  <div>
+   <h3>合页　单边间隙</h3>
+   <p>销轴 Ø6 mm，单边间隙 0.30 mm。</p>
+   <p class="blank">试片孔径应为<i></i>mm。</p>
+   <p class="blank">插销前两片的轴套要<i style="min-width:34mm"></i>。</p>
+   <p class="answer">孔径 6 + 2 × 0.30 = <strong>6.60 mm</strong>。两片轴套交错并同轴。实测松紧后再选孔径。</p>
+  </div>
+  <div>
+   <h3>虎钳　转动与移动</h3>
+   <p>模型中每圈移动 4 mm。起始开度 39.34 mm，沿闭合方向转半圈，再转半圈。</p>
+   <p class="blank">开度依次为<i style="min-width:16mm"></i>和<i style="min-width:16mm"></i>mm。</p>
+   <p class="answer">依次为 <strong>37.34、35.34 mm</strong>。转动方头，观察钳口移动的方向和距离。</p>
+  </div>
+ </div>
+</section>
+<footer>
+ <strong class="blank">离堂前</strong><span class="blank">选一题，向同伴说明你用的是哪张图、哪条线或哪一个数据。孔轴尺寸与虎钳运动均为教学示例。</span>
+ <strong class="answer">课堂建议</strong><span class="answer">先做题，再只播放对应片段。能指出图上证据后再切换到下一题。支撑与用料数据未经实机验证，虎钳用于机构演示。</span>
+</footer>
+</main>
+<script>
+if(new URLSearchParams(location.search).get('teacher')==='1'){
+ document.body.className='teacher';
+ document.title='现代机械制图 · 教师核对页';
+}
+</script>
+</body>
+</html>

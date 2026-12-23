@@ -10,8 +10,9 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2312343c'/%3E%3Cpath d='M12 18h40v9H37v10h15v9H12v-9h15V27H12z' fill='%23ed9534'/%3E%3C/svg%3E" />
     <title>虎钳拆装实验 · 02</title>
-    <script type="module" crossorigin src="./assets/index-BTxU4EvJ.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CpqBsHik.css">
+
+    <script type="module" crossorigin src="./assets/index-1Xe8Dj84.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DvdBPj52.css">
   </head>
   <body>
     <main id="app" class="lab-shell" data-mode="operate">
@@ -27,10 +28,9 @@
           <button class="mode-button" data-mode-button="disassemble" type="button">拆装训练</button>
           <button class="mode-button" data-mode-button="inspect" type="button">自由取件</button>
         </nav>
-        <div class="model-proof" title="已通过 Khronos glTF Validator">
+        <div class="model-proof" title="模型状态">
           <span class="proof-dot"></span>
-          <span>GLB 已校验</span>
-          <strong id="triangleCount">—</strong>
+          <strong id="triangleCount">正在载入模型</strong>
         </div>
       </div>
 
@@ -45,13 +45,14 @@
         <p id="mobileHint" class="mobile-hint">拖动钳身夹紧 · 拖空白旋转视角</p>
 
         <div id="loadingPanel" class="loading-panel" role="status" aria-live="polite">
-          <span class="loading-kicker">正在读取旧版 SolidWorks 显示网格</span>
+          <span class="loading-kicker">正在载入模型</span>
           <strong id="loadingValue">0%</strong>
           <span class="loading-track"><i id="loadingBar"></i></span>
         </div>
 
         <div class="viewport-tools">
           <button id="resetViewButton" class="tool-button" type="button">回到全景</button>
+          <button id="resetAssemblyButton" class="tool-button" type="button">整机复位</button>
           <button id="fullscreenButton" class="tool-button" type="button">全屏</button>
           <button id="inspectorToggle" class="tool-button inspector-toggle" type="button" aria-expanded="true">零件信息</button>
         </div>
@@ -98,8 +99,8 @@
             <div><span>相对转数</span><strong id="turnValue">0.00<small> 圈</small></strong></div>
           </div>
           <div class="turn-buttons">
-            <button id="closeOneTurn" type="button">− 1 圈夹紧</button>
-            <button id="openOneTurn" type="button">+ 1 圈松开</button>
+            <button id="closeOneTurn" type="button">转 1 圈夹紧</button>
+            <button id="openOneTurn" type="button">反转 1 圈松开</button>
           </div>
         </section>
 
@@ -122,11 +123,13 @@
           </div>
           <div id="mobilePartStrip" class="mobile-part-strip" aria-label="快速选择零件"></div>
           <div class="free-actions">
-            <button id="takeSelectedButton" class="step-button primary" type="button" disabled>完全取出所选</button>
+            <button id="takeSelectedButton" class="step-button primary" type="button" disabled>取出所选</button>
+            <button id="returnSelectedButton" class="step-button secondary" type="button" disabled>放回所选</button>
+            <button id="undoTakeButton" class="step-button secondary" type="button" disabled>撤销移动</button>
             <button id="resetFreeTakeButton" class="step-button secondary" type="button">全部装回</button>
             <button id="isolateButton" class="step-button secondary" type="button" disabled>单独观察所选</button>
           </div>
-          <p class="inspect-help">点中任意零件，沿橙色箭头拖出。自由模式不检查装配顺序或碰撞；拖空白处仍旋转视角。</p>
+          <p class="inspect-help">沿箭头自由取件。拖错了可“放回所选”或“撤销移动”；已取出的零件也能从清单选回。按装配顺序操作请进入“拆装训练”。</p>
         </section>
       </footer>
 

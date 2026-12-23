@@ -1,0 +1,90 @@
+/* Keep the entity, drawing and explanation together when a solved case
+   opens. The plate uses the same technical lines as the reading desk. */
+#case-view {
+ --blue:#1756ca;--sub:#486381;
+ width:min(96vw,1480px);height:min(95dvh,930px);max-width:none;max-height:none;
+ box-sizing:border-box;border:none;border-radius:18px;overflow:hidden;padding:0;
+ margin:auto;background:#fff;color:#162f50;font-family:"Segoe UI","Microsoft YaHei",sans-serif;
+ box-shadow:0 18px 80px #00183948;
+}
+#case-view[open]{display:flex;flex-direction:column}
+#case-view::backdrop{background:#162d4e66;backdrop-filter:blur(4px)}
+#case-view *{box-sizing:border-box}
+#case-view [hidden]{display:none!important}
+#case-view[data-ready=no] :is(.cv-pair,footer),#case-view[data-ready=yes] .cv-status{display:none}
+#case-view .cv-status{margin:auto;color:var(--sub)}
+#case-view :is(header,footer,.cv-heading,button){display:flex;align-items:center}
+#case-view :is(header,footer){justify-content:space-between;gap:16px;padding:18px 28px;flex:none}
+#case-view header{border-bottom:1px solid #d3dfec}
+#case-view header small{font-size:14px;color:var(--sub);font-weight:550}
+#case-view #cv-title{margin:3px 0 0;font-family:inherit;font-weight:700;font-size:clamp(20px,1.7vw,26px);line-height:1.3}
+#case-view button {
+ cursor:pointer;gap:7px;justify-content:center;flex:none;min-height:40px;
+ font-size:15px;font-weight:600;font-family:inherit;line-height:1.3;
+ padding:6px 13px;border-radius:8px;border:1px solid #cfdef0;background:#fff;color:#234b81;white-space:nowrap;
+}
+#case-view button:hover{background:#eaf3ff;color:#0d48b0}
+#case-view button:focus-visible{outline:3px solid #80b1fa;outline-offset:-2px}
+#case-view .cv-pair{display:grid;grid-template-columns:41fr 59fr;flex:1;min-height:0}
+#case-view .cv-pair>section{display:flex;flex-direction:column;min-height:0;min-width:0}
+#case-view .cv-solid{background:linear-gradient(155deg,#f4f9ff,#edf4fd);border-right:1px solid #d3dfec}
+#case-view .cv-heading{flex:none;gap:16px;min-height:54px;padding:12px 24px 0;color:var(--sub);font-size:14px}
+#case-view .cv-heading strong{font-size:16px;color:#193d68}
+#case-view .cv-heading button{min-height:34px;padding:3px 8px;font-size:14px;margin-left:auto}
+#case-view .rd-canvas{margin:0}
+#case-view .rd-sheet{margin:0 12px 12px}
+#case-view .rd-view-label button{padding:0 3px;border:none;min-height:27px;height:27px;font-size:15px;color:#294563;pointer-events:auto;font-weight:650;border-radius:5px;gap:7px}
+#case-view .rd-view-label [data-r=focus]{width:27px;color:var(--sub)}
+#case-view .rd-view-label .face-result{display:inline-flex;align-items:center;white-space:nowrap;background:#ddf8f3;font-size:12px;color:#006252;font-weight:640;line-height:1.7;border-radius:4px;padding-inline:5px}
+#case-view .rd-view-label.rd-narrow{gap:0}
+#case-view .rd-view-label.rd-narrow [data-r=match]{gap:3px;font-size:13px;padding-inline:1px}
+#case-view .rd-view-label.rd-narrow b{display:none}
+#case-view .rd-view-label.rd-narrow .face-result{font-size:11px;padding-inline:3px}
+#case-view .rd-view-label.rd-narrow [data-r=focus]{width:24px}
+#case-view footer{border-top:1px solid #d3dfec;min-height:102px}
+#case-view footer b{color:#006c5a;font-size:17px}
+#case-view footer p{color:#294566;font-size:16px;line-height:1.55;margin:4px 0 0}
+#case-view [data-r=another]{background:#195bd7;color:white;border-color:transparent;padding-inline:20px}
+#case-view [data-r=another]:hover{background:#104bb9;color:white}
+@media(max-width:960px),(max-height:670px){
+ #case-view{width:100vw;height:100dvh;border-radius:0}
+ #case-view :is(header,footer){padding:10px 16px}
+ #case-view .cv-heading{min-height:38px;padding:4px 12px 0;gap:10px;font-size:13px}
+ #case-view .cv-heading strong{font-size:14px}
+ #case-view footer{min-height:82px}
+ #case-view footer p{font-size:14px}
+ #case-view .rd-sheet{margin:0 3px}
+}
+@media(max-width:760px) and (orientation:portrait){
+ #case-view .cv-pair{grid-template-columns:1fr;grid-template-rows:39fr 61fr}
+ #case-view .cv-solid{border-right:0;border-bottom:1px solid #d3dfec}
+ #case-view .cv-heading{align-items:center}
+ #case-view .cv-heading:has([data-r=all]:not([hidden])) span{display:none}
+ #case-view .rd-view-label{height:23px}
+ #case-view .rd-view-label button{min-height:23px;height:23px}
+ #case-view .rd-view-label.rd-narrow [data-r=match]{font-size:12px;gap:2px}
+ #case-view .rd-view-label.rd-narrow b{display:inline-block;width:15px}
+ #case-view .rd-view-label.rd-narrow .face-result{font-size:10.5px}
+ #case-view .rd-view-label.rd-narrow [data-r=focus]{width:22px}
+ #case-view :is(header,footer){padding:10px 12px;gap:8px}
+ #case-view #cv-title{font-size:18px}
+ #case-view header small{font-size:12px}
+ #case-view [data-r=another],#case-view [data-r=back]{font-size:14px;gap:4px;padding-inline:9px}
+ #case-view footer b{font-size:15px}
+ #case-view footer p{font-size:13px;line-height:1.45}
+}
+@media (max-width:350px),(max-height:640px){
+ #case-view :is(header,footer){padding-block:6px}
+ #case-view .cv-heading{min-height:30px;padding-top:1px;font-size:12px}
+ #case-view .cv-heading button{font-size:12px;min-height:29px}
+ #case-view footer p{margin-top:1px}
+ #case-view .rd-view-label.rd-narrow b{display:none}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #case-view header small,#case-view .cv-heading span{display:none}
+ #case-view #cv-title{font-size:16px}
+ #case-view :is(header,footer) button{font-size:13px;min-height:31px}
+ #case-view footer{min-height:58px}
+ #case-view footer b{font-size:14px}
+ #case-view footer p{font-size:12px}
+}
