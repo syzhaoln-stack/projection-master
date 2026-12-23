@@ -1,8 +1,22 @@
 # 现代机械制图 · 读图、打印与装配
 
-机械工作流本地版 9.1。上个课堂版本为 `f16af60`。原工作区已在 `mechanical-before-print-20261222` 留档，对应提交 `bcbefc6`。新版在 `feature/mechanical-print-lab` 开发。
+## 在线使用 · v9.1
 
-## 打开
+**[打开现代机械制图](https://syzhaoln-stack.github.io/projection-master/)**　[课堂导览](https://syzhaoln-stack.github.io/projection-master/course/index.html)　[选面与移刀视频](https://syzhaoln-stack.github.io/projection-master/course/index.html?film=projection)
+
+| 想练什么 | 直接进入 |
+|---|---|
+| 在三个方向找同一块肋板 | [例 5-1 · 整块构件投影](https://syzhaoln-stack.github.io/projection-master/?mode=compound&model=textbook51&stage=3&face=1&part=1) |
+| 拖动黄色切刀，比较切前和切后 | [例 5-6 · 底板方槽](https://syzhaoln-stack.github.io/projection-master/?mode=compound&model=textbook56&stage=1&cut=1) |
+| 选一章做练习 | [每章一例](https://syzhaoln-stack.github.io/projection-master/?mode=lab&lesson=point&chapter=3) |
+| 逐件装配，观察丝杠传动 | [机用虎钳](https://syzhaoln-stack.github.io/projection-master/?mode=assembly&kit=vice) |
+| 选择打印机，查看支撑并导出模型 | [3D 打印工作台](https://syzhaoln-stack.github.io/projection-master/?mode=print&model=textbook13B) |
+
+GitHub Pages 提供静态课堂版，支持模型操作、录制的切片案例和文件导出。要按新参数运行 PrusaSlicer 切片，请按下方说明在本机启动。原有桥梁和机械制图综合版保留在 [v8.7 教学网站](https://syzhaoln-stack.github.io/projection-master/v8.7/)。
+
+## 在本机打开
+
+机械版源码在 `feature/mechanical-print-lab`，网站由 `gh-pages` 发布。上个课堂版本为 `f16af60`。原工作区已在本地 `mechanical-before-print-20261222` 留档，对应提交 `bcbefc6`。
 
 有构建的 Windows 电脑双击 `start-projection-master.bat`。若使用离线课堂包，从解压目录双击“01 课堂导览”。首次使用源码时，先安装 Node.js 22.13 或更新版本，在本目录运行下列命令。
 
@@ -51,4 +65,4 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-projection-maste
 
 [例 5-5 自由实验](http://127.0.0.1:5187/?mode=compound&model=textbook55&stage=5&view=free) 中仍可演示 B3 刀具从 50 mm 到 30 mm，再撤回 50 mm。先打开演示工作流并载入起点，再预览、应用并核对、撤销并复核。三幅投影跟随当前布尔实体。例 5-5 的网页教学换算为 1 格 10 mm，其他模型请分别查看尺寸依据。
 
-[机械模型柜](http://127.0.0.1:5187/?mode=explore&gallery=mechanical)、[原虎钳实验](http://127.0.0.1:5187/?mode=vice) 和固定教材案例仍可使用。桥梁版本另存于 `feature/bridge-engineering-spatial-lab` 与 `preserve/bridge-v8.7-20261025`，分出点为 `cd3f5aa`。仓库中的桥梁历史材料只供回溯与来源验证。本次没有修改既有公网网站。
+[机械模型柜](http://127.0.0.1:5187/?mode=explore&gallery=mechanical)、[原虎钳实验](http://127.0.0.1:5187/?mode=vice) 和固定教材案例仍可使用。桥梁版本另存于 `feature/bridge-engineering-spatial-lab` 与 `preserve/bridge-v8.7-20261025`，分出点为 `cd3f5aa`。仓库中的桥梁历史材料只供回溯与来源验证。
