@@ -76,7 +76,16 @@ def capture(action, filename):
 def machine():
     go()
     shot('工作台')
+    # A release build only permits the Pages origin. Test export locally
+    # without adding loopback to the live Worker or calling a model.
+    p.route('**/api/ai/status', lambda route: route.fulfill(
+        json={'ready': True}, headers={'Access-Control-Allow-Origin': '*'}))
     act('ai')
+    p.locator('#ai-edit-panel[open]').wait_for()
+    assert '3D 打印' in inner('[data-ai="target"]')
+    assert '准备' in inner('[data-ai="scope"]')
+    p.locator('[data-ai="review-sheet"]').click()
+    p.unroute('**/api/ai/status')
     p.wait_for_function('document.querySelector("[data-collage]").naturalWidth===1560')
     assert p.locator('[data-collage]').evaluate('a=>a.naturalHeight') == 930
     shot('复核图')

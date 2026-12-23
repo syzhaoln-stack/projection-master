@@ -1,11 +1,12 @@
 # 现代机械制图 · 读图、打印与装配
 
-## 在线使用 · v9.1
+## 在线使用 · v9.2
 
 **[打开现代机械制图](https://syzhaoln-stack.github.io/projection-master/)**　[课堂导览](https://syzhaoln-stack.github.io/projection-master/course/index.html)　[选面与移刀视频](https://syzhaoln-stack.github.io/projection-master/course/index.html?film=projection)
 
 | 想练什么 | 直接进入 |
 |---|---|
+| 让 AI 讲解眼前的面 | [例 5-1 · 肋板侧面与三视投影](https://syzhaoln-stack.github.io/projection-master/?mode=compound&model=textbook51&stage=3&face=1&ai=1) |
 | 在三个方向找同一块肋板 | [例 5-1 · 整块构件投影](https://syzhaoln-stack.github.io/projection-master/?mode=compound&model=textbook51&stage=3&face=1&part=1) |
 | 拖动黄色切刀，比较切前和切后 | [例 5-6 · 底板方槽](https://syzhaoln-stack.github.io/projection-master/?mode=compound&model=textbook56&stage=1&cut=1) |
 | 选一章做练习 | [每章一例](https://syzhaoln-stack.github.io/projection-master/?mode=lab&lesson=point&chapter=3) |
@@ -58,7 +59,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-projection-maste
 
 - 静态课堂模式可用 Windows PowerShell 5.1，参数 `-Classroom`。读图、装配、录制案例、模型处理与导出可离线使用。浏览器需支持 WebGL 2，推荐近期 Chrome 或 Edge。
 - 默认优先使用 Python 3.9+ 标准库服务。安装过 PrusaSlicer 的电脑可用本机通用切片。也可用 `PRUSASLICER_BIN` 指向绝对路径。Python 和切片器都没有随网页打包。
-- 无需 AI 账号。打印复核默认只在本机生成图片和文字。仅当显式启用、配置密钥、并确认发送时才调用服务。原有读图 AI 对话由使用者单独配置。
+- 在线版使用网站的共享 AI 服务。打开“AI 助教”后，展开“查看本次上下文”核对当前步骤、选中对象和参数。点发送才会把问题、近期对话、本步资料和勾选的视图交给 DeepSeek。可以取消附图。请勿上传敏感图纸。
+- 读图、找 P 点、移动切刀、章节练习、模型柜、3D 打印、装配和合页项目课均可原地提问。导览暂停在当前片段，两份任务单可以按题提问。未完成的练习使用提示模式。AI 的讲解需结合图样核对。
+- 共享密钥只在 Cloudflare Worker 的加密变量里配置。构建网页时仅设置公共代理地址 `VITE_AI_PROXY_URL`。不配置该地址的本机版默认不连接共享服务。打印页可从助教中复制参数、保存复核图。
+- 在配置了代理地址的构建上运行 `python tools/verify-tutor.py --base http://127.0.0.1:5187/`，可拦截问答请求，核对上下文与界面状态，不消耗模型额度。
 - 打印参数用于课堂与试制。用真实设备、耗材和板材配置重新切片。虎钳用于演示装配与运动。网站不会把任务送往打印机。
 
 ## 保留原先的实验

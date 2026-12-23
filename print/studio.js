@@ -1,6 +1,6 @@
 import {sceneURL} from '../reading/chapter-link.js';
 import './drawing-sheet.css';
-import {shell,modeBar,viewTools,titleFor,legend,stepNav,statusBar,dock,levelText,btn} from './ui.js';
+import {shell,steps,modes,modeBar,viewTools,titleFor,legend,stepNav,statusBar,dock,levelText,btn} from './ui.js';
 import {recordedConfig,recordedSource,loadRecording,hingeRecording} from './cases.js';
 import {modelId,clearances} from '../assembly/dimensions.js';
 import {updateControls,showScrollHint} from './controls.js';
@@ -16,7 +16,9 @@ import {examples,getExample,recordFor,stlBytes,threeMF,reportHTML,packKit,getDes
 import {loadTrial,observations,renderTrial,saveTrial,referenceIndex} from './observations.js';
 import {specimenCsv} from './fit.js';
 import {parseToolpath} from './toolpath.js';
-import {AI_SHARED_DEFAULT,AIEditError,requestEditPlan} from '../ai-edit-protocol.js';
+import {registerTutor,visible} from '../tutor/registry.js';
+import {tutorButton} from '../tutor/host.js';
+import {printCard} from './tutor.js';
 
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const fresh=()=>structuredClone(defaults);
@@ -41,6 +43,14 @@ export function createPrintLab(root,drawing){
     setField('marks',[...s.cfg.marks,mark]);
   },onCamera:isBed=>root.classList.toggle('is-bed',isBed)});
   const maxLayer=()=>s.mode==='paths'&&s.paths?s.paths.layers.length:s.metrics.layers;
+  $('.stage-actions').prepend(tutorButton());
+  registerTutor(()=>{
+    if(!visible(root)||!s.part||!s.mesh||!s.check)return;
+    const card=printCard(s,root,modal.open?modalKey:'',steps,modes);
+    if(!modal.open)card.review=()=>dialog('ai');
+    if(!card.challenge)card.capture=async()=>[{label:'当前打印视角与可用的原始三视图',dataUrl:await collage().catch(()=>viewport.photo())}];
+    return card;
+  },{priority:15,pause:stop});
   const end=()=>s.byLine?s.paths.layers[s.layer-1].order.length:maxLayer();
   const nowAt=()=>s.byLine?s.line:s.layer;
   function levels(){
@@ -243,9 +253,7 @@ export function createPrintLab(root,drawing){
     s.step=clamp(i,0,3);
     view(['solid','support',s.paths?'paths':'layers','solid'][s.step],false);panel.scrollTop=0;
   }
-  let reviewJob=null;
-  function stopReview(){reviewJob?.abort();reviewJob=null;}
-  function close(){stopReview();if(modal.open)modal.close();modalKey='';}
+  function close(){if(modal.open)modal.close();modalKey='';}
   async function thumbnails(){
     if(thumbsStarted)return;thumbsStarted=true;
     let r;
@@ -260,7 +268,6 @@ export function createPrintLab(root,drawing){
     }finally{r?.dispose();}
   }
   function dialog(id,keep=false){
-    stopReview();
     stop();const body=$('.dialog-main');
     const scroll=keep?body.scrollTop:0;
     modalKey=id;
@@ -277,16 +284,8 @@ export function createPrintLab(root,drawing){
       collage().catch(()=>viewport.photo()).then(url=>{
         if(modalKey!=='ai'||!image.isConnected)return;
         preview=url;image.src=url;
-        if(AI_SHARED_DEFAULT){
-          $('[data-action="review"]').disabled=false;
-          $('[data-ai-note]').textContent='';
-        }
       }).catch(()=>{
-        if(!image.isConnected||!AI_SHARED_DEFAULT)return;
-        image.hidden=true;
-        const attach=$('[data-send-picture]');attach.checked=false;attach.disabled=true;
-        $('[data-action="review"]').disabled=false;
-        $('[data-ai-note]').textContent='复核图未能生成，可只发送问题和参数。';
+        if(image.isConnected){image.hidden=true;$('[data-ai-note]').textContent='复核图未能生成，可先复制问题和参数。';}
       });
     }
   }
@@ -310,7 +309,7 @@ export function createPrintLab(root,drawing){
       ctx.drawImage(a,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
     };
     draw(await img(viewport.photo()),0,45,p?1020:1560,850);
-    ctx.font='bold 24px Microsoft YaHei';ctx.fillStyle='#152845';ctx.fillText(s.part.name+'  ·  打印摆放',30,36);
+    ctx.font='bold 24px Microsoft YaHei';ctx.fillStyle='#152845';ctx.fillText((s.part.id==='file'?'导入的模型':s.part.name)+'  ·  打印摆放',30,36);
     if(p)for(const [i,[k,label]] of [['front','主视图'],['top','俯视图'],['side','左视图']].entries()){
       ctx.fillText(label+' · 原观察方向',1050,35+i*300);
       const svg=drawingSvg(p[k],label).replace('<svg ','<svg width="490" height="240" ');
@@ -347,36 +346,7 @@ export function createPrintLab(root,drawing){
     }finally{if(job===token)pending=null;}
   }
   async function review(button){
-    if(button.disabled||reviewJob)return;
-    if(AI_SHARED_DEFAULT){
-      const out=$('[data-ai-note]'),question=$('#pl-prompt'),attach=$('[data-send-picture]');
-      const instruction=question.value.trim();
-      if(!instruction){question.focus();out.textContent='请先输入一个问题。';return;}
-      const controller=reviewJob=new AbortController();
-      const pictures=!!(attach.checked&&preview);
-      question.readOnly=true;button.disabled=true;attach.disabled=true;
-      out.textContent=pictures?'正在对照复核图和参数…':'正在核对打印参数…';
-      try{
-        const answer=await requestEditPlan({
-          mode:'shared',signal:controller.signal,instruction,
-          context:{targetId:'print:review',label:'3D 打印方案复核',parameters:[],
-            description:'用简明中文回答打印与制图问题。先说需要观察的部位，再给一项学生能亲自验证的操作。标明估算和未知项。不要生成机器指令，不要替用户确认打印安全。',
-            modelFacts:{type:'FDM 打印教学',summary:$('[data-review-facts]').textContent}},
-          images:pictures?[{label:'当前摆放与可用的三视图',dataUrl:preview}]:[]
-        });
-        if(reviewJob===controller)out.textContent=answer.summary;
-      }catch(e){
-        if(reviewJob!==controller)return;
-        out.textContent=e instanceof AIEditError?e.message:'暂时无法复核，请稍后重试。';
-        if(pictures)out.textContent+=' 也可以取消附图后重试。';
-      }finally{
-        if(reviewJob===controller){
-          reviewJob=null;question.readOnly=false;button.disabled=false;attach.disabled=!preview;
-          out.scrollIntoView({block:'nearest'});
-        }
-      }
-      return;
-    }
+    if(button.disabled)return;
     if(!preview)return;
     const out=$('[data-ai-note]');out.textContent='正在复核图形与参数…';button.disabled=true;
     try{
@@ -630,7 +600,7 @@ export function createPrintLab(root,drawing){
     if(ev.key==='Enter'&&ev.target.type==='number')ev.target.blur();
     if(ev.code==='Space'&&ev.target.matches('canvas')&&!modal.open){ev.preventDefault();play();}
   });
-  modal.addEventListener('cancel',()=>{stopReview();modalKey='';});
+  modal.addEventListener('cancel',()=>{modalKey='';});
   root.addEventListener('dragover',ev=>{if(ev.dataTransfer.types.includes('Files'))ev.preventDefault();});
   root.addEventListener('drop',ev=>{
     if(ev.dataTransfer.files.length){

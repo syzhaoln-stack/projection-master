@@ -1,7 +1,7 @@
 /* Shared stage for a specimen and its first-angle drawings. */
 body.reading-now :is(#ribbon,#workspace,#statusbar){visibility:hidden;pointer-events:none}
 html:is(.printing,.assembling) #read-desk,html body #appbar #study-toggle[hidden],#read-desk[hidden],#read-desk [hidden],
-html body.reading-now #appbar :is(#workflow-toggle,#ai-edit-launcher){display:none!important}
+html body.reading-now #appbar #workflow-toggle{display:none!important}
 html body #appbar #study-toggle{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;background:#edf4ff;color:#164db4;border:1px solid #cde0ff;height:36px;border-radius:8px;padding:0 12px;cursor:pointer;font:600 14px "Segoe UI","Microsoft YaHei UI",sans-serif}
 html body #appbar #study-toggle:hover{background:#e0ecff;border-color:#b4d1fe}
 #read-desk{
@@ -235,8 +235,6 @@ html body #appbar #study-toggle:hover{background:#e0ecff;border-color:#b4d1fe}
  .rd-center{stroke-width:.9;stroke-dasharray:8 2 1 2}
 }
 @media(max-width:490px){
- html body:not(.reading-now) #appbar #ai-edit-launcher:has(~#study-toggle:not([hidden])),
- html body:not(.reading-now) #appbar:has(#study-toggle:not([hidden])) #ai-edit-launcher{display:none}
  .rd-info small{display:none}
 }
 @media(max-width:365px){

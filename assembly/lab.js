@@ -6,6 +6,9 @@ import {dimensions,defaultGap,clearances} from './dimensions.js';
 import {fetchAssembly,printable,tray} from './parts.js';
 import {createStage} from './stage.js';
 import * as ui from './ui.js';
+import {registerTutor,visible} from '../tutor/registry.js';
+import {tutorButton} from '../tutor/host.js';
+import {assemblyCard} from './tutor.js';
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const reduce=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -14,6 +17,17 @@ export function createAssembly(root,{drawing,printing}){
  const $=q=>root.querySelector(q),cards=$('.asm-cards'),modal=$('dialog'),scene=$('.asm-scene');
  showScrollHint(cards);
  const cache=new Map(),memory=new Map();
+ $('.pl-actions [data-action="navigation"]').before(tutorButton());
+ $('.asm-lecture .board-close').before(tutorButton());
+ registerTutor(()=>{
+   if(!data||!p||!active||!visible(root))return;
+   const card=assemblyCard(state(),root);
+   card.capture=()=>[{label:'当前装配状态与观察视角',dataUrl:stage.snapshot()}];
+   return card;
+ },{priority:15,pause:()=>{
+   if((move||auto)&&!paused)pausePlayback();
+   if(operation){cancelAnimationFrame(operation);operation=0;save();}
+ }});
  const lessonMode=()=>document.documentElement.classList.contains('lesson-active');
  let data,p,active=false,selected,former='build',trace=true,xray=false,section=false,board=false,preview=false,exploded=0;
  let move=null,auto=false,paused=false,speed=1,wait=0,animation=0,operation=0,token=0,drag=null,suppress=false,toastTimer;

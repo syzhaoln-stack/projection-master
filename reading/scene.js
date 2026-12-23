@@ -311,5 +311,6 @@ export function createStudyScene(host,onSelect){
     cam.position.sub(controls.target).applyAxisAngle(axis,['ArrowLeft','ArrowUp'].includes(e.key)?.15:-.15).add(controls.target);
     controls.update();
   });
-  return {attach,showCut,highlight,orient,zoom,resize,emphasize,pickDrawing,presentFace,aimed,mark:q=>landmark(edges,q)};
+  function picture(){renderer.render(scene,cam);return dom;}
+  return {attach,showCut,highlight,orient,zoom,resize,emphasize,pickDrawing,presentFace,aimed,picture,mark:q=>landmark(edges,q)};
 }

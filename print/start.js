@@ -2,15 +2,23 @@ import {sceneURL} from '../reading/chapter-link.js';
 import {icon,logo} from './icons.js';
 import './drawing-desk.css';
 import {chapterEntry} from '../reading/chapter-entry.js';
+import {mountTutor} from '../tutor/host.js';
 
 const html=document.documentElement, root=document.getElementById('print-lab');
-const startWithAssistant=new URLSearchParams(location.search).get('ai')==='1';
+const tutor=mountTutor(document.getElementById('appbar'));
 const printButton=document.getElementById('open-print');
 const assemblyRoot=document.getElementById('pl-assembly');
 let workbench,studio,assembly,opening=false;
 document.getElementById('logo').innerHTML=logo;
 document.querySelector('#brand h1').textContent='现代机械制图';
-chapterEntry();
+const chapterReady=chapterEntry();
+async function ready(){
+  await chapterReady;
+  tutor.autoOpen(()=>{
+    const frame=document.querySelector('.vice-lab-frame');
+    return !frame||!!frame.contentDocument?.querySelector('#loadingPanel.is-hidden');
+  });
+}
 const nav=document.getElementById('doc-tabs');
 const assemblyButton=document.getElementById('open-assembly');
 const legacy=nav.querySelector('[data-mode="vice"]');
@@ -49,16 +57,7 @@ async function drawing(mode,part,first=false){
     if(!first)route(mode,part?.id);
     show(false);
     workbench??=await import('../projection-master.js');
-    const launcher=document.getElementById('ai-edit-launcher');
-    if(launcher&&launcher.parentNode.id==='brand'){
-      document.getElementById('appbar').append(launcher);
-      launcher.innerHTML=icon('ai',16)+'AI 助手';
-      if(first&&startWithAssistant){
-        launcher.click();
-        const question=document.querySelector('#ai-edit-instruction');
-        if(question&&!question.value)question.value='对照当前零件，选一个孔或一块面，告诉我怎样在三视图里找到它。';
-      }
-    }
+    if(first && new URLSearchParams(location.search).get('ai')==='1')await workbench.readingReady;
     if(!first)await workbench.openDrawingDesk(mode,part);
   }finally{opening=false;}
 }
@@ -90,7 +89,6 @@ async function printing(selection,first=false){
     await studio.open(selection);
     if(!first)focusTitle();
     route('print',studio.currentId());
-    if(first&&startWithAssistant&&!html.classList.contains('lesson-active'))root.querySelector('[data-action="ai"]')?.click();
   }catch(err){
     if(!studio){root.textContent='工作台载入失败，请刷新或检查 WebGL 支持。'+err.message;}
     else studio.notice(err.message);
@@ -129,13 +127,13 @@ if(new URLSearchParams(location.search).get('lesson')==='hinge'){
       if(onAssembly){assembly?.link();assembly?.redraw();}
       else{route('print',studio?.currentId());studio?.redraw();}
     }
-  })).catch(console.error);
+  })).then(ready).catch(console.error);
 }else if(html.classList.contains('assembling')){
   const q=new URLSearchParams(location.search);
-  assembling(q.get('kit'),Number(q.get('gap'))).catch(console.error);
+  assembling(q.get('kit'),Number(q.get('gap'))).then(ready).catch(console.error);
 }else if(html.classList.contains('printing')){
   const id=new URLSearchParams(location.search).get('model');
   const kit=/^(hinge|pulley)-(\w+)(?:-g(20|30|35|40))?$/.exec(id);
   const sample=new URLSearchParams(location.search).get('case');
-  printing(['baseline','grid-tree','no-support','layer12','layer28','hinge','hinge-tree','pulley'].includes(sample)?{type:'case',id:sample}:kit?{type:'kit',key:kit[1],id:kit[2],gap:kit[3]?Number(kit[3])/100:undefined}:/^fit[68]$/.test(id)?{type:'specimen',diameter:+id.slice(3)}:id?{type:'example',id}:null,true).catch(console.error);
-}else drawing(null,null,true).catch(console.error);
+  printing(['baseline','grid-tree','no-support','layer12','layer28','hinge','hinge-tree','pulley'].includes(sample)?{type:'case',id:sample}:kit?{type:'kit',key:kit[1],id:kit[2],gap:kit[3]?Number(kit[3])/100:undefined}:/^fit[68]$/.test(id)?{type:'specimen',diameter:+id.slice(3)}:id?{type:'example',id}:null,true).then(ready).catch(console.error);
+}else drawing(null,null,true).then(ready).catch(console.error);

@@ -32,8 +32,11 @@ import { createViceLab } from './vice-lab.js';
 import { computeTiledProjectionLayout } from './tiled-projection-layout.js';
 import { applyGeometryVariation, geometryVariationVector } from './ai-geometry-variation.js';
 import { createAiWorkbenchAdapter } from './ai-workbench-adapter.js';
-import { createAiModelAssistant } from './ai-model-assistant.js';
-import { AI_SHARED_DEFAULT } from './ai-edit-protocol.js';
+import {registerTutor,visible,textOf} from './tutor/registry.js';
+import {labels,onOff,viewName,projection,localIdentity} from './tutor/context.js';
+import {tutorButton} from './tutor/host.js';
+import {photo,pictures} from './tutor/pictures.js';
+import {connectVice} from './tutor/vice.js';
 import { collectModelFacts } from './ai-model-facts.js';
 import { createDrawingStyle, centerlineSegments } from './drawing-style.js';
 import { createFaceSelection, disposeFaceSelection, isVisibleModelMesh } from './projection-selection.js';
@@ -2651,7 +2654,58 @@ const aiWorkbench = createAiWorkbenchAdapter({
   },
   rebuild: rebuildModel
 });
-createAiModelAssistant({ ...aiWorkbench, captureImages: captureAiImages, sharedByDefault: AI_SHARED_DEFAULT });
+document.querySelector('.model-gallery-header')?.querySelector('[data-gallery=close]')?.before(tutorButton());
+connectVice(()=>state.mode==='vice'?document.querySelector('.vice-lab-frame')?.contentDocument:null);
+registerTutor(()=>{
+  const gallery=document.querySelector('.model-gallery');
+  if(!visible(gallery))return;
+  const title=textOf(gallery,'[data-gallery=title]');
+  const inspecting=visible(gallery.querySelector('[data-gallery=display-host]'));
+  return {key:'gallery:'+title,title,step:inspecting?'模型柜 · 取下观察':'在模型柜中选择零件',
+    goal:inspecting?'转动零件，再展开投影面核对各个方向。':'选择一个零件，比较它的轮廓、孔口和轴线。',
+    rows:[['当前显示',textOf(gallery,'button[aria-pressed=true]')]],
+    projection,capture:inspecting?captureAiImages:null,
+    suggestions:['这件模型先看什么？','怎样把实体和投影对应起来？','什么特征适合做主视图？']};
+},{priority:45});
+registerTutor(()=>{
+  if(state.mode!=='quiz'||document.documentElement.matches('.printing,.assembling'))return;
+  const q=currentPracticeQuestion();
+  if(!q)return {key:'quiz-summary',title:'空间练习',step:'练习小结',goal:textOf(document,'#quiz-summary')};
+  const choice=q.options?.filter(opt=>practiceSelected.has(opt.id)).map(opt=>opt.label).join('、');
+  return {key:'quiz:'+q.id+':'+practiceAnswered,title:labels('空间练习',MODELS[q.modelId]?.name),
+    step:`第 ${practiceIndex+1} / ${practiceQueue.length} 题 · ${q.skill}`,goal:q.prompt,challenge:!practiceAnswered,
+    rows:[['状态',practiceAnswered?'已提交':'待判断'],['观察方向',q.views?.map(viewName).join('、')],
+      ['选项',q.options?.map(opt=>opt.label).join(' / ')],['我的选择',choice],
+      ['反馈',practiceAnswered?textOf(document,'#quiz-feedback'):''],['依据',practiceAnswered?q.evidence:'']],
+    projection,capture:practiceAnswered && visible(renderer.domElement)?()=>pictures(()=>{renderer.render(scene,camera);return photo(renderer.domElement,'当前实体');}):null};
+  },{priority:21});
+registerTutor(()=>{
+  if(!['compound','explore'].includes(state.mode))return;
+  const original=aiWorkbench.getContext();
+  if(!original)return;
+  const privateSource=state.mode==='explore'&&state.currentModel==='imported';
+  if(privateSource)original.conversationId='explore:'+localIdentity(state.importedGeometry);
+  const workflow=document.getElementById('mechanical-workflow');
+  const guiding=visible(workflow),combo=state.mode==='compound';
+  const current=combo?compoundController.getState():null;
+  const lesson=combo?compoundController.getLesson():null;
+  const cutterName=id=>lesson?.cutters?.find(c=>c.id===id)?.label;
+  const operation=guiding?textOf(workflow,'[aria-current=step] span'):'';
+  const rows=combo?[
+    ['构形步骤',original.stage?.label],
+    ['已切除',current.appliedCutters.map(cutterName).filter(Boolean).join('、') || '本步尚未应用切刀'],
+    ['选用切刀',cutterName(current.activeCutterId)],
+    ['分离观察',current.detachedComponents?.join('、')],
+    ['演示任务',operation],['操作反馈',guiding?textOf(workflow,'[data-flow=status]'):'']
+  ]:[['观察状态',state.isTiled?'平铺':state.isUnfolded?'已展开':'包裹'],
+     ['当前对正',viewName(state.activeMatchedView)],['虚线',onOff(state.showHidden)],
+     ['投影连线',onOff(state.showProjLines)],['中心线',onOff(state.showCenterLines)],['透明实体',onOff(state.transparentModel)]];
+  const step=guiding?'演示工作流 · '+operation:combo?`第 ${current.stageIndex+1} / ${lesson.stages.length} 步 · ${original.stage.label}`:'自由观察 · 模型与三视图';
+  const suggestions=original.parameters?.some(p=>p.key==='parameter:slotLength')?
+    ['解释例 5-5 的切除顺序','把 B3 刀具长度改为 3 格，其他参数不变','怎样用三视图核对槽口？']:
+    ['这一步先看哪里？', '这个特征在三视图中怎么找？',original.parameters.length?'哪些参数可以调整？':'怎么看出虚线代表什么？'];
+  return {original,step,rows,suggestions,privateSource,capture:captureAiImages,applyPlan:aiWorkbench.applyPlan};
+},{priority:1});
 createMechanicalWorkflow({
   getMode: () => state.mode,
   enterCompound: async () => { await modelGallery?.close(); setAppMode('compound'); },
@@ -2671,7 +2725,7 @@ readingDesk = createReadingDesk({
   resize: onResize,
   notify: setStatus
 });
-readingDesk.start();
+export const readingReady=Promise.all([readingDesk.start(),entrySelection?.request]);
 
 // BEGIN AI VIEW CAPTURE
 async function captureAiImages() {

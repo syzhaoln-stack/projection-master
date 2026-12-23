@@ -4,6 +4,9 @@ import {LAB_LESSONS} from '../basic-projection-lessons.js';
 import {faces,drawViews,lettersOf,trace,lerp} from './basic-board.js';
 import {spatialLegend} from './basic-overlay.js';
 import './foundations.css';
+import {registerTutor} from '../tutor/registry.js';
+import {diagram,pictures} from '../tutor/pictures.js';
+import {projection} from '../tutor/context.js';
 
 const labels={iso:'立体',front:'正面',side:'左侧',top:'上方'};
 const directions={iso:[-1.36,1.11,1.57],front:[0,0,1],side:[-1,0,0],top:[0,1,.000002]};
@@ -61,6 +64,23 @@ export function createFoundations({dom,THREE,camera,controls,vector3,group,isAct
   const ortho=new THREE.OrthographicCamera(-3,3,3,-3,.02,120);
   let s,a,q,key='',selected='A',visible=true,t=1,run=false,last=0,lastDraw='',paths=[],lastLesson='',signature='';
   let unfold=0,rotation=0,angleTarget=0,was=0;
+  registerTutor(()=>{
+    if(!isActive()||!s||!q||!root.getClientRects().length)return;
+    const n=LAB_LESSONS.findIndex(lesson=>lesson.id===s.lessonId)+1;
+    const point=s.lessonId==='point'?s.point:null;
+    return {key:'foundations:'+key+':'+s.lessonId+':'+s.evaluated+':'+q.prompt,
+      title:'投影基础 · '+dom.taskTitle.textContent,
+      step:`第 ${n} / ${LAB_LESSONS.length} 节 · ${s.evaluated?'核对依据':'观察与判断'}`,
+      goal:q.prompt,selection:'跟踪点 '+selected,challenge:!s.evaluated,projection,
+      rows:[['观察提示',tipFor(s)],['投影面展开',Math.round(unfold*90)+'°'],
+        ['跟踪进度',visible?Math.round(t*100)+'%':'标记已隐藏'],
+        ['点坐标',point?`X = ${point.x}，Y = ${point.y}，Z = ${point.z}`:''],
+        ['选项',q.choices.map(choice=>choice.label).join(' / ')],
+        ['我的选择',q.choices.filter(choice=>s.selectedAnswers.includes(choice.id)).map(choice=>choice.label).join('、')||'未选择'],
+        ['反馈',s.evaluated?dom.feedback.textContent:'']],
+      capture:()=>pictures(()=>diagram(book.querySelector('svg'),'当前三面投影共轴展开图'),
+        ...[...grid.querySelectorAll('svg')].slice(0,3).map(node=>()=>diagram(node,node.getAttribute('aria-label')||'当前投影视图')))};
+  },{priority:20,pause:()=>{if(run)playState(false);rotation=0;}});
   const V=(...x)=>new THREE.Vector3(...x);
   const direction=()=>camera.position.clone().sub(controls.target).normalize();
   function pointAt(view){

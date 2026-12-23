@@ -14,6 +14,7 @@ import { prepareProjectionSheet } from './prepare-projection-sheet.mjs';
 import { prepareReadings } from './prepare-readings.mjs';
 import { prepareAssemblyParts } from './assembly-parts.mjs';
 import { prepareSpecimens } from './fit-specimen.mjs';
+import { prepareTutor } from './prepare-tutor.mjs';
 
 const dir = '.cache/print-public';
 const parts = join(dir, 'parts');
@@ -68,5 +69,6 @@ await prepareReadings(dir, async()=>kernel??=await loadExactKernel());
 await prepareBrackets(dir, async()=>kernel??=await loadExactKernel());
 await prepareCases(dir, async()=>kernel??=await loadExactKernel());
 await prepareProjectionSheet(dir);
+await prepareTutor(dir);
 await prepareAssemblyParts(dir, async()=>kernel??=await loadExactKernel());
 await prepareSpecimens(dir, async()=>kernel??=await loadExactKernel());

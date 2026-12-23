@@ -2,6 +2,8 @@ import {sceneURL} from '../reading/chapter-link.js';
 import {clearances,defaultGap,dimensions} from '../assembly/dimensions.js';
 import {icon} from './icons.js';
 import './lesson.css';
+import {setTutorLesson} from '../tutor/registry.js';
+import {tutorButton} from '../tutor/host.js';
 
 export const syllabus=[
   ['拆开看结构','移动分解滑块。找出带两段轴套的固定页片，再找出带头销轴。'],
@@ -22,6 +24,12 @@ export async function startLesson({print,assemble,printRoot,assemblyRoot,leave})
   let gap=clearances.includes(Number(q.get('gap')))?Number(q.get('gap')):defaultGap('hinge');
   let index=-1,current=null,busy=false,assembly=false;
   html.classList.add('lesson-active');
+  setTutorLesson(card=>{
+    if(index<0 || !current || card.challenge || !['print','assembly'].includes(card.area))return card;
+    return {...card,key:'hinge:'+index+':'+card.key,title:'合页项目课 · '+card.title,
+      step:`第 ${index+1} / ${syllabus.length} 步 · ${syllabus[index][0]}`,goal:guidance().tip,
+      rows:[['当前操作',card.step],['单边径向间隙',gap.toFixed(2)+' mm'],['孔径','Ø'+dimensions('hinge',gap).bore.toFixed(2)+' mm'],...(card.rows||[])]};
+  });
 
   function url(){
     const u=sceneURL();
@@ -107,6 +115,7 @@ export async function startLesson({print,assemble,printRoot,assemblyRoot,leave})
         <div>${syllabus.map(([a],i)=>`<button data-course="${i}" aria-current="${index===i?'step':'false'}"><b>${i+1}</b> ${a} ${visited.has(i)?'· '+visited.get(i):''}</button>`).join('')}</div>
         <small>可跳到任一步。此课的装配进度独立于自由练习。退出后保留当前视图。</small>
       </div>`;
+    band.querySelector('.course-buttons').prepend(tutorButton());
     updateFit();
   }
   async function move(i){
@@ -130,6 +139,7 @@ export async function startLesson({print,assemble,printRoot,assemblyRoot,leave})
     }finally{busy=false;band.removeAttribute('aria-busy');}
   }
   function finish(){
+    setTutorLesson(null);
     document.removeEventListener('click',watch,true);
     document.removeEventListener('keydown',hide);
     for(const el of [printRoot,assemblyRoot]){

@@ -1,0 +1,124 @@
+/* The same drawer runs in the drawing desk, nested exercises and standalone sheets. */
+html body #ai-edit-launcher.ask-tutor,body button.ask-tutor,body :is(dialog,#pl-assembly,#print-lab,.course-band) button.ask-tutor,
+html body #appbar #ai-edit-launcher.ask-tutor {
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;
+  margin:0;white-space:nowrap;height:35px;padding:0 11px;width:auto;min-width:0;
+  color:#184ebc;background:#f1f6ff;border:1px solid #cddffd;border-radius:9px;
+  font:600 13px/1.3 "Segoe UI","Microsoft YaHei UI",sans-serif;cursor:pointer;box-sizing:border-box;
+}
+body button.ask-tutor:hover{background:#e2edff;border-color:#8db6f8}
+body button.ask-tutor b,body button.ask-tutor b span{font:inherit;color:inherit}
+body .ask-tutor:focus-visible{outline:3px solid #286de2;outline-offset:2px}
+body dialog[open]>header>button.ask-tutor{margin-left:auto}
+body dialog .tutor-dialog-corner{position:absolute;right:44px;top:6px}
+body #print-lab:not(.focus-mode) .stage-actions button.ask-tutor{display:none}
+body #pl-assembly:not(.asm-board) .asm-lecture button.ask-tutor{display:none}
+html body #ai-edit-panel.tutor-panel{
+  --text:#142e50;--accent:#1d55cf;--muted:#526783;--line-strong:#c8d8ec;--chrome-0:#f4f8fe;
+  position:fixed;inset:12px 12px 12px auto;height:calc(100dvh - 24px);max-height:900px;width:428px;max-width:calc(100vw - 24px);
+  margin:auto 0;padding:0;box-sizing:border-box;overflow:hidden;
+  border:1px solid #c6d6eb;border-radius:17px;box-shadow:0 20px 52px #0b2a5533,0 2px 8px #0b2a5512;
+  background:#fff;color:var(--text);font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;letter-spacing:0;text-align:left;
+}
+#ai-edit-panel.tutor-panel:not([open]){display:none}
+#ai-edit-panel.tutor-panel::backdrop{background:#08244326}
+#ai-edit-panel.tutor-panel *{box-sizing:border-box}
+#ai-edit-panel.tutor-panel .ai-edit-header{padding:12px 15px 12px 20px;display:flex;min-height:0;height:auto;background:#fff;gap:10px}
+#ai-edit-panel.tutor-panel .ai-edit-header>div,#ai-edit-panel.tutor-panel h2{display:flex;align-items:center;gap:9px;margin:0}
+#ai-edit-panel.tutor-panel h2{font-size:18px;line-height:1.4;color:#123464}
+#ai-edit-panel.tutor-panel h2 svg{color:var(--accent);height:22px;width:22px}
+#ai-edit-panel.tutor-panel .ai-edit-kicker{font-size:12px;color:var(--muted);letter-spacing:0;font-weight:500}
+#ai-edit-panel.tutor-panel[data-service=ready] .ai-edit-kicker{color:#096a59}
+#ai-edit-panel.tutor-panel[data-service=ready] .ai-edit-kicker:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#0c9677;margin:0 6px 1px}
+#ai-edit-panel.tutor-panel .ai-edit-body{padding:16px 19px 8px;flex:1 1 auto;overflow:auto;scrollbar-width:thin}
+#ai-edit-panel.tutor-panel .ai-edit-target{background:#f2f7ff;border:1px solid #d8e6ff;border-radius:12px;padding:12px 14px 9px;overflow-wrap:anywhere}
+#ai-edit-panel.tutor-panel .ai-edit-target>span{font-size:12px;color:#2156b2;font-weight:600}
+#ai-edit-panel.tutor-panel .ai-edit-target strong{color:#122f5c;font-size:16px;line-height:1.42;margin:4px 0 2px}
+#ai-edit-panel.tutor-panel .ai-edit-target p{font-size:14px;color:#344f73;margin:0 0 6px}
+#ai-edit-panel.tutor-panel .tutor-facts{border:0;border-top:1px solid #dae7fb;margin:9px 0 0;padding:6px 0 0}
+#ai-edit-panel.tutor-panel summary{font-size:12px;padding:2px 0;line-height:1.6}
+#ai-edit-panel.tutor-panel dl{display:grid;grid-template-columns:minmax(50px,24%) 1fr;gap:6px 8px;font-size:13px;margin:8px 0 2px}
+#ai-edit-panel.tutor-panel dt{color:#4c6789}
+#ai-edit-panel.tutor-panel dd{margin:0}
+#ai-edit-panel.tutor-panel .ai-edit-label{font-weight:600;font-size:14px;margin:10px 0 7px}
+#ai-edit-panel.tutor-panel textarea{display:block;font-size:15px;padding:10px 12px;border-radius:10px;min-height:76px;line-height:1.55}
+#ai-edit-panel.tutor-panel .ai-edit-suggestions{margin:10px 0 14px;display:flex;gap:6px;flex-wrap:wrap}
+#ai-edit-panel.tutor-panel .ai-edit-suggestions button{border-radius:16px;color:#174aa9;background:#f4f8ff;border-color:#d8e5fa;font-size:13px;font-weight:500;text-align:left;padding:6px 11px}
+#ai-edit-panel.tutor-panel .ai-edit-suggestions button:hover{background:#e7f0ff;border-color:#85aff6}
+#ai-edit-panel.tutor-panel .ai-edit-vision{display:flex;align-items:center;gap:5px 12px;flex-wrap:wrap;padding:9px 0;margin:0;border-block:1px solid #e6ecf3;border-inline:0;background:transparent;border-radius:0}
+#ai-edit-panel.tutor-panel .ai-edit-check{display:flex;align-items:center;gap:6px;font-size:13px;margin:0}
+#ai-edit-panel.tutor-panel input[type=checkbox]{margin:0;accent-color:var(--accent)}
+#ai-edit-panel.tutor-panel .ai-edit-image-actions{margin:0;display:flex;gap:12px}
+#ai-edit-panel.tutor-panel .ai-edit-image-actions :is(button,label){font-size:13px;font-weight:500;color:#1d56ba;background:transparent;border:0;padding:2px 0}
+#ai-edit-panel.tutor-panel .ai-edit-vision p{margin:0;flex-basis:100%;font-size:12px}
+#ai-edit-panel.tutor-panel .ai-edit-images:empty{display:none}
+#ai-edit-panel.tutor-panel .ai-edit-images{width:100%}
+#ai-edit-panel.tutor-panel .ai-edit-images figure{margin:0}
+#ai-edit-panel.tutor-panel .ai-edit-message{font-size:14px;padding:10px 12px;border-radius:11px;scroll-margin-top:12px;overflow-wrap:anywhere}
+#ai-edit-panel.tutor-panel .ai-edit-message p{font:inherit;line-height:1.7}
+#ai-edit-panel.tutor-panel .ai-edit-message-assistant{background:#f0f6ff;border:1px solid #dfeafe}
+#ai-edit-panel.tutor-panel .ai-edit-message-user{background:#f3f5f9}
+#ai-edit-panel.tutor-panel [data-ai=messages]{max-height:none;overflow:visible}
+#ai-edit-panel.tutor-panel .tutor-settings{margin:0;padding-block:9px;border:0}
+#ai-edit-panel.tutor-panel .tutor-settings>summary{color:#546982;font-weight:500}
+#ai-edit-panel.tutor-panel .ai-edit-connection{padding:10px 0 0;border:0;margin:0}
+#ai-edit-panel.tutor-panel .ai-edit-service{margin-bottom:8px}
+#ai-edit-panel.tutor-panel .tutor-notice{border-top:1px solid #e3ebf5;margin:0;padding:10px 19px 0;color:#516987;font-size:12px;line-height:1.5}
+#ai-edit-panel.tutor-panel .ai-edit-status{margin:6px 19px 0;min-height:0;font-size:13px;line-height:1.4}
+#ai-edit-panel.tutor-panel .ai-edit-status:empty{display:none}
+#ai-edit-panel.tutor-panel .ai-edit-request-row{display:flex;align-items:center;gap:10px;flex-shrink:0;margin:0;padding:10px 19px max(15px,env(safe-area-inset-bottom))}
+#ai-edit-panel.tutor-panel .ai-edit-primary{border-radius:9px;font-size:15px;padding:10px 12px;flex:1;min-height:42px}
+@media(max-width:1110px){
+  body .ask-tutor b span,body #chapter-book .ask-tutor b span,body #appbar #ai-edit-launcher b span{display:none}
+  html body #appbar #ai-edit-launcher.ask-tutor,body :is(dialog,#pl-assembly,#print-lab,.course-band) button.ask-tutor{padding:0 8px;height:32px;gap:3px}
+}
+@media(max-width:640px){
+  html body #ai-edit-panel.tutor-panel{inset:auto 0 0;width:100%;height:min(94dvh,790px);max-width:100vw;max-height:100dvh;border-radius:16px 16px 0 0;border-bottom:0}
+  #ai-edit-panel.tutor-panel .ai-edit-body{padding:12px 14px 0}
+  #ai-edit-panel.tutor-panel textarea{font-size:16px}
+  #ai-edit-panel.tutor-panel .ai-edit-header{padding:9px 12px 9px 15px}
+  body :is(dialog,.course-band) .ask-tutor svg,body #appbar #ai-edit-launcher.ask-tutor svg{display:none}
+}
+@media(max-height:510px){
+  html body #ai-edit-panel.tutor-panel{inset:0 0 0 auto;height:100dvh;width:min(490px,100%);max-width:100%;max-height:100dvh;border-radius:0}
+  #ai-edit-panel.tutor-panel .ai-edit-header{padding:3px 12px;min-height:34px}
+  #ai-edit-panel.tutor-panel .ai-edit-body{padding-top:8px}
+  #ai-edit-panel.tutor-panel .tutor-notice{padding-top:5px;font-size:11px}
+  #ai-edit-panel.tutor-panel .ai-edit-request-row{padding-block:5px}
+  #ai-edit-panel.tutor-panel .ai-edit-primary{padding:6px;min-height:34px}
+}
+html body #ai-edit-panel.tutor-panel.tutor-left{left:12px;right:auto}
+#ai-edit-panel.tutor-panel .ai-edit-header button.tutor-swap{margin-left:auto;color:#2652a1;background:#eff5ff;font-size:12px;padding:8px 9px;border-radius:7px}
+#ai-edit-panel.tutor-panel .ai-edit-message>strong{font-size:12px}
+#ai-edit-panel.tutor-panel .ai-edit-message{display:block;white-space:normal}
+#ai-edit-panel.tutor-panel .ai-edit-message p{white-space:pre-wrap}
+html body #chapter-book header button.ask-tutor b{display:inline;font:inherit;color:inherit}
+body button.ask-tutor[hidden],.tutor-guide .screen:not(:fullscreen) .tutor-full{display:none!important}
+.tutor-guide .screen:fullscreen button.tutor-full{position:absolute;top:12px;right:12px;z-index:4}
+.tutor-guide #ai-edit-panel.tutor-panel .ai-edit-suggestions button{white-space:normal}
+.tutor-sheet #ai-edit-panel.tutor-panel h2:before,.tutor-sheet #ai-edit-panel.tutor-panel h2:after{display:none}
+.tutor-sheet #ai-edit-panel.tutor-panel section{padding:0;margin:0 0 9px;border:0;background:none}
+.tutor-sheet #ai-edit-panel.tutor-panel .ai-edit-connection{padding:8px}
+.tutor-sheet #ai-edit-panel.tutor-panel p{font-family:inherit}
+.tutor-sheet #ai-edit-panel.tutor-panel .ai-edit-header{margin:0}
+.tutor-sheet #ai-edit-panel.tutor-panel .ai-edit-message{margin-block:7px;padding:9px 11px}
+.tutor-sheet #ai-edit-panel.tutor-panel .ai-edit-suggestions button{white-space:normal}
+.tutor-sheet main h2 button.ask-tutor{height:30px;vertical-align:middle;align-self:center;gap:3px}
+.tutor-sheet main h2 button.ask-tutor b{height:auto;width:auto;border-radius:0;background:none;color:inherit;font:inherit;display:inline}
+body .viewport-tools #ai-edit-launcher.ask-tutor{margin:0;height:34px}
+@media(max-width:640px){
+  html body #ai-edit-panel.tutor-panel.tutor-left{left:0}
+  #ai-edit-panel.tutor-panel .ai-edit-header button.tutor-swap{display:none}
+  .tutor-guide>header nav{gap:9px}
+  .tutor-guide>header #ai-edit-launcher,.tutor-sheet nav #ai-edit-launcher{margin:0;height:32px;padding-inline:8px}
+  .tutor-guide>header #ai-edit-launcher svg,.tutor-sheet nav #ai-edit-launcher svg{display:none}
+  .tutor-sheet>nav{gap:10px}
+  .tutor-sheet main h2{flex-wrap:wrap}
+  .tutor-sheet main h2 small{order:2;flex-basis:100%;margin:0}
+  .tutor-sheet main h2 button.ask-tutor{margin-left:auto}
+  .tutor-sheet main h2 button.ask-tutor svg{height:16px;width:16px}
+  .tutor-sheet main h2{font-size:15px}
+  .tutor-sheet main h2 button.ask-tutor{padding:0 7px}
+  .tutor-sheet>nav button{flex:none}
+}
+@media print{html body button.ask-tutor,html body #ai-edit-panel.tutor-panel{display:none!important}}

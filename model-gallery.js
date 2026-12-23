@@ -162,7 +162,7 @@ export function createModelGallery({ entries, definitions, onInspect, onLeaveIns
   find('zoom-in').addEventListener('click', () => { if (inspectionActive && !returning) onZoom(1.19); });
   find('reset').addEventListener('click', () => { if (inspectionActive && !returning) onReset(); });
   const onKeyDown = event => {
-    if (root.hidden) return;
+    if (root.hidden || event.target?.closest?.('#ai-edit-panel')) return;
     event.stopImmediatePropagation();
     if (event.key === 'Escape') {
       event.preventDefault();

@@ -11,7 +11,6 @@ import {slots,specimenLog,feelOptions} from './fit.js';
 import {icon,machineIcon} from './icons.js';
 import {brands,devices,materials,surfaces,bedReference,layerRange,maxScale,fmt,formatSize,sources} from './profiles.js';
 import {examples,escapeText as esc,recordFor,promptFor,comparisonRows} from './files.js';
-import {AI_SHARED_DEFAULT} from '../ai-edit-protocol.js';
 
 export function dialogs(id,s){
   const c=s.cfg,d=devices[c.device],b=brands[d.brand];
@@ -45,21 +44,7 @@ export function dialogs(id,s){
        <div class="measure-form">${s.mesh.size.map((n,i)=>`<label class="field"><span>${'XYZ'[i]} 目标　${fmt(n,2)} mm</span><div><input data-measure="${i}" aria-label="实测 ${'XYZ'[i]}" value="${s.measurements[i]??''}" type="number" min="0" max="9999" step=".01" placeholder="输入实测值"><small>mm</small></div></label><output data-delta="${i}"></output>`).join('')}</div>
        ${note('偏差 = 实测值 − 模型值。孔径、支撑痕迹和肋根连通性还要单独检查。')}
        ${btn('save-measure','下载测量记录 CSV','download','primary')}`];
-    case 'ai':if(AI_SHARED_DEFAULT){
-      const info=recordFor(s);
-      return ['AI 助教 · 复核打印方案',`<div class="classroom-review">
-        <strong>${esc(info.model)} · ${esc(d.name)} · ${esc(info.material)} · ${c.layer.toFixed(2)} mm</strong>
-        <img class="ai-preview" alt="准备发送的打印视图" data-collage>
-        <label for="pl-prompt">想问什么？</label>
-        <textarea id="pl-prompt" rows="3" maxlength="2000">这个零件哪些地方可能需要支撑？请结合摆放方向，告诉我先在切片预览里看哪里。</textarea>
-        <label class="classroom-attach"><input type="checkbox" data-send-picture checked>附上上方复核图</label>
-        <details><summary>查看一同发送的打印参数</summary><pre data-review-facts>${esc(comparisonRows(info).map(pair=>pair.join('　')).join('\n')+'\n路径来源　'+(info.slice?.source||'未切片，时间和用料是估算值'))}</pre></details>
-        <p class="desc">无需密钥。点发送后，问题、打印参数和勾选的复核图将交给 DeepSeek。请勿提交保密图纸。</p>
-        <div class="classroom-actions">${btn('review','发送给 AI','ai','primary','disabled')}${btn('photo','保存复核图','download','plain-wide')}</div>
-        <div data-ai-note role="status" aria-live="polite">正在准备复核图…</div>
-      </div>`];
-    }
-    return ['AI 助教 · 复核打印方案',`<p>把本次的摆放、三视图和切片信息整理成审阅材料。可先编辑问题，连同视图交给支持看图的模型。</p>
+    case 'ai':return ['打印方案复核材料',`<p>可复制问题、保存图纸，或点上方的 AI 助教直接讨论当前方案。</p>
       <img class="ai-preview" alt="当前视图与三视图" data-collage>
       <textarea id="pl-prompt" aria-label="复核问题" rows="7" maxlength="5200">${esc(promptFor(recordFor(s)))}</textarea>
       <div class="file-actions">${btn('copy','复制问题','copy','plain-wide')}${btn('photo','保存复核图','download','plain-wide')}</div>

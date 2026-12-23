@@ -7,6 +7,8 @@ import {pointControl} from './coordinate-fold.js';
 import {solidChapters} from './case-models.js';
 import './chapter-book.css';
 import './chapter-focus.css';
+import {registerTutor,textOf} from '../tutor/registry.js';
+import {diagram,pictures} from '../tutor/pictures.js';
 
 const digits=n=>String(n).padStart(2,'0');
 const btn=(key,text,ico='',attrs='')=>`<button type="button" data-cmd="${key}" ${attrs}>${ico?icon(ico,17):''}${text}</button>`;
@@ -101,6 +103,22 @@ export function makeBook(){
  document.body.append(d);
  const svg=$('.cb-drawing');
  const folding=pointControl(d,svg);
+ registerTutor(()=>{
+   if(!d.open||!s)return;
+   const {q,n,b,values,stage}=s,done=!!stage;
+   const picked=q.choices?.filter(([v])=>q.multi?values[v]:values.pick===v).map(([,label])=>label);
+   return {key:`chapter:${n}:${b?'B':'A'}:${stage||'question'}`,
+     title:`第 ${n} 章 · ${chapters[n-1].name} · ${b?'B':'A'} 题`,
+     step:chapters[n-1].title+' · '+(stage==='demo'?'演示':done?'已核对':'动手练习'),goal:q.task,challenge:!done,
+     rows:[['当前操作',textOf(d,'#cb-task')],['选项',q.choices?.map(([,label])=>label).join(' / ')],
+       ['当前选择',picked?picked.join('、')||'未选择':''],
+       ...(q.fields||[]).map(f=>[f.label,textOf(d,'[data-field="'+f.key+'"] output')]),
+       ['已操作',s.records.length+' 次'],['已显示提示',s.level?'第 '+s.level+' 级':''],
+       ['已公开讲解',done?q.why:'']],
+     capture:()=>pictures(()=>diagram(svg,'本题当前图样')),
+     suggestions:done?['这一题的关键依据是什么？','我容易在哪一步出错？','换个条件会怎样？']:
+       ['先给一个提示，不说答案','这里应该点哪里？','怎样检查我现在的选择？']};
+ },{priority:65,pause:()=>folding.stop()});
  const action=name=>$('[data-cmd="'+name+'"]');
  function link(){
   const url=new URL(location.href);

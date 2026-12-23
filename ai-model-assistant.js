@@ -3,15 +3,15 @@ import './ai-model-assistant.css';
 
 // Conversation is flexible. Only validated, reviewable changes reach the model.
 // No response is evaluated as code or inserted as HTML.
-export function createAiModelAssistant({ getContext, applyPlan, captureImages = null, requestPlan = requestEditPlan, checkService = requestAiServiceStatus, sharedByDefault = false }) {
+export function createAiModelAssistant({ getContext, applyPlan, captureImages = null, requestPlan = requestEditPlan, checkService = requestAiServiceStatus, sharedByDefault = false, classroom = null }) {
   const launcher = document.createElement('button');
   launcher.id = 'ai-edit-launcher';
   launcher.type = 'button';
   launcher.textContent = 'AI 助手';
   launcher.setAttribute('aria-controls', 'ai-edit-panel');
   launcher.setAttribute('aria-expanded', 'false');
-  document.getElementById('brand').append(launcher);
-  const panel = document.createElement('aside');
+  (classroom?.mount || document.getElementById('brand')).append(launcher);
+  const panel = document.createElement(classroom ? 'dialog' : 'aside');
   panel.id = 'ai-edit-panel';
   panel.hidden = true;
   panel.setAttribute('aria-labelledby', 'ai-edit-title');
@@ -53,6 +53,8 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
   el('model-label').textContent = `${DEEPSEEK_MODEL_LABEL} · 视觉`;
   el('include-views').checked = true;
   el('use-shared-service').checked = sharedByDefault;
+  classroom?.setup({launcher,panel,el,instruction});
+  let opener = launcher;
   let context = null, contextKey = null, initialized = false;
   let plan = null, planKey = null, pending = null, undo = null, timer = null, applying = false;
   let conversationId = null, history = [], uploaded = [], viewImages = [];
@@ -65,6 +67,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
   const snapshot = value => value ? {
     targetId: value.targetId, conversationId: value.conversationId || value.targetId,
     label: value.label, description: value.description,
+    ...(value.lesson && {lesson:value.lesson}),
     ...(value.modelFacts ? { modelFacts: JSON.parse(JSON.stringify(value.modelFacts)) } : {}),
     example: value.example, parameters: value.parameters?.map(p => ({
       key: p.key, label: p.label, value: p.value, min: p.min, max: p.max, step: p.step, unit: p.unit
@@ -72,7 +75,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
   } : null;
   // Changing the selected component updates facts without invalidating undo.
   const signature = value => value ? JSON.stringify({ targetId: value.targetId,
-    label: value.label, description: value.description, parameters: value.parameters?.map(p => ({
+    label: value.label, description: value.description, lesson: value.lesson, parameters: value.parameters?.map(p => ({
       key: p.key, label: p.label, value: p.value, min: p.min, max: p.max, step: p.step, unit: p.unit
     })) || [] }) : 'null';
   const safeMessage = (error, fallback) => error === staleError ? staleMessage
@@ -96,6 +99,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
           : '请检查网络后重试。也可以在“连接设置”里取消共享，使用个人 API。';
     el('retry-service').hidden = own || serviceState === 'ready';
     el('retry-service').disabled = serviceState === 'checking';
+    classroom?.connection(own ? 'personal' : serviceState);
   }
   async function refreshService() {
     if (serviceCheck) return serviceCheck.promise;
@@ -115,7 +119,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     el('messages').replaceChildren(); el('conversation').hidden = !history.length;
     for (const message of history) {
       const article = document.createElement('article'); article.className = `ai-edit-message ai-edit-message-${message.role}`;
-      const name = document.createElement('strong'); name.textContent = message.role === 'user' ? '您' : 'AI 助手';
+      const name = document.createElement('strong'); name.textContent = message.role === 'user' ? '你' : 'AI 助教';
       const body = document.createElement('p'); body.textContent = message.content;
       article.append(name, body); el('messages').append(article);
     }
@@ -154,6 +158,8 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     discardPlan();
     imageVersion++; previewing = false; uploading = false; viewImages = [];
     if (conversationId !== next?.conversationId) {
+      if (classroom && initialized) { instruction.value=''; status(''); }
+      if (next?.lesson?.privateSource) el('include-views').checked=false;
       history = []; uploaded = []; renderConversation(); conversationId = next?.conversationId || null;
     }
     renderImages();
@@ -161,6 +167,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     if (undo && undo.contextKey !== nextKey) undo = null;
     el('target').textContent = next?.label || '此页面暂不支持 AI 助手';
     el('scope').textContent = next?.description || '请切换到“模型与三视图”或第5章组合体，再打开 AI 助手。';
+    if (classroom && next) classroom.paint(next);
     inputs.clear(); el('parameters').replaceChildren();
     for (const p of next?.parameters || []) {
       const label = document.createElement('label');
@@ -183,7 +190,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
       : next?.parameters.length
         ? ['解释当前零件的孔槽', '讲解长对正、高平齐、宽相等', '列出当前可调整的参数及保持条件']
         : ['解释当前零件的孔槽', '讲解长对正、高平齐、宽相等', '怎样从三视图核对内部结构？'];
-    for (const text of next ? suggestions : []) {
+    for (const text of next ? next.lesson?.suggestions || suggestions : []) {
       const button = document.createElement('button'); button.type = 'button'; button.textContent = text;
       button.addEventListener('click', () => { instruction.value = text; instruction.focus(); }); el('suggestions').append(button);
     }
@@ -200,6 +207,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     el('cancel').hidden = !pending;
     el('generate').textContent = pending ? '正在回答…' : '发送给 AI';
     el('undo').disabled = !undo || undo.contextKey !== contextKey || busy;
+    if (classroom) el('undo').hidden = !undo;
     el('preview-images').disabled = !ready || busy || !captureImages || !el('include-views').checked;
     el('upload').disabled = !ready || busy; el('include-views').disabled = busy;
     el('clear-history').disabled = busy;
@@ -234,13 +242,13 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     if (own && !keyInput.value.trim()) {
       keyInput.focus(); status('请先输入 DeepSeek 官方 API 密钥。', true); return;
     }
-    if (!instruction.value.trim()) { instruction.focus(); status('请先输入问题或修改要求。', true); return; }
+    if (!instruction.value.trim()) { instruction.focus(); status('请先输入问题或选择下方的示例。', true); return; }
     const captured = context, question = instruction.value.trim(), credential = own ? keyInput.value.trim() : undefined;
     const controller = new AbortController(); pending = controller;
     discardPlan(); updateButtons(); status('正在准备模型资料…');
     try {
       const images = [...uploaded];
-      if (el('include-views').checked && captureImages) {
+      if (el('include-views').checked && captureImages && (!classroom || captured.lesson?.canCapture)) {
         const currentViews = await captureImages();
         if (pending !== controller || controller.signal.aborted) return;
         if (signature(getContext()) !== signature(captured)) throw staleError;
@@ -253,6 +261,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
       const checked = showPlan(candidate, captured);
       remember({ role: 'user', content: question }, { role: 'assistant', content: checked.summary });
       if (instruction.value.trim() === question) instruction.value = '';
+      if (classroom) el('messages').lastElementChild?.scrollIntoView({block:'start'});
     } catch (error) {
       if (pending === controller && !own && error instanceof AIEditError && error.code === 'SHARED_UNAVAILABLE') {
         serviceState = 'unavailable'; renderConnection();
@@ -264,15 +273,34 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     }
   }
   function cancel(message = '已取消请求。') { if (pending) pending.abort(); pending = null; status(message); updateButtons(); }
-  function close() { panel.hidden = true; launcher.setAttribute('aria-expanded', 'false'); if (timer) clearInterval(timer); timer = null; imageVersion++; previewing = false; uploading = false; cancel(''); launcher.focus(); }
-  launcher.addEventListener('click', () => {
+  function close() {
+    if (classroom && panel.open) panel.close();
+    panel.hidden = true; launcher.setAttribute('aria-expanded', 'false');
+    if (timer) clearInterval(timer); timer = null;
+    imageVersion++; previewing = false; uploading = false; cancel('');
+    if (classroom) { viewImages = []; renderImages(); classroom.closed(); }
+    (opener?.isConnected === false ? launcher : opener).focus({preventScroll:true});
+  }
+  function open(trigger = launcher) {
     if (!panel.hidden) { close(); return; }
+    opener = trigger;
+    classroom?.beforeOpen(trigger);
     panel.hidden = false; launcher.setAttribute('aria-expanded', 'true');
     refresh();
+    if (classroom) { panel.showModal(); classroom.opened(context); }
     timer = setInterval(refresh, 500);
-    if (usesOwnKey()) { (keyInput.value.trim() ? instruction : keyInput).focus(); return; }
-    instruction.focus(); return refreshService();
-  });
+    if (usesOwnKey()) { (keyInput.value.trim() ? instruction : keyInput).focus({preventScroll:true}); return; }
+    if (!classroom || !window.matchMedia('(pointer:coarse)').matches) instruction.focus({preventScroll:true});
+    return refreshService();
+  }
+  launcher.addEventListener('click', () => open());
+  if (classroom) {
+    panel.addEventListener('cancel', event=>{ event.preventDefault(); close(); });
+    panel.addEventListener('click', event=>{ if (event.target===panel) {
+      const box=panel.getBoundingClientRect();
+      if(event.clientX<box.left || event.clientX>box.right || event.clientY<box.top || event.clientY>box.bottom) close();
+    }});
+  }
   el('close').addEventListener('click', close);
   panel.addEventListener('keydown', event => {
     // Space on drawer buttons must not also trigger the model unfold shortcut.
@@ -283,14 +311,22 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
   el('generate').addEventListener('click', generate);
   el('cancel').addEventListener('click', () => cancel());
   el('retry-service').addEventListener('click', refreshService);
+  function clearConversation() {
+    imageVersion++; previewing = false; uploading = false;
+    history = []; uploaded = []; viewImages = []; instruction.value = '';
+    renderConversation(); renderImages(); discardPlan(); updateButtons();
+  }
   el('use-shared-service').addEventListener('change', () => {
     cancel(usesOwnKey() ? '已切换为自己的 API。' : '已切换为共享 AI 服务。');
+    if (classroom) { clearConversation(); keyInput.value=''; }
     if (usesOwnKey()) { serviceCheck?.controller.abort(); serviceCheck = null; serviceState = 'idle'; }
     renderConnection(); updateButtons();
     if (!usesOwnKey()) return refreshService();
   });
   el('clear-key').addEventListener('click', () => { keyInput.value = ''; cancel('密钥已清除。'); });
-  el('clear-history').addEventListener('click', () => { history = []; renderConversation(); discardPlan(); status('已开始新对话，当前模型保持不变。'); });
+  el('clear-history').addEventListener('click', () => {
+    clearConversation(); status('已清空对话和附件，保留当前步骤。'); instruction.focus();
+  });
   el('include-views').addEventListener('change', () => { if (!el('include-views').checked) { viewImages = []; renderImages(); } updateButtons(); });
   el('preview-images').addEventListener('click', async () => {
     refresh(); if (!context || !captureImages || pending || previewing || uploading) return;
@@ -299,7 +335,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
       const images = await captureImages();
       if (version !== imageVersion) return;
       if (signature(getContext()) !== expected) throw staleError;
-      viewImages = images; renderImages(); status(`已预览 ${images.length} 张当前视图，尚未发送给 AI。`);
+      viewImages = images; renderImages(); status(images.length ? `已预览 ${images.length} 张当前视图，尚未发送给 AI。` : '当前画面还未就绪。可稍后重试，或仅发送步骤和问题。');
     } catch (error) { if (version === imageVersion) status(safeMessage(error, '当前视图暂未准备好，请等待模型加载完成后重试。'), true); }
     finally { if (version === imageVersion) previewing = false; updateButtons(); }
   });
@@ -313,7 +349,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     try {
       const images = await Promise.all(files.map(file => new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => resolve({ label: `附图：${file.name.slice(0, 70)}`, dataUrl: reader.result });
+        reader.onload = () => resolve({ label: classroom ? '手动添加的图片' : `附图：${file.name.slice(0, 70)}`, dataUrl: reader.result });
         reader.onerror = () => reject(new Error('Unreadable attachment')); reader.readAsDataURL(file);
       })));
       if (version !== imageVersion) return;
@@ -381,8 +417,9 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     history = []; uploaded = []; viewImages = []; renderConversation(); renderImages();
     keyInput.value = ''; el('use-shared-service').checked = sharedByDefault; renderConnection(); cancel(''); discardPlan();
     if (timer) clearInterval(timer); timer = null;
+    if (classroom && panel.open) panel.close();
     panel.hidden = true; launcher.setAttribute('aria-expanded', 'false');
   });
-  renderConnection(); refresh();
-  return { refresh, refreshService };
+  renderConnection(); if (!classroom) refresh();
+  return { refresh, refreshService, open, close };
 }

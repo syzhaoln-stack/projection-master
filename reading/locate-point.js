@@ -31,9 +31,9 @@ export function prompt(d){
  const rules=pairs[d.target];
  const check=d.checked&&d.guess?d.result:null;
  const solved=d.done==='ok';
- return {title:d.done?(solved?'找对了':'作图演示')+' · '+names[d.target]:'在'+names[d.target]+'补出 P 点',
+ return {title:d.done?(solved?'找对了':'作图演示')+' · '+names[d.target]:'在'+names[d.target]+'里点出 P 的位置',
    line:d.done?advice[d.target].replace('。两条辅助线在哪里相交？','。交点就是 P。'):
-    (check&&d.hint===check.wrong?check.guide:check?.text)||(d.hint?advice[d.target]:d.guess?'可重新点选，或用方向键微调。核对后查看作图依据。':'看另两张图中的 P，在蓝框内点一下。可反复调整。'),
+    (check&&d.hint===check.wrong?check.guide:check?.text)||(d.hint?advice[d.target]:d.guess?'可重新点选，或用方向键微调。核对后查看作图依据。':'对照另外两张图，在蓝框里点一下，再点“核对位置”。'),
    options:rules.map((key,i)=>[key,what[key],i])};
 }
 export function plotDrill(d,boxes,pos,guide){

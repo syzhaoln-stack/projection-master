@@ -13,5 +13,5 @@ export function chapterEntry(){
  });
  const u=new URL(location.href);
  const n=Number(u.searchParams.get('chapter'));
- if(Number.isInteger(n)&&n>=1&&n<=13)show(n,u.searchParams.get('variant')==='b');
+ if(Number.isInteger(n)&&n>=1&&n<=13)return show(n,u.searchParams.get('variant')==='b');
 }

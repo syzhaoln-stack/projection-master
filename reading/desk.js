@@ -21,6 +21,8 @@ import './bracket.css';
 import './cut-workshop.css';
 import './small-study.css';
 import {positionTask,trackChoice,practiceReport} from './practice.js';
+import {registerTutor,visible} from '../tutor/registry.js';
+import {readingCard} from './tutor.js';
 
 const navChapters={4:'截切体',5:'组合体',7:'零件表达',10:'装配接口',13:'AI 辅助制图'};
 const keyFor=id=>Object.keys(compoundModels).find(key=>compoundModels[key]===id);
@@ -67,9 +69,9 @@ const layout=`<nav class="rd-nav" aria-label="选择教材案例"></nav>
         <p>从切除前一步点“移动切刀”。拖黄色手柄或图中的黄区。用滑杆微调，或点数字输入，按回车确认。虚线框表示切刀，黄色表示待切材料。</p>
         <p>点“看切后”检查新面。可以回去“继续调刀”，也可以“确认切除”。取消会保留原来的形体。</p>
       </details>
-      <details name="rd-topic" data-topic="point"><summary>怎样选一条棱、取点和补点？</summary>
+      <details name="rd-topic" data-topic="point"><summary>怎样从两张图找到第三张图上的 P 点？</summary>
         <p>点棱线，橙色标出它投到哪里。点同一个面两次或点“取点”放置 P。实心点可见，空心点被挡住，可见性由三角网格估算。</p>
-        <p>点“补点”后，看其余两图，在蓝框内补出 P。方向键可移动，按住 Shift 可微调，回车核对。</p>
+        <p>点“找 P 点”，对照另外两张图，在蓝框里点出 P 的位置。方向键可移动，按住 Shift 微调，回车核对。</p>
       </details>
       <details name="rd-topic" data-topic="ink"><summary>实线、虚线和点画线怎样区分？</summary>
         <div class="rd-lines"><b></b>粗实线　可见轮廓<b></b>细虚线　被挡住的棱或轮廓<b></b>细点画线　中心或对称位置</div>
@@ -109,6 +111,11 @@ export function createReadingDesk(adapter){
   const locate=id=>catalog.find(entry=>entry.id===id);
   const available=()=>['compound','explore'].includes(getMode());
   const isOpen=()=>active&&!root.hidden;
+  registerTutor(()=>{
+    if(!isOpen()||exam||!item||!visible(root))return;
+    return readingCard({root,scene,state,part:locate(caseId),number,item,count:tasks.length,
+      chapterMode,custom,practice,answer,revealed,next:state.source&&!state.cut?pendingCut():null});
+  },{priority:25});
   const workshop=createWorkshop({root,scene:()=>scene,sheet,state,tool,compound,notice,setLink,
     returnToBook(){
       if(fromLab==='cut')return restoreLab();
@@ -282,7 +289,7 @@ export function createReadingDesk(adapter){
     const d=state.drill,p=prompt(d);
     const key=tool;
     $('.rd-selection').innerHTML='<div><i></i><b>已锁定 P 点</b><small>● 可见　○ 被遮挡</small></div>';
-    $('.rd-tools').innerHTML=`<strong>补投影点</strong>${key('enlarge',d.large?'显示实体':'收起实体',d.large?'shrink':'full')}<i></i>${views.map(v=>key('drill',names[v],'',v,d.target===v)).join('')}`;
+    $('.rd-tools').innerHTML=`<strong>找 P 点</strong>${key('enlarge',d.large?'显示实体':'收起实体',d.large?'shrink':'full')}<i></i>${views.map(v=>key('drill',names[v],'',v,d.target===v)).join('')}`;
     $('.rd-navline').innerHTML=d.done?`<b>${d.done==='ok'?'已对准 P 点':'比较十字与 P 点'}</b>${key('drill','再试一次','rotate',d.target)}`:
       `<em>单看一条辅助线</em><div>${p.options.map(([k,label])=>tool('line',label,'',k,d.hint===k)).join('')}</div>`;
     $('.rd-lesson').innerHTML=`<div class="rd-instruction" aria-live="polite"><div class="rd-explain">
@@ -371,7 +378,7 @@ export function createReadingDesk(adapter){
         tool('clean',state.selection||state.surface?'净图':'看标记','eye','',!state.selection&&!state.surface,'切换图样与本步标记')}
       ${tool('hide','虚线','','',state.hidden,'显示或隐藏虚线')}
       ${tool('thick','加粗','','',state.strike,'同时加粗模型特征边和三视图图线')}
-      ${!exam&&!practice&&(state.selection||state.surface)&&!state.focus?tool('drill','补点','goal','side',false,'根据两张图补出另一张图的 P 点'):''}`;
+      ${!exam&&!practice&&(state.selection||state.surface)&&!state.focus?tool('drill','找 P 点','goal','side',false,'对照主视图和俯视图，在左视图里点出 P 的位置'):''}`;
     if(state.surface){surfaceTools();return;}
     const tag=state.focus?names[state.focus]+' · '+{front:'从前向后，看长和高',side:'从左向右，看宽和高',top:'从上向下，看长和宽'}[state.focus]:'';
     $('.rd-navline').innerHTML=state.focus?tag+'　'+tool('match','正对这张图','goal',state.focus):
@@ -626,9 +633,7 @@ export function createReadingDesk(adapter){
     if(!node('mechanical-workflow').hidden)node('mechanical-workflow').querySelector('[data-flow=close]')?.click();
     guided=true;activate();
   });
-  for(const id of ['workflow-toggle','ai-edit-launcher']){
-    node(id)?.addEventListener('click',()=>{if(active)free();},true);
-  }
+  node('workflow-toggle')?.addEventListener('click',()=>{if(active)free();},true);
   root.addEventListener('change',e=>{
     if(e.target.matches('.rd-mobile-chapter'))load(catalog.find(m=>Number(m.chapter)===+e.target.value).id);
   });
@@ -710,7 +715,7 @@ export function createReadingDesk(adapter){
     }
   });
   document.addEventListener('keydown',e=>{
-    if(!isOpen()||exam||modal.open||compareBracket.detail.open||compareBracket.modal.open||document.querySelector('#chapter-book[open]')||document.documentElement.matches('.printing,.assembling'))return;
+    if(!isOpen()||exam||modal.open||compareBracket.detail.open||compareBracket.modal.open||document.querySelector('#chapter-book[open],#ai-edit-panel[open]')||document.documentElement.matches('.printing,.assembling'))return;
     if(state.drill&&e.target.closest('.rd-sheet svg')){
       if(e.key.startsWith('Arrow')){e.preventDefault();e.stopImmediatePropagation();sheet.nudge(e.key,e.shiftKey);return;}
       if(e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();checkDrill();return;}
@@ -756,7 +761,7 @@ export function createReadingDesk(adapter){
           &&compound.restoreTeachingHoles(holes==='none'?[]:holes.split(','),{preview:true,tool:query.get('tool')});
         if(!restored&&Number.isInteger(step)&&step>=0&&step<compound.getLesson().stages.length&&compound.getState().stageIndex!==step)compound.selectStage(step);
         setLink();
-      }else if(available())activate(query);
+      }else if(available())return activate(query);
     },
     mode(){
       if(active)setVisible(false);

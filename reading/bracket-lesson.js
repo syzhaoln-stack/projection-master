@@ -1,5 +1,7 @@
 import {plans,bracketViews,mass} from './bracket.js';
 import {clearanceDiagram} from './bracket-detail.js';
+import {registerTutor} from '../tutor/registry.js';
+import {diagram as captureDiagram,pictures} from '../tutor/pictures.js';
 import {icon} from '../print/icons.js';
 
 const task=(name,point,view,look,question,options,answer,hint,why)=>({name,point,view,look,question,options,answer,hint,why});
@@ -57,6 +59,7 @@ export function bracketComparison(root,onPlan,onPrint){
  detail.setAttribute('class','rd-help br-detail');
  root.append(detail);
  function enlarge(z){
+    zoomed=z;
     detail.innerHTML=`<header><strong>方案 ${z.code} · 主视局部</strong><button type="button" aria-label="关闭局部放大" autofocus>${icon('close')}</button></header>
     <div class="rd-intro"><p>沿孔中心的竖线看。孔半径是 16 ÷ 2 = 8 mm。</p>
     ${clearanceDiagram(z)}
@@ -70,6 +73,18 @@ export function bracketComparison(root,onPlan,onPrint){
  modal.setAttribute('aria-label','第 13 章三种方案对照');
  root.append(modal);
  let p=a,metal='steel';
+ let zoomed;
+ registerTutor(()=>{
+    if(!modal.open&&!detail.open)return;
+    const local=detail.open,current=local?zoomed:p;
+    return {key:'bracket:'+current.code+':'+local,title:'第 13 章 · 耳板支座对照',
+      step:local?'主视局部 · 核对孔边尺寸':'比较三种方案',selection:'方案 '+current.code,
+      goal:'以底面为共同基准。核对孔顶余厚、孔底至板面距离和实心质量。',
+      rows:[...(local?[current]:plans).map(z=>['方案 '+z.code,z.dimensionStatus+' 孔底距板面 '+z.under+' mm，体积 '+z.volume.toFixed(2)+' mm³。']),
+        ['质量计算',!local?(metal==='steel'?'钢 7.85':'铝 2.70')+' g/cm³，实心质量不等于切片用料':'']],
+      capture:local?()=>pictures(()=>captureDiagram(detail.querySelector('.rd-intro svg'),'孔边放大')):null,
+      suggestions:['孔顶余厚是怎么算的？','哪两个尺寸的基准不同？','怎样核对这个设计？']};
+ },{priority:55});
  const $=s=>modal.querySelector(s);
  const totals=()=>{
    const density=metal==='steel'?7.85:2.70;

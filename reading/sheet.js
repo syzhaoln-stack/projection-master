@@ -173,7 +173,7 @@ export function createSheet(host,pick,onFocus){
     host.dataset.single=focus;
     if(drill&&!drill.done){
       svg.setAttribute('tabindex','0');
-      svg.setAttribute('aria-label','在'+names[drill.target]+'中补出 P 点，方向键移动，按住 Shift 微调，按回车核对。');
+      svg.setAttribute('aria-label','在'+names[drill.target]+'里点出 P 的位置，方向键移动，按住 Shift 微调，按回车核对。');
     }else{
       svg.removeAttribute('tabindex');
       svg.setAttribute('aria-label',cut&&!cut.after?'拖动黄区移动切刀。黄色虚线是切刀轮廓，实心黄区是待切材料。':'第一角三视图。点图中的面或棱，查看它在实体上的位置。');

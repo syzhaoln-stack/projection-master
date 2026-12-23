@@ -35,6 +35,7 @@ export function recommend(records,n,b,total){
     entries.find(a=>a.type&&!passed(a.type))||entries.find(a=>!a.type);
 }
 
+import {registerTutor,textOf} from '../tutor/registry.js';
 export function createRecords(chapters,onPractice){
   const records=Object.create(null);
   try{
@@ -53,6 +54,12 @@ export function createRecords(chapters,onPractice){
   const d=document.createElement('dialog');
   d.id='chapter-review';
   d.setAttribute('aria-labelledby','cr-heading');
+  registerTutor(()=>{
+    if(!d.open)return;
+    return {key:'practice-review',title:'章节案例 · 练习记录',step:'选择复习任务',
+      goal:textOf(d,'.cr-next,.cr-all'),rows:[['当前章',textOf(d,'tr[aria-current] th')]],
+      suggestions:['接下来建议练什么？','怎么用 A、B 题复习？','看过演示后怎么自测？']};
+  },{priority:80});
   document.body.append(d);
   function centerCurrent(){
     if(!d.open)return;

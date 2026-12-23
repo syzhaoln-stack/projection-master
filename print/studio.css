@@ -1,9 +1,9 @@
 /* Workshop shell. The drawing desk and the print scene stay alive, but only
    the active workspace can receive input or allocate layout space. */
 html,body{max-width:100%;overflow:hidden}
-html.printing body> :not(#print-lab,#chapter-book){display:none!important}
+html.printing body> :not(#print-lab,#chapter-book,#chapter-review,#case-view,#ai-edit-panel){display:none!important}
 html:not(.printing) #print-lab{display:none!important}
-html.assembling body> :not(#pl-assembly,#chapter-book){display:none!important}
+html.assembling body> :not(#pl-assembly,#chapter-book,#chapter-review,#case-view,#ai-edit-panel){display:none!important}
 html:not(.assembling) #pl-assembly{display:none!important}
 #pl-assembly,#print-lab{
  --ink:#182a43;--sub:#52647e;--mut:#687c94;--blue:#205de0;--active:#eaf1ff;--hair:#dee5ef;

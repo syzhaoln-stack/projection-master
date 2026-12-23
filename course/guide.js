@@ -6,9 +6,9 @@ const projection=new URLSearchParams(location.search).get('film')==='projection'
 const title=projection?'选面与移刀':'从读图到装配';
 const rows=projection?window.projectionSteps:[
 {"name":"点的投影与展开","href":"?mode=lab&lesson=point","action":"拖动空间点","q":"只增加 Z 坐标，哪张图里的点不动？","opts":["主视图","左视图","俯视图"],"correct":2,"why":"俯视图由 X 和 Y 定位。高度改变时，主视图和左视图里的点一起上下移动。","hint":"先想象自己从上往下看。点竖直上升，桌面上的投影会移动吗？","start":0,"duration":8.12,"voice":["只改高度，哪两个点会动？","现在展开，正面保持不动。"],"cues":[[0,"点的投影","只改高度，哪些点会动？"],[4.12,"展开投影面","正面不动，展开水平面和侧面"]],"chapter":3,"focus":[0.36,0.45]},
-{"name":"补出侧面投影","href":"?mode=lab&lesson=point&chapter=3","action":"补点看结果","q":"确定左视图中点的高度，该对齐哪张图？","opts":["主视图","俯视图","任选一张"],"correct":0,"why":"主视图和左视图高平齐。宽度再从俯视图沿 45° 转折线传递。","hint":"俯视图提供长度和宽度。找能读出上下位置的那张图。","start":8.12,"duration":9.24,"voice":["轮到你补左视图。先从主视图带出高度，再沿四十五度线，转过来找宽度。"],"cues":[[0,"章节案例","主视图定高度，俯视图沿 45° 线传递宽度"]],"chapter":3,"focus":[0.55,0.45]},
+{"name":"补出侧面投影","href":"?mode=lab&lesson=point&chapter=3","action":"试着找位置","q":"确定左视图中点的高度，该对齐哪张图？","opts":["主视图","俯视图","任选一张"],"correct":0,"why":"主视图和左视图高平齐。宽度再从俯视图沿 45° 转折线传递。","hint":"俯视图提供长度和宽度。找能读出上下位置的那张图。","start":8.12,"duration":9.24,"voice":["轮到你补左视图。先从主视图带出高度，再沿四十五度线，转过来找宽度。"],"cues":[[0,"章节案例","主视图定高度，俯视图沿 45° 线传递宽度"]],"chapter":3,"focus":[0.55,0.45]},
 {"name":"支座的构形步骤","href":"?mode=compound&model=textbook51&stage=1&view=free","action":"分步搭支座","q":"圆筒的中心孔沿前后方向贯穿，哪张图里能看到完整的圆？","opts":["俯视图","左视图","主视图"],"correct":2,"why":"视线沿圆筒轴线看，孔口是圆。转到上面看底板孔，再比较两个方向。","hint":"圆孔正对你的时候才是圆。哪一个视向与孔轴平行？","start":17.36,"duration":13.64,"voice":["先立起一块板，再放上圆筒和肋板。每次加一个，猜猜哪张图会变。","底板孔和圆筒孔，方向一样吗？"],"cues":[[0,"支座构形","逐次加底板、立板、圆筒和肋板"],[8.41,"孔的方向","比较两个孔的轴线方向"]],"chapter":5,"focus":[0.75,0.49]},
-{"name":"自己补出 P 点","href":"?mode=compound&model=textbook51&stage=4&task=side","action":"在图上补点","q":"假设补出的 P 点高度正确、位置偏左，应该核对什么？","opts":["长对正","宽相等","高平齐"],"correct":1,"why":"左视图把宽度画在水平方向。可从俯视图经 45° 转折线核对。","hint":"想一想左视图里的横坐标代表长度还是宽度。","start":31,"duration":9.16,"voice":["藏起一个点，试着补回来。","顺着箭头调整，再核对三条线。"],"cues":[[0,"补投影点","用主视图和俯视图补出左视图的 P 点"],[3.92,"自己核对","先按箭头调整，再看三条对应关系"]],"chapter":5,"focus":[0.86,0.33]},
+{"name":"在左视图里找 P 点","href":"?mode=compound&model=textbook51&stage=4&task=side","action":"在图上找 P 点","q":"假设选出的 P 点高度正确、位置偏左，应该核对什么？","opts":["长对正","宽相等","高平齐"],"correct":1,"why":"左视图把宽度画在水平方向。可从俯视图经 45° 转折线核对。","hint":"想一想左视图里的横坐标代表长度还是宽度。","start":31,"duration":9.16,"voice":["藏起一个点，试着补回来。","顺着箭头调整，再核对三条线。"],"cues":[[0,"找 P 点","对照主视图和俯视图，在左视图里点出 P 的位置"],[3.92,"自己核对","先按箭头调整，再看三条对应关系"]],"chapter":5,"focus":[0.86,0.33]},
 {"name":"三种耳板支座","href":"?mode=explore&model=textbook13C","action":"对照三个原件","q":"假设孔径 16 mm 不变，外弧改为 R11，孔顶余厚是多少？","opts":["3 mm","5 mm","1 mm"],"correct":0,"why":"内外同心，余厚等于 11 − 16 ÷ 2 = 3 mm。换回 C 原件时，外弧是 R9。","hint":"R11 是半径，16 是直径。先把两项都换成半径。","start":40.16,"duration":17.68,"voice":["对齐底面再切换。哪个方案的孔，抬高了？","看最右边，两处都只剩一毫米。","同体积，铝比钢轻。这里算实心质量，打印用料另看切片。"],"cues":[[0,"三套原件","逐个切换方案，保持相同比例和底面"],[6.03,"核对余厚","方案 C 的孔顶余厚和孔底到板面的距离均为 1 mm"],[10.61,"比较方案","按体积和密度估算实心质量，打印用料另看切片"]],"chapter":13,"focus":[0.54,0.46]},
 {"name":"缩放会改变什么","href":"?mode=print&model=textbook13C","action":"检查尺寸依据","q":"孔随外形缩到 75%，配原来的 16 mm 销轴会怎样？","opts":["仍有间隙","刚好贴合","无法穿过"],"correct":2,"why":"孔径已缩小到 12 mm，销轴仍为 16 mm。外形能放上打印板还不够，还要复核配合。","hint":"只缩小了耳板，销轴仍是原来的尺寸。","start":57.84,"duration":11.2,"voice":["转去打印，核对原始尺寸。","缩到四分之三，孔边也只剩零点七五毫米。"],"cues":[[0,"转入打印","打开尺寸依据，核对两处余厚"],[4.78,"等比缩放","缩到 75% 后，孔径 12 mm，余厚 0.75 mm"]],"chapter":13,"focus":[0.5,0.47]},
 {"name":"设备、材料和层高","href":"?mode=print&model=textbook51","action":"选择打印机","q":"保持模型高度不变，层高从 0.20 改成 0.12 mm，几何层数怎么变？","opts":["增加","减少","不变"],"correct":0,"why":"在固定层高下，几何层数按高度除以层高向上取整。实际挤出高度还可能受首层和支撑影响。","hint":"把同一叠纸换成更薄的纸张，需要的张数怎样变化？","start":69.04,"duration":14.8,"voice":["先选手边的打印机。核对成型空间，再看它能装多大的喷嘴。","换材料先看温度。层高越小，层数越多。"],"cues":[[0,"打印准备","核对成型空间、喷嘴和温度上限"],[8.54,"材料与层高","换材料时检查温度，换层高时观察层数"]],"chapter":7,"focus":[0.78,0.42]},
@@ -137,6 +137,18 @@ function choose(n){
  $('notes').parentElement.open=false;
 }
 let latest=null;
+film.currentLesson=()=>{
+ const answer=answers.get(i),done=answer===current.correct;
+ const dt=ended?current.duration:Math.min(current.duration,Math.max(0,film.currentTime-current.start));
+ const cue=current.cues.findLast(c=>c[0]<=dt)||current.cues[0];
+ return {key:'film:'+(projection?'projection':'guide')+':'+i+':'+done,
+  title:projection?'分段演示 · 选面与移刀':'课堂导览 · 从读图到装配',
+  step:'第 '+(i+1)+' / '+rows.length+' 段 · '+current.name,goal:current.q,challenge:!done,
+  rows:[['当前片段','第 '+current.chapter+' 章 · 本段 '+dt.toFixed(1)+' / '+current.duration.toFixed(1)+' 秒'],
+    ['正在演示',cue[1]+' · '+cue[2]],['选项',current.opts.join(' / ')],
+    ['已选',answer===undefined?'未选择':current.opts[answer]],['讲评',done?current.why:'']],
+  suggestions:['这一秒在演示什么？','我该看画面里的哪个位置？',done?'这个结论怎么验证？':'给我一个提示，先别说答案']};
+};
 function tick(){
  let dt=ended?current.duration:Math.min(current.duration,Math.max(0,film.currentTime-current.start));
  const cue=current.cues.findLast(c=>c[0]<=dt)||current.cues[0];

@@ -398,12 +398,14 @@ test('多轮问答携带最近对话与当前事实；事实更新不清除有�
   respond(h, 2, '已经撤销。'); await task;
 });
 
-test('新对话与模型切换清理历史，模型切换也清理附图和旧方案', async () => {
+test('新对话与模型切换均清理历史、旧附图和旧方案', async () => {
   const h = fixture(); let task = h.start('解释当前模型'); respond(h, 0); await task;
   await upload(h, [file()]); assert.equal(h.get('images').children.length, 1);
   await h.get('clear-history').click();
-  assert.equal(h.get('conversation').hidden, true); assert.equal(h.get('images').children.length, 1);
-  task = h.start('新对话'); assert.deepEqual(h.requests[1].args.history, []); respond(h, 1); await task;
+  assert.equal(h.get('conversation').hidden, true); assert.equal(h.get('images').children.length, 0);
+  task = h.start('新对话'); assert.deepEqual(h.requests[1].args.history, []);
+  assert.deepEqual(h.requests[1].args.images, []); respond(h, 1); await task;
+  await upload(h, [file()]); assert.equal(h.get('images').children.length, 1);
   h.context = { ...makeContext(), targetId: 'model-b:1', conversationId: 'explore:model-b', label: '模型 B' };
   h.assistant.refresh();
   assert.equal(h.get('conversation').hidden, true); assert.equal(h.get('images').children.length, 0);

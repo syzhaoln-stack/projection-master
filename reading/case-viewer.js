@@ -9,6 +9,11 @@ import {createSheet} from './sheet.js';
 import './desk.css';
 import './case-viewer.css';
 
+import {registerTutor,textOf} from '../tutor/registry.js';
+import {projection,viewName} from '../tutor/context.js';
+import {readingPictures} from '../tutor/pictures.js';
+import {faceRows} from './tutor.js';
+
 export function caseViewer(){
  const dialog=document.createElement('dialog');
  dialog.id='case-view';
@@ -35,6 +40,15 @@ export function caseViewer(){
    </footer>`;
  document.body.append(dialog);
  let scene,sheet,book,samples=[],state={},ticket=0;
+ registerTutor(()=>{
+   if(!dialog.open)return;
+   const step=textOf(dialog,'header small');
+   return {key:'case:'+step,title:textOf(dialog,'#cv-title'),step,selection:state.surface?.name,projection,
+     goal:state.source?textOf(dialog,'footer p'):'正在准备三视图',
+     rows:[['当前视图',viewName(state.focus || 'all')],...faceRows(state.surface)],
+     capture:state.source?()=>readingPictures(scene,dialog):null,
+     suggestions:['这个面在三张图上怎么找？','为什么投影形状不同？','如何用这个实体核对原题？']};
+ },{priority:85});
  function paper(){
    $('[data-r=all]').hidden=!state.focus;
    sheet.refresh(state);
