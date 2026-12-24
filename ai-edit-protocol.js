@@ -296,7 +296,7 @@ export function resolveAiProxyEndpoints(value = AI_PROXY_URL) {
 }
 
 /** Readiness is a separate, free health request; a successful HTTP page is not readiness. */
-export async function requestAiServiceStatus({ proxyUrl = AI_PROXY_URL, signal, fetchImpl = globalThis.fetch } = {}) {
+export async function requestAiServiceStatus({ proxyUrl = AI_PROXY_URL, signal, hasBackup = false, fetchImpl = globalThis.fetch } = {}) {
   const { status: endpoint } = resolveAiProxyEndpoints(proxyUrl);
   if (typeof fetchImpl !== 'function') return { ready: false, state: 'unavailable' };
   const controller = new AbortController();
@@ -313,7 +313,8 @@ export async function requestAiServiceStatus({ proxyUrl = AI_PROXY_URL, signal, 
       try {
         const response = await fetchImpl(endpoint, { method: 'GET', credentials: 'omit', cache: 'no-store',
           redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal });
-        if (!response?.ok) return { ready: false, state: response?.status === 404 ? 'unconfigured' : 'unavailable' };
+        // A missing Pages route says nothing about the underlying Worker.
+        if (!response?.ok) return { ready: false, state: response?.status === 404 && !hasBackup ? 'unconfigured' : 'unavailable' };
         const result = await response.json();
         return result?.ready === true ? { ready: true, state: 'ready' }
           : { ready: false, state: result?.ready === false && result.state !== 'unavailable' ? 'unconfigured' : 'unavailable' };

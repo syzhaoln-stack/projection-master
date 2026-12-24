@@ -28,13 +28,19 @@ export function extractApiKey(content) {
 }
 
 export function localWorkerConfig(source) {
+  // Local classroom origins do not belong in the deployed Worker configuration.
+  const vars = { ...source.vars };
+  if (vars.AI_ALLOWED_ORIGINS) {
+    vars.AI_ALLOWED_ORIGINS = [...new Set([...vars.AI_ALLOWED_ORIGINS.split(','),
+      'http://127.0.0.1:5186', 'http://localhost:5186'])].join(',');
+  }
   return {
     name: source.name,
     main: resolve(ROOT, source.main),
     compatibility_date: source.compatibility_date,
     compatibility_flags: source.compatibility_flags,
     observability: { enabled: false },
-    vars: { ...source.vars },
+    vars,
     durable_objects: source.durable_objects,
     migrations: source.migrations
   };

@@ -20,6 +20,14 @@ test('key parsing accepts one explicit official token without echoing ambiguous 
   }
 });
 
+test('the local launcher adds loopback origins without changing production origins or limits', () => {
+  const source = { main: './worker/index.ts', vars: { AI_ALLOWED_ORIGINS: origin, AI_GLOBAL_PER_DAY: '100' } };
+  const result = localWorkerConfig(source);
+  assert.equal(source.vars.AI_ALLOWED_ORIGINS, origin);
+  assert.deepEqual(result.vars.AI_ALLOWED_ORIGINS.split(','), [origin, 'http://127.0.0.1:5186', 'http://localhost:5186']);
+  assert.equal(result.vars.AI_GLOBAL_PER_DAY, '100');
+});
+
 test('local config preserves the existing quota binding and limits while excluding assets and deployment metadata', () => {
   const source = { name: 'sample', main: './worker/index.ts', compatibility_date: '2026-05-22', compatibility_flags: ['nodejs_compat'],
     vars: { AI_GLOBAL_PER_DAY: '300' }, durable_objects: { bindings: [{ name: 'AI_QUOTA', class_name: 'AiQuota' }] },

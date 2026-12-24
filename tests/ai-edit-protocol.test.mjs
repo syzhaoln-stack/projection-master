@@ -124,6 +124,10 @@ test('health checks require a strict ready boolean and never post questions or c
     assert.deepEqual(result, expected);
   }
   assert.deepEqual(await requestAiServiceStatus({ fetchImpl: async () => ({ ok: false, status: 404 }) }), { ready: false, state: 'unconfigured' });
+  assert.deepEqual(await requestAiServiceStatus({ hasBackup: true, fetchImpl: async () => ({ ok: false, status: 404 }) }),
+    { ready: false, state: 'unavailable' });
+  assert.deepEqual(await requestAiServiceStatus({ hasBackup: true, fetchImpl: async () => response({ ready: false, state: 'unconfigured' }) }),
+    { ready: false, state: 'unconfigured' });
   for (const fetchImpl of [async () => ({ ok: false, status: 503 }), async () => { throw new Error(PRIVATE_RESPONSE); },
     async () => ({ ok: true, json: async () => { throw new Error('HTML page is not service status'); } })]) {
     assert.deepEqual(await requestAiServiceStatus({ fetchImpl }), { ready: false, state: 'unavailable' });

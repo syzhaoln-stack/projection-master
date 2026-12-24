@@ -156,6 +156,7 @@ export function mountTutor(mount) {
     closed(){source=null;}
   };
   const assistant=createAiModelAssistant({classroom,sharedByDefault:AI_SHARED_DEFAULT,
+    backupUrl:AI_SHARED_DEFAULT ? import.meta.env?.VITE_AI_BACKUP_URL : undefined,
     getContext:()=>lessonContext(read()),
     applyPlan:(...args)=>read().applyPlan?.(...args),
     captureImages:async()=> {

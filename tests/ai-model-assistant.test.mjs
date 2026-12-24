@@ -128,7 +128,8 @@ function fixture(options = {}) {
     serviceRequests.push(args);
     return options.checkService ? options.checkService(args) : Promise.resolve({ ready: true, state: 'ready' });
   };
-  const assistant = dom.create({ getContext: () => context, applyPlan, requestPlan, checkService, captureImages: options.captureImages || null });
+  const assistant = dom.create({ getContext: () => context, applyPlan, requestPlan, checkService,
+    backupUrl: options.backupUrl, captureImages: options.captureImages || null });
   const panel = dom.document.getElementById('ai-edit-panel');
   const get = name => panel.querySelector(`[data-ai="${name}"]`);
   const key = panel.querySelector('#ai-edit-key');
@@ -620,6 +621,44 @@ test('一次 503 不锁死提问，不自动重发，文字重试保留步骤和
   assert.equal(h.get('messages').children.length, 4);
   assert.equal(h.instruction.value, '');
   assert.deepEqual(h.storageCalls, []);
+});
+
+test('只对健康检查尝试备用入口，主入口故障时仍只发送一个问题', async () => {
+  const backupUrl = 'https://approved.example';
+  let checks = 0;
+  const h = fixture({ backupUrl, checkService: async ({ signal, proxyUrl }) => {
+    checks++;
+    if (checks === 1) throw new Error('offline');
+    if (proxyUrl === backupUrl) return { ready:true, proxyUrl:'https://untrusted.invalid' };
+    return new Promise(resolve => signal.addEventListener('abort', () => resolve({ ready:false })));
+  } });
+  await h.useShared();
+  assert.equal(checks, 3); assert.equal(h.requests.length, 0);
+  assert.equal(h.serviceRequests[1].signal.aborted, true);
+  h.instruction.value = '怎样核对三视图？';
+  const ask = h.get('generate').click(); assert.equal(h.requests[0].args.proxyUrl, backupUrl);
+  assert.equal('apiKey' in h.requests[0].args, false);
+  h.requests[0].reject(new AIEditError('NETWORK_ERROR')); await ask;
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.instruction.value, '怎样核对三视图？');
+  await h.useOwnKey();
+  const personal = h.start();
+  assert.equal('proxyUrl' in h.requests[1].args, false);
+  respond(h, 1); await personal;
+});
+
+test('正常或明确未配置时不访问备用地址，地址不能由状态接口指定', async () => {
+  for (const ready of [true,false]) {
+    const h = fixture({ backupUrl: 'https://approved.example', checkService: async () => ({
+      ready, state:ready ? 'ready' : 'unconfigured', proxyUrl:'https://untrusted.invalid'
+    }) });
+    await h.useShared(); assert.equal(h.serviceRequests.length, 1);
+    if (!ready) { assert.equal(h.get('generate').disabled, true); continue; }
+    h.instruction.value = '解释模型';
+    const ask = h.get('generate').click();
+    assert.equal('proxyUrl' in h.requests[0].args, false);
+    respond(h, 0); await ask;
+  }
 });
 
 test('账户错误先提供免费重连操作，避免重复发送消耗额度', async () => {

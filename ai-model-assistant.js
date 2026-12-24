@@ -3,7 +3,7 @@ import './ai-model-assistant.css';
 
 // Conversation is flexible. Only validated, reviewable changes reach the model.
 // No response is evaluated as code or inserted as HTML.
-export function createAiModelAssistant({ getContext, applyPlan, captureImages = null, requestPlan = requestEditPlan, checkService = requestAiServiceStatus, sharedByDefault = false, classroom = null }) {
+export function createAiModelAssistant({ getContext, applyPlan, captureImages = null, requestPlan = requestEditPlan, checkService = requestAiServiceStatus, sharedByDefault = false, backupUrl, classroom = null }) {
   const launcher = document.createElement('button');
   launcher.id = 'ai-edit-launcher';
   launcher.type = 'button';
@@ -59,7 +59,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
   let plan = null, planKey = null, pending = null, undo = null, timer = null, applying = false;
   let conversationId = null, history = [], uploaded = [], viewImages = [];
   let imageVersion = 0, previewing = false, uploading = false;
-  let serviceState = 'idle', serviceCheck = null;
+  let serviceState = 'idle', serviceCheck = null, activeProxy;
   let retry = null, quotaUntil = 0, quotaDay = false;
   const inputs = new Map();
   const staleMessage = '模型或参数已变化，请重新生成修改方案。';
@@ -110,17 +110,30 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     const request = { controller: new AbortController(), promise: null };
     serviceCheck = request; serviceState = 'checking'; renderConnection(); updateButtons();
     request.promise = (async () => {
-      let result;
-      // A transient connection failure may be checked once more. These are
-      // anonymous GETs only. A chat POST is never replayed without a click.
-      for (let attempt = 0; attempt < (classroom ? 2 : 1); attempt++) {
-        try { result = await checkService({ signal: request.controller.signal }); }
-        catch { result = { ready: false, state: 'unavailable' }; }
-        if (result?.ready === true || result?.state === 'unconfigured'
-          || serviceCheck !== request || request.controller.signal.aborted) break;
+      const signal = request.controller.signal;
+      const probe = async proxyUrl => {
+        try {
+          const result = await checkService({ signal, hasBackup: Boolean(backupUrl), ...(proxyUrl && { proxyUrl }) });
+          // A status response must never be able to redirect a user's chat.
+          return { ready: result?.ready === true, state: result?.state, proxyUrl };
+        } catch { return { ready: false, state: 'unavailable', proxyUrl }; }
+      };
+      let result = await probe();
+      if (serviceCheck !== request || signal.aborted) return;
+      if (!result.ready && result.state !== 'unconfigured' && (classroom || backupUrl)) {
+        // Only anonymous GETs may race. Use the first healthy endpoint for the
+        // whole turn, and never retry or reroute a POST in the background.
+        const primary = probe();
+        if (backupUrl) {
+          const backup = probe(backupUrl);
+          const first = await Promise.race([primary, backup]);
+          result = first.ready ? first : await (first.proxyUrl ? primary : backup);
+        } else result = await primary;
       }
-      if (serviceCheck !== request || request.controller.signal.aborted) return;
-      serviceState = result?.ready === true ? 'ready' : result?.state === 'unconfigured' ? 'unconfigured' : 'unavailable';
+      if (serviceCheck !== request || signal.aborted) return;
+      activeProxy = result.ready ? result.proxyUrl : undefined;
+      serviceState = result.ready ? 'ready' : result.state === 'unconfigured' ? 'unconfigured' : 'unavailable';
+      if (backupUrl) request.controller.abort();
       serviceCheck = null; renderConnection();
       if (serviceState !== 'ready') status(connectionMessage(), true);
       updateButtons();
@@ -301,7 +314,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
         viewImages = currentViews; renderImages(); images.unshift(...currentViews);
       }
       status(images.length ? `正在结合模型资料和 ${images.length} 张图片回答…` : '正在结合模型资料回答…');
-      const candidate = await requestPlan({ mode: own ? 'direct' : 'shared', ...(own ? { apiKey: credential } : {}), instruction: question, context: captured,
+      const candidate = await requestPlan({ mode: own ? 'direct' : 'shared', ...(own ? { apiKey: credential } : activeProxy ? { proxyUrl: activeProxy } : {}), instruction: question, context: captured,
         history: history.map(item => ({ ...item })), images, signal: controller.signal });
       if (pending !== controller || controller.signal.aborted) return;
       const checked = showPlan(candidate, captured);

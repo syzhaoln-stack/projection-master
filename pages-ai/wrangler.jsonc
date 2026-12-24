@@ -1,0 +1,6 @@
+{
+  "name": "projection-master-classroom-ai",
+  "compatibility_date": "2026-05-22",
+  "pages_build_output_dir": "./public",
+  "services": [{ "binding": "CLASSROOM_AI", "service": "projection-master-ai" }]
+}

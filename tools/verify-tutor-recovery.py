@@ -11,6 +11,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--base', required=True)
 parser.add_argument('--channel', default='chrome')
 parser.add_argument('--screens', type=Path)
+parser.add_argument('--dual', action='store_true', help='Test the Pages and Workers endpoints together')
 args = parser.parse_args()
 if args.screens:
     args.screens.mkdir(parents=True, exist_ok=True)
@@ -21,7 +22,8 @@ def verify(browser, width, height):
                             locale='zh-CN', service_workers='block')
     page.set_default_timeout(15000)
     checks, calls, errors = [], [], []
-    health = ['offline', 'offline', 'ready']
+    online = False
+    use_backup = args.dual and width in (390, 740)
     replies = [(503, ''), (200, ''), (503, 'BUSY'), (429, 'MINUTE_LIMIT'), (200, '')]
     page.on('pageerror', lambda exc: errors.append(str(exc)[:140]))
 
@@ -46,12 +48,16 @@ def verify(browser, width, height):
             route.fulfill(status=204, headers=headers)
         elif request.method == 'GET':
             checks.append(request.url)
-            state = health.pop(0) if health else 'ready'
-            if state == 'offline':
+            if online and use_backup and width == 740 and '.pages.dev/' in request.url:
+                route.fulfill(status=404, headers=headers)
+            elif not online or (use_backup and '.pages.dev/' in request.url):
                 route.abort()
             else:
-                route.fulfill(json={'ready': state == 'ready', 'state': state}, headers=headers)
+                route.fulfill(json={'ready': True, 'proxyUrl': 'https://unexpected.invalid'}, headers=headers)
         else:
+            if args.dual:
+                expected = '.workers.dev/' if use_backup else '.pages.dev/'
+                assert expected in request.url
             body = request.post_data_json['messages']
             content = body[-1]['content']
             current = json.loads(content[0]['text'] if isinstance(content, list) else content)
@@ -92,7 +98,10 @@ def verify(browser, width, height):
     expect(panel).to_have_attribute('data-service', 'unavailable', timeout=25000)
     expect(el('retry-service')).to_be_visible()
     expect(go).to_be_hidden()
-    assert len(checks) == 2 and not calls
+    assert len(checks) == (3 if args.dual else 2) and not calls
+    if args.dual:
+        assert '.pages.dev/' in checks[0] and any('.workers.dev/' in url for url in checks)
+    before = len(checks)
     ask.fill('请解释这个面')
     ask.press('Control+Enter')
     expect(el('status')).to_contain_text('重新连接')
@@ -101,10 +110,11 @@ def verify(browser, width, height):
     el('local-hint').click()
     expect(panel.locator('.tutor-facts')).to_have_attribute('open', '')
     expect(panel.locator('.tutor-facts')).to_contain_text('肋板')
+    online = True
     el('retry-service').click()
     expect(go).to_be_enabled()
     expect(el('status')).to_be_empty()
-    assert len(checks) == 3 and not calls
+    assert len(checks) == before + (3 if use_backup else 1) and not calls
     assert not panel.locator('.tutor-facts').evaluate('(el) => el.open')
     expect(ask).to_be_in_viewport()
     go.click()

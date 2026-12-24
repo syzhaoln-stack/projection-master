@@ -254,7 +254,8 @@ test('deployment config uses persistent SQLite quota without a client-side secre
   const config = JSON.parse(await readFile(new URL('../wrangler.ai.jsonc', import.meta.url), 'utf8'));
   assert.equal(config.main, './worker/index.ts'); assert.deepEqual(config.migrations[0].new_sqlite_classes, ['AiQuota']);
   assert.deepEqual(config.durable_objects.bindings, [{ name: 'AI_QUOTA', class_name: 'AiQuota' }]);
-  assert.deepEqual(config.vars.AI_ALLOWED_ORIGINS.split(','), [SITE, 'http://127.0.0.1:5186', 'http://localhost:5186']);
+  assert.equal(config.vars.AI_ALLOWED_ORIGINS, SITE);
+  assert.deepEqual(quotaLimits(config.vars), { perMinute: 3, perDay: 20, globalPerDay: 100 });
   assert.equal(config.vars.DEEPSEEK_API_KEY, undefined);
   assert.equal(config.observability.enabled, false);
   const ignore = await readFile(new URL('../.gitignore', import.meta.url), 'utf8');
