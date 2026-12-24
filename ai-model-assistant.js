@@ -23,7 +23,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
         <div data-ai="own-key-fields"><label for="ai-edit-key">DeepSeek 官方 API 密钥</label><input id="ai-edit-key" type="password" autocomplete="off" spellcheck="false" placeholder="请输入您收到的 DeepSeek API 密钥" maxlength="256">
         <p>密钥仅保存在本页内存中，刷新后清除。发送时，问题、最近对话、模型资料和所附图片直接发给 DeepSeek。</p>
         <button type="button" data-ai="clear-key">清除密钥</button></div>
-        <div class="ai-edit-service" data-ai="service" hidden><strong data-ai="service-status" role="status"></strong><p data-ai="service-note"></p><button type="button" data-ai="retry-service">重新检查服务</button></div>
+        <div class="ai-edit-service" data-ai="service" hidden><strong data-ai="service-status" role="status"></strong><p data-ai="service-note"></p><button type="button" data-ai="retry-service">重新连接</button></div>
         <details class="ai-edit-service-options"><summary>连接设置</summary>
           <label class="ai-edit-check"><input type="checkbox" data-ai="use-shared-service">使用站点共享 AI 服务</label>
         </details>
@@ -38,7 +38,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
         <p class="ai-edit-hint">可附 2 张图片，每张不超过 6 MB。发送时重新截取当前视图，不包含密钥设置。</p>
         <div class="ai-edit-images" data-ai="images"></div>
       </div>
-      <div class="ai-edit-request-row"><button type="button" data-ai="generate" class="ai-edit-primary">发送给 AI</button><button type="button" data-ai="cancel" hidden>取消</button></div>
+      <div class="ai-edit-request-row"><button type="button" data-ai="generate" class="ai-edit-primary">发送给 AI</button><button type="button" data-ai="retry-text" hidden title="保留问题、步骤和近期对话，取消所有附图并发送">仅发文字</button><button type="button" data-ai="cancel" hidden>取消</button></div>
       <p class="ai-edit-hint">可以先讨论，再决定是否应用修改。</p>
       <details class="ai-edit-manual" data-ai="manual"><summary>查看参数 / 手动调整</summary><div data-ai="parameters"></div><button type="button" data-ai="manual-preview">预览参数修改</button></details>
       <section class="ai-edit-plan" data-ai="plan" hidden aria-label="待应用的修改方案"><h3>核对修改</h3><p data-ai="summary"></p><table><thead><tr><th>参数</th><th>当前</th><th>修改后</th></tr></thead><tbody data-ai="changes"></tbody></table><button type="button" data-ai="apply" class="ai-edit-primary">应用到模型并重绘</button></section>
@@ -60,6 +60,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
   let conversationId = null, history = [], uploaded = [], viewImages = [];
   let imageVersion = 0, previewing = false, uploading = false;
   let serviceState = 'idle', serviceCheck = null;
+  let retry = null, quotaUntil = 0, quotaDay = false;
   const inputs = new Map();
   const staleMessage = '模型或参数已变化，请重新生成修改方案。';
   const staleError = new Error(staleMessage);
@@ -81,6 +82,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
   const safeMessage = (error, fallback) => error === staleError ? staleMessage
     : error instanceof AIEditError ? new AIEditError(error.code).message : fallback;
   const status = (message, error = false) => {
+    retry = null;
     el('status').textContent = message;
     el('status').classList.toggle('is-error', error);
   };
@@ -92,28 +94,43 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     el('service-status').textContent = own ? ''
       : serviceState === 'ready' ? '共享 AI 服务已启用'
         : serviceState === 'checking' ? '正在检查共享 AI 服务…'
-          : serviceState === 'unconfigured' ? '共享 AI 服务尚未启用' : '共享 AI 服务暂时无法连接';
+          : serviceState === 'account' ? '站点的 AI 账户暂时不可用'
+            : serviceState === 'unconfigured' ? '本站尚未启用共享 AI' : '暂时无法连接共享 AI';
     el('service-note').textContent = own ? ''
       : serviceState === 'ready' ? '无需填写密钥。点击发送后，问题、最近对话、模型资料和所附图片由网站服务转发给 DeepSeek。'
         : serviceState === 'checking' ? '正在确认服务状态，尚未发送问题或图片。'
-          : '请检查网络后重试。也可以在“连接设置”里取消共享，使用个人 API。';
-    el('retry-service').hidden = own || serviceState === 'ready';
+          : ['unconfigured', 'account'].includes(serviceState) ? '请联系网站维护者。' : '请检查网络后重新连接。';
+    el('retry-service').hidden = own || !['unavailable', 'unconfigured', 'account'].includes(serviceState);
     el('retry-service').disabled = serviceState === 'checking';
     classroom?.connection(own ? 'personal' : serviceState);
   }
   async function refreshService() {
     if (serviceCheck) return serviceCheck.promise;
+    if (['unavailable', 'unconfigured', 'account'].includes(serviceState)) status('');
     const request = { controller: new AbortController(), promise: null };
     serviceCheck = request; serviceState = 'checking'; renderConnection(); updateButtons();
     request.promise = (async () => {
       let result;
-      try { result = await checkService({ signal: request.controller.signal }); }
-      catch { result = { ready: false, state: 'unavailable' }; }
+      // A transient connection failure may be checked once more. These are
+      // anonymous GETs only. A chat POST is never replayed without a click.
+      for (let attempt = 0; attempt < (classroom ? 2 : 1); attempt++) {
+        try { result = await checkService({ signal: request.controller.signal }); }
+        catch { result = { ready: false, state: 'unavailable' }; }
+        if (result?.ready === true || result?.state === 'unconfigured'
+          || serviceCheck !== request || request.controller.signal.aborted) break;
+      }
       if (serviceCheck !== request || request.controller.signal.aborted) return;
       serviceState = result?.ready === true ? 'ready' : result?.state === 'unconfigured' ? 'unconfigured' : 'unavailable';
-      serviceCheck = null; renderConnection(); updateButtons();
+      serviceCheck = null; renderConnection();
+      if (serviceState !== 'ready') status(connectionMessage(), true);
+      updateButtons();
     })();
     return request.promise;
+  }
+  function connectionMessage() {
+    if (serviceState === 'account') return new AIEditError('SHARED_ACCOUNT').message;
+    return serviceState === 'unconfigured' ? new AIEditError('SHARED_UNCONFIGURED').message
+      : '暂时无法连接共享 AI。请检查网络后点“重新连接”。';
   }
   function renderConversation() {
     el('messages').replaceChildren(); el('conversation').hidden = !history.length;
@@ -139,7 +156,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
       if (index >= viewImages.length) {
         const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '移除';
         remove.setAttribute('aria-label', `移除${item.label}`);
-        remove.addEventListener('click', () => { if (pending || uploading) return; uploaded = uploaded.filter(image => image !== item); renderImages(); });
+        remove.addEventListener('click', () => { if (pending || uploading) return; uploaded = uploaded.filter(image => image !== item); resetRetry(); renderImages(); });
         card.append(remove);
       }
       el('images').append(card);
@@ -153,6 +170,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     const next = snapshot(getContext());
     const nextKey = signature(next);
     if (initialized && nextKey === contextKey) { context = next; updateButtons(); return false; }
+    if (retry) status('');
     if (pending || plan) status(staleMessage);
     if (pending) { pending.abort(); pending = null; }
     discardPlan();
@@ -192,20 +210,36 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
         : ['解释当前零件的孔槽', '讲解长对正、高平齐、宽相等', '怎样从三视图核对内部结构？'];
     for (const text of next ? next.lesson?.suggestions || suggestions : []) {
       const button = document.createElement('button'); button.type = 'button'; button.textContent = text;
-      button.addEventListener('click', () => { instruction.value = text; instruction.focus(); }); el('suggestions').append(button);
+      button.addEventListener('click', () => { instruction.value = text; resetRetry(); instruction.focus(); }); el('suggestions').append(button);
     }
     updateButtons();
     return true;
   }
+  function resetRetry() {
+    if (retry) { status(''); updateButtons(); }
+  }
   function updateButtons() {
     const ready = Boolean(context), editable = Boolean(context?.parameters?.length);
     const busy = Boolean(pending) || applying || previewing || uploading;
-    el('generate').disabled = !ready || busy || (!usesOwnKey() && serviceState !== 'ready');
+    const shared = !usesOwnKey();
+    const remaining = shared ? Math.max(0, Math.ceil((quotaUntil - Date.now()) / 1000)) : 0;
+    if (shared && quotaUntil && !remaining) {
+      quotaUntil = 0;
+      if (retry?.quota) status('现在可以重新发送。');
+    }
+    const blocked = shared && serviceState !== 'ready';
+    el('generate').disabled = !ready || busy || blocked || remaining > 0;
+    el('generate').hidden = Boolean(classroom && !el('retry-service').hidden);
+    el('retry-text').hidden = !retry?.offerText || el('generate').disabled;
+    el('retry-text').disabled = el('retry-text').hidden;
     el('manual').hidden = !editable;
     el('manual-preview').disabled = !editable || busy;
     el('apply').disabled = !editable || busy || planKey !== contextKey || !plan?.changes.length;
     el('cancel').hidden = !pending;
-    el('generate').textContent = pending ? '正在回答…' : '发送给 AI';
+    el('generate').textContent = pending ? '正在回答…'
+      : blocked && serviceState === 'checking' ? '正在连接…'
+      : remaining ? (quotaDay ? new Date(quotaUntil).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) + ' 恢复额度' : remaining + ' 秒后可发送')
+      : retry && instruction.value.trim() === retry.question ? '重新发送' : '发送给 AI';
     el('undo').disabled = !undo || undo.contextKey !== contextKey || busy;
     if (classroom) el('undo').hidden = !undo;
     el('preview-images').disabled = !ready || busy || !captureImages || !el('include-views').checked;
@@ -234,21 +268,33 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     status(plan.changes.length ? '修改方案已就绪，实体尚未改变。核对后点击应用，也可以继续讨论。' : '可以继续追问。');
     return plan;
   }
-  async function generate() {
+  async function generate(textOnly = false) {
     refresh();
     if (!context || pending || applying || previewing || uploading) return;
     const own = usesOwnKey();
-    if (!own && serviceState !== 'ready') { status(new AIEditError('SHARED_UNAVAILABLE').message, true); return; }
+    if (!own && serviceState !== 'ready') {
+      if (serviceState !== 'checking') status(connectionMessage(), true);
+      return;
+    }
+    if (!own && Date.now() < quotaUntil) return;
+    if (textOnly && !retry?.offerText) return;
     if (own && !keyInput.value.trim()) {
       keyInput.focus(); status('请先输入 DeepSeek 官方 API 密钥。', true); return;
     }
     if (!instruction.value.trim()) { instruction.focus(); status('请先输入问题或选择下方的示例。', true); return; }
     const captured = context, question = instruction.value.trim(), credential = own ? keyInput.value.trim() : undefined;
     const controller = new AbortController(); pending = controller;
-    discardPlan(); updateButtons(); status('正在准备模型资料…');
+    // Text-only is explicit and applies to both screenshots and file uploads.
+    // Keep the drawer consistent so the next turn cannot silently reattach them.
+    if (textOnly) {
+      el('include-views').checked = false;
+      viewImages = []; uploaded = []; renderImages();
+    }
+    const withViews = el('include-views').checked && captureImages && (!classroom || captured.lesson?.canCapture);
+    const images = [...uploaded];
+    discardPlan(); status('正在准备模型资料…'); updateButtons();
     try {
-      const images = [...uploaded];
-      if (el('include-views').checked && captureImages && (!classroom || captured.lesson?.canCapture)) {
+      if (withViews) {
         const currentViews = await captureImages();
         if (pending !== controller || controller.signal.aborted) return;
         if (signature(getContext()) !== signature(captured)) throw staleError;
@@ -263,10 +309,22 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
       if (instruction.value.trim() === question) instruction.value = '';
       if (classroom) el('messages').lastElementChild?.scrollIntoView({block:'start'});
     } catch (error) {
-      if (pending === controller && !own && error instanceof AIEditError && error.code === 'SHARED_UNAVAILABLE') {
-        serviceState = 'unavailable'; renderConnection();
+      if (pending !== controller) return;
+      const code = error instanceof AIEditError ? error.code : '';
+      status(safeMessage(error, '这次未能完成回答，请稍后再试。'), true);
+      if (!own && ['SHARED_UNCONFIGURED', 'SHARED_ACCOUNT'].includes(code)) {
+        serviceState = code === 'SHARED_ACCOUNT' ? 'account' : 'unconfigured'; renderConnection();
+      } else if (!own && error !== staleError && code !== 'ABORTED') {
+        if (['SHARED_DAY_LIMIT', 'SHARED_MINUTE_LIMIT'].includes(code)) {
+          const seconds = new AIEditError(code, error.retryAfter).retryAfter;
+          if (seconds) { quotaUntil = Date.now() + seconds * 1000; quotaDay = code === 'SHARED_DAY_LIMIT'; }
+        }
+        const offerText = (images.length > 0 || withViews) && [
+          '', 'SHARED_UNAVAILABLE', 'SHARED_INPUT', 'SHARED_SIZE', 'SHARED_INCOMPLETE', 'TIMEOUT',
+          'INVALID_IMAGES', 'INVALID_RESPONSE', 'NETWORK_ERROR', 'SERVER_ERROR', 'REQUEST_REJECTED'
+        ].includes(code);
+        retry = { question, offerText, quota: quotaUntil > Date.now() };
       }
-      if (pending === controller) status(safeMessage(error, '未能完成回答，请稍后再试；也可取消附图后重试。'), true);
     } finally {
       if (pending === controller) pending = null;
       refresh(); updateButtons();
@@ -277,6 +335,9 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     if (classroom && panel.open) panel.close();
     panel.hidden = true; launcher.setAttribute('aria-expanded', 'false');
     if (timer) clearInterval(timer); timer = null;
+    if (serviceCheck) {
+      serviceCheck.controller.abort(); serviceCheck = null; serviceState = 'idle';
+    }
     imageVersion++; previewing = false; uploading = false; cancel('');
     if (classroom) { viewImages = []; renderImages(); classroom.closed(); }
     (opener?.isConnected === false ? launcher : opener).focus({preventScroll:true});
@@ -306,9 +367,14 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
     // Space on drawer buttons must not also trigger the model unfold shortcut.
     event.stopPropagation();
     if (event.key === 'Escape') { event.preventDefault(); close(); }
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); generate(); }
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      if (event.target === instruction && !event.isComposing && !event.repeat) return generate();
+    }
   });
-  el('generate').addEventListener('click', generate);
+  instruction.addEventListener('input', resetRetry);
+  el('generate').addEventListener('click', () => generate());
+  el('retry-text').addEventListener('click', () => generate(true));
   el('cancel').addEventListener('click', () => cancel());
   el('retry-service').addEventListener('click', refreshService);
   function clearConversation() {
@@ -327,7 +393,7 @@ export function createAiModelAssistant({ getContext, applyPlan, captureImages = 
   el('clear-history').addEventListener('click', () => {
     clearConversation(); status('已清空对话和附件，保留当前步骤。'); instruction.focus();
   });
-  el('include-views').addEventListener('change', () => { if (!el('include-views').checked) { viewImages = []; renderImages(); } updateButtons(); });
+  el('include-views').addEventListener('change', () => { resetRetry(); if (!el('include-views').checked) { viewImages = []; renderImages(); } updateButtons(); });
   el('preview-images').addEventListener('click', async () => {
     refresh(); if (!context || !captureImages || pending || previewing || uploading) return;
     const expected = contextKey, version = ++imageVersion; previewing = true; updateButtons();

@@ -175,6 +175,50 @@ test('failed upstream attempts consume quota and upstream error text never leaks
   assert.equal((await f.handle(request(), f.env)).status, 429); assert.equal(count, 3);
 });
 
+test('recovery hints expose only coarse error categories and cannot relay provider headers', async () => {
+  for (const [status, expected] of [[401,'ACCOUNT'], [402,'ACCOUNT'], [403,'ACCOUNT'], [429,'BUSY'],
+    [503,'BUSY'], [400,'INPUT'], [422,'INPUT'], [413,'INPUT'], [408,'TIMEOUT'], [502,'UPSTREAM']]) {
+    const f = fixture({}, async () => new Response(TEST_KEY, { status,
+      headers: { 'X-Tutor-Error': TEST_KEY, 'Retry-After': '1000', 'X-Credential': TEST_KEY } }));
+    const result = await f.handle(request(), f.env);
+    assert.equal(result.status, 503);
+    assert.equal(result.headers.get('X-Tutor-Error'), expected);
+    assert.match(result.headers.get('Access-Control-Expose-Headers'), /X-Tutor-Error/);
+    assert.equal(result.headers.has('Retry-After'), false);
+    assert.ok(!JSON.stringify([...result.headers]).includes(TEST_KEY));
+    assert.ok(!(await result.text()).includes(TEST_KEY));
+  }
+  const empty = fixture({}, async () => upstream('   '));
+  assert.equal((await empty.handle(request(), empty.env)).headers.get('X-Tutor-Error'), 'INCOMPLETE');
+});
+
+test('a quota store outage is distinct from missing configuration and never forwards an unreserved chat', async () => {
+  const f = fixture();
+  const check = () => f.handle(new Request(`${WORKER}/api/ai/status`), f.env).then(r => r.json());
+  f.storage.fail = true;
+  assert.equal((await check()).state, 'unavailable');
+  assert.equal((await f.handle(request(), f.env)).headers.get('X-Tutor-Error'), 'CHECK_FAILED');
+  delete f.env.DEEPSEEK_API_KEY;
+  assert.equal((await check()).state, 'unconfigured');
+  assert.equal((await f.handle(request(), f.env)).headers.get('X-Tutor-Error'), 'UNCONFIGURED');
+  assert.equal(f.calls.length, 0);
+});
+
+test('rate limit hints distinguish minute and day without exposing identifiers or counters', async () => {
+  const f = fixture({ AI_IP_PER_MINUTE: '1', AI_IP_PER_DAY: '2' });
+  assert.equal((await f.handle(request(), f.env)).status, 200);
+  const minute = await f.handle(request(), f.env);
+  assert.equal(minute.headers.get('X-Tutor-Error'), 'MINUTE_LIMIT');
+  assert.equal(minute.headers.get('Retry-After'), '55');
+  assert.match(minute.headers.get('Access-Control-Expose-Headers'), /Retry-After/);
+  f.advance(60000);
+  assert.equal((await f.handle(request(), f.env)).status, 200);
+  const day = await f.handle(request(), f.env);
+  assert.equal(day.headers.get('X-Tutor-Error'), 'DAY_LIMIT');
+  assert.ok(Number(day.headers.get('Retry-After')) > 60);
+  assert.equal(f.calls.length, 2);
+});
+
 test('invalid, truncated, oversized or secret-bearing completions are never returned', async () => {
   const responses = [
     () => new Response(null, { status: 302, headers: { Location: 'https://evil.example' } }),

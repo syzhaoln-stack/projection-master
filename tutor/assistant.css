@@ -66,6 +66,11 @@ html body #ai-edit-panel.tutor-panel{
 #ai-edit-panel.tutor-panel .tutor-notice{border-top:1px solid #e3ebf5;margin:0;padding:10px 19px 0;color:#516987;font-size:12px;line-height:1.5}
 #ai-edit-panel.tutor-panel .ai-edit-status{margin:6px 19px 0;min-height:0;font-size:13px;line-height:1.4}
 #ai-edit-panel.tutor-panel .ai-edit-status:empty{display:none}
+#ai-edit-panel.tutor-panel .ai-edit-status.is-error{background:#fff5e9;color:#8d400a;border-radius:8px;padding:8px 11px;flex:none}
+#ai-edit-panel.tutor-panel .ai-edit-request-row :is([data-ai=retry-text],[data-ai=local-hint]){min-height:42px;padding:8px 14px;color:#1d55b4;background:#f3f7ff;border:1px solid #c4d7fa;border-radius:9px;font-size:14px;font-weight:600}
+#ai-edit-panel.tutor-panel .ai-edit-request-row :is([data-ai=retry-text],[data-ai=local-hint]):hover{background:#e1ecff}
+#ai-edit-panel.tutor-panel .ai-edit-request-row button:focus-visible{outline:3px solid #71a6ff;outline-offset:2px}
+#ai-edit-panel.tutor-panel .ai-edit-request-row button:disabled{cursor:default}
 #ai-edit-panel.tutor-panel .ai-edit-request-row{display:flex;align-items:center;gap:10px;flex-shrink:0;margin:0;padding:10px 19px max(15px,env(safe-area-inset-bottom))}
 #ai-edit-panel.tutor-panel .ai-edit-primary{border-radius:9px;font-size:15px;padding:10px 12px;flex:1;min-height:42px}
 @media(max-width:1110px){
@@ -85,6 +90,7 @@ html body #ai-edit-panel.tutor-panel{
   #ai-edit-panel.tutor-panel .ai-edit-body{padding-top:8px}
   #ai-edit-panel.tutor-panel .tutor-notice{padding-top:5px;font-size:11px}
   #ai-edit-panel.tutor-panel .ai-edit-request-row{padding-block:5px}
+  #ai-edit-panel.tutor-panel .ai-edit-status.is-error{padding:4px 8px;font-size:12px}
   #ai-edit-panel.tutor-panel .ai-edit-primary{padding:6px;min-height:34px}
 }
 html body #ai-edit-panel.tutor-panel.tutor-left{left:12px;right:auto}

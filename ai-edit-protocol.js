@@ -30,16 +30,30 @@ const MESSAGES = Object.freeze({
   NETWORK_ERROR: '无法连接模型服务，请检查网络后重试。',
   TIMEOUT: '生成回答超时，请稍后重试。',
   ABORTED: '已取消生成回答。',
-  SHARED_UNAVAILABLE: '共享 AI 服务尚未启用或暂时无法连接，请稍后重试；也可在高级设置中使用自己的 API。',
+  SHARED_UNAVAILABLE: '这次没有收到 AI 的回复，请稍后重新发送。',
+  SHARED_UNCONFIGURED: '本站尚未启用共享 AI，请联系网站维护者。',
+  SHARED_CHECK_FAILED: '暂时无法核对共享额度，本次问题未转交给 AI。请稍后再试。',
+  SHARED_ACCOUNT: '站点的 AI 账户暂时不可用，请联系网站维护者。无需填写个人密钥。',
+  SHARED_BUSY: 'AI 正忙，请稍后重新发送。',
+  SHARED_INPUT: 'AI 未能处理本次内容。请缩短问题，或去掉附图后再试。',
+  SHARED_INCOMPLETE: 'AI 没有返回完整回答，试着一次只问一个问题。',
+  SHARED_SIZE: '这次发送的内容过大，请减少附图或仅发文字。',
+  SHARED_ORIGIN: '此页面未获准使用共享 AI，请从课程网站打开。',
+  SHARED_DAY_LIMIT: '今日共享提问次数已用完，请在额度恢复后再试。',
+  SHARED_MINUTE_LIMIT: '本分钟的共享提问次数已用完，请稍后再试。',
   INVALID_PROXY_CONFIG: '共享 AI 服务地址未正确配置，请联系网站维护者。'
 });
 
 export class AIEditError extends Error {
-  constructor(code) {
+  constructor(code, retryAfter) {
     const safeCode = typeof code === 'string' && Object.hasOwn(MESSAGES, code) ? code : 'INVALID_RESPONSE';
     super(MESSAGES[safeCode]);
     this.name = 'AIEditError';
     this.code = safeCode;
+    if (['SHARED_DAY_LIMIT', 'SHARED_MINUTE_LIMIT'].includes(safeCode)
+      && Number.isInteger(retryAfter) && retryAfter > 0 && retryAfter <= (safeCode === 'SHARED_MINUTE_LIMIT' ? 60 : 86400)) {
+      this.retryAfter = retryAfter;
+    }
   }
 }
 
@@ -173,6 +187,7 @@ export function validateEditPlan(plan, context) {
 
 const SYSTEM_PROMPT = `你是工程制图教学助手，既能讲解当前模型，也能生成待用户确认的参数修改方案。你不执行代码、不直接修改模型。
 以大一新生能理解的中文回答。先看 modelFacts.currentStep 和 selectedComponent，直接说清本步的观察对象、怎么做、怎样核对。优先用本页出现的名称，不编造按钮、检测结果或工艺参数。简单问题尽量用三句短话回答。询问选中面的投影形状时，按主、俯、左分述形状；除非明确问及可见性，不延伸推测谁挡住了它。没有明确遮挡依据时不可猜测具体遮挡物。
+如已提供选中面的逐视图记录，照实说明各图的投影形状。视线沿着平面时积聚成线，垂直于平面时显示实形，不可颠倒。主视图从前往后看，俯视图从上往下看，左视图从左往右看。不要由三维画面的旋转角度推断投影方向。
 若 context.description 标记未提交的练习，只给一个不泄露结论的观察提示和引导问题，不给出答案或代做。提交后的讲评可以解释错误原因。打印任务须区分教学估算、已切片数据和实机结果。装配任务须区分已安装、预览和待装零件。
 必须直接回答用户本轮问题。summary 是面向用户的完整中文回答，可用换行分段，最多 5000 字符；不要只返回空参数表或一句“无法描述当前模型”。
 讲解“当前模型”时，依据 context.label、description、modelFacts 和 parameters，说明已有证据支持的桥型或零件类型、主要构件、数量、尺寸与空间关系。modelFacts 是应用提供的有限事实；缺失的信息就说明尚未提供，不猜测。
@@ -230,6 +245,29 @@ function includesCredential(value, credential) {
   return false;
 }
 
+// Only named recovery hints from the classroom Worker are actionable. Never
+// read or display an upstream failure body (including errors from a proxy).
+function sharedHttpError(response) {
+  const status = response?.status;
+  const reason = response?.headers?.get?.('X-Tutor-Error');
+  if (status === 429 && (reason === 'MINUTE_LIMIT' || reason === 'DAY_LIMIT')) {
+    const seconds = response.headers.get('Retry-After');
+    return new AIEditError('SHARED_' + reason, /^[1-9]\d{0,4}$/.test(seconds) ? Number(seconds) : undefined);
+  }
+  if (status === 413) return new AIEditError('SHARED_SIZE');
+  if (status === 400 && reason === 'INVALID_IMAGES') return new AIEditError('INVALID_IMAGES');
+  if (status === 403) return new AIEditError('SHARED_ORIGIN');
+  if (status === 504 || status === 408) return new AIEditError('TIMEOUT');
+  if (status === 503) {
+    if (reason === 'TIMEOUT') return new AIEditError('TIMEOUT');
+    if (['UNCONFIGURED', 'CHECK_FAILED', 'ACCOUNT', 'BUSY', 'INPUT', 'INCOMPLETE'].includes(reason)) {
+      return new AIEditError('SHARED_' + reason);
+    }
+  }
+  if ([401, 402, 502, 503].includes(status)) return new AIEditError('SHARED_UNAVAILABLE');
+  return httpError(status);
+}
+
 function httpError(status) {
   if (status === 401) return new AIEditError('AUTH_ERROR');
   if (status === 402) return new AIEditError('INSUFFICIENT_BALANCE');
@@ -278,7 +316,7 @@ export async function requestAiServiceStatus({ proxyUrl = AI_PROXY_URL, signal, 
         if (!response?.ok) return { ready: false, state: response?.status === 404 ? 'unconfigured' : 'unavailable' };
         const result = await response.json();
         return result?.ready === true ? { ready: true, state: 'ready' }
-          : { ready: false, state: result?.ready === false ? 'unconfigured' : 'unavailable' };
+          : { ready: false, state: result?.ready === false && result.state !== 'unavailable' ? 'unconfigured' : 'unavailable' };
       } catch { return { ready: false, state: 'unavailable' }; }
     })()]);
   } finally {
@@ -342,8 +380,7 @@ export async function requestEditPlan({ mode = 'direct', apiKey, proxyUrl = AI_P
       })
     });
     if (!response?.ok) {
-      if (!direct && [401, 402, 503].includes(response?.status)) fail('SHARED_UNAVAILABLE');
-      throw httpError(response?.status);
+      throw direct ? httpError(response?.status) : sharedHttpError(response);
     }
     let envelope;
     try { envelope = await response.json(); } catch { fail('INVALID_RESPONSE'); }
@@ -362,7 +399,7 @@ export async function requestEditPlan({ mode = 'direct', apiKey, proxyUrl = AI_P
     return await Promise.race([request(), interrupted]);
   } catch (error) {
     if (interruption) throw interruption;
-    if (error instanceof AIEditError) throw new AIEditError(error.code);
+    if (error instanceof AIEditError) throw new AIEditError(error.code, error.retryAfter);
     throw new AIEditError('NETWORK_ERROR');
   } finally {
     clearTimeout(timeout);

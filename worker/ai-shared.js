@@ -5,7 +5,9 @@ const MAX_IMAGE_CHARS = 12 * 1024 * 1024;
 const MAX_TOTAL_IMAGE_CHARS = 24 * 1024 * 1024;
 
 export class SharedAIError extends Error {
-  constructor(code, status = 400, retryAfter) { super(code); this.code = code; this.status = status; this.retryAfter = retryAfter; }
+  constructor(code, status = 400, retryAfter, reason) {
+    super(code); this.code = code; this.status = status; this.retryAfter = retryAfter; this.reason = reason;
+  }
 }
 
 export function quotaLimits(env = {}) {
@@ -99,15 +101,31 @@ export function normalizeChatPayload(payload) {
 const MESSAGES = {
   INVALID_REQUEST: '请求格式不正确，请刷新网页后重试。', INVALID_IMAGES: '附图格式或数量不符合要求。',
   REQUEST_TOO_LARGE: '问题或图片过大，请减少附图后重试。', ORIGIN_NOT_ALLOWED: '当前网页未接入共享 AI。',
-  METHOD_NOT_ALLOWED: '此接口不支持该请求方式。', SERVICE_UNAVAILABLE: '共享 AI 暂未就绪，请稍后再试或使用个人密钥。',
-  RATE_LIMIT: '共享体验额度已用完，请稍后再试或使用个人密钥。',
+  METHOD_NOT_ALLOWED: '此接口不支持该请求方式。', SERVICE_UNAVAILABLE: '共享 AI 暂时无法处理请求，请稍后再试。',
+  RATE_LIMIT: '共享提问次数已达上限，请稍后再试。',
   UPSTREAM_UNAVAILABLE: 'AI 服务暂时不可用，请稍后再试。', UPSTREAM_TIMEOUT: 'AI 响应超时，请减少附图后重试。'
 };
 
-function response(body, status = 200, origin, retryAfter) {
+// Keep the public error body compatible with earlier releases. Only our own
+// recovery hints cross origins, never provider text, account data or headers.
+const RECOVERY_HINTS = new Set([
+  'UNCONFIGURED', 'CHECK_FAILED', 'ACCOUNT', 'BUSY', 'INPUT', 'INCOMPLETE',
+  'TIMEOUT', 'MINUTE_LIMIT', 'DAY_LIMIT', 'UPSTREAM', 'INVALID_IMAGES', 'REQUEST_TOO_LARGE'
+]);
+function upstreamFailure(status) {
+  const reason = [401, 402, 403].includes(status) ? 'ACCOUNT'
+    : [429, 503, 529].includes(status) ? 'BUSY'
+    : [400, 413, 422].includes(status) ? 'INPUT'
+    : [408, 504].includes(status) ? 'TIMEOUT' : 'UPSTREAM';
+  return new SharedAIError('UPSTREAM_UNAVAILABLE', 503, undefined, reason);
+}
+
+function response(body, status = 200, origin, retryAfter, reason) {
   const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Vary': 'Origin' };
   if (origin) headers['Access-Control-Allow-Origin'] = origin;
-  if (retryAfter) headers['Retry-After'] = String(retryAfter);
+  if (Number.isInteger(retryAfter) && retryAfter > 0 && retryAfter <= 86400) headers['Retry-After'] = String(retryAfter);
+  if (RECOVERY_HINTS.has(reason)) headers['X-Tutor-Error'] = reason;
+  if (origin && status >= 400) headers['Access-Control-Expose-Headers'] = 'X-Tutor-Error, Retry-After';
   return new Response(JSON.stringify(body), { status, headers });
 }
 
@@ -142,13 +160,14 @@ async function quotaRequest(env, path, body) {
   try {
     const reply = await withDeadline(quotaStub(env).fetch(new Request(`https://ai-quota.internal/${path}`, {
       method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {})
-    })), 3000);
+    })), 5000);
     result = await readBoundedJson(reply, 2048);
-    if (reply.status === 429 && result.code === 'RATE_LIMIT') throw new SharedAIError('RATE_LIMIT', 429, result.retryAfter);
+    if (reply.status === 429 && result.code === 'RATE_LIMIT') throw new SharedAIError('RATE_LIMIT', 429, result.retryAfter,
+      result.window === 'day' ? 'DAY_LIMIT' : 'MINUTE_LIMIT');
     if (!reply.ok || result.ready !== true) throw new SharedAIError('SERVICE_UNAVAILABLE', 503);
   } catch (error) {
     if (error instanceof SharedAIError && error.code === 'RATE_LIMIT') throw error;
-    throw new SharedAIError('SERVICE_UNAVAILABLE', 503);
+    throw new SharedAIError('SERVICE_UNAVAILABLE', 503, undefined, 'CHECK_FAILED');
   }
   return result;
 }
@@ -171,13 +190,14 @@ export function createSharedAIHandler({ fetchImpl = globalThis.fetch, timeoutMs 
       const limits = quotaLimits(env);
       if (path.endsWith('/status')) {
         if (request.method !== 'GET') throw new SharedAIError('METHOD_NOT_ALLOWED', 405);
+        const configured = hasSecret(env);
         let ready = false;
-        if (hasSecret(env)) { try { ready = (await quotaRequest(env, 'status')).ready; } catch {} }
-        return response({ ready, model: SHARED_MODEL, mode: 'shared', limits: { perMinute: limits.perMinute, perDay: limits.perDay } }, 200, origin);
+        if (configured) { try { ready = (await quotaRequest(env, 'status')).ready; } catch {} }
+        return response({ ready, ...(!ready && { state: configured ? 'unavailable' : 'unconfigured' }), model: SHARED_MODEL, mode: 'shared', limits: { perMinute: limits.perMinute, perDay: limits.perDay } }, 200, origin);
       }
       if (request.method !== 'POST') throw new SharedAIError('METHOD_NOT_ALLOWED', 405);
       if (!origin) throw new SharedAIError('ORIGIN_NOT_ALLOWED', 403);
-      if (!hasSecret(env)) throw new SharedAIError('SERVICE_UNAVAILABLE', 503);
+      if (!hasSecret(env)) throw new SharedAIError('SERVICE_UNAVAILABLE', 503, undefined, 'UNCONFIGURED');
       if (request.headers.has('Authorization') || !/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') || '')) throw new SharedAIError('INVALID_REQUEST');
       const payload = normalizeChatPayload(await readBoundedJson(request, MAX_BODY_BYTES));
       const key = env.DEEPSEEK_API_KEY;
@@ -202,9 +222,15 @@ export function createSharedAIHandler({ fetchImpl = globalThis.fetch, timeoutMs 
         // below keeps the server credential on the fixed official host.
         const upstream = await fetchImpl(SHARED_ENDPOINT, { method: 'POST', redirect: 'manual', signal: controller.signal,
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify(payload) });
-        if (!upstream.ok) { await upstream.body?.cancel().catch(() => {}); throw new SharedAIError('UPSTREAM_UNAVAILABLE', 503); }
+        if (!upstream.ok) {
+          await upstream.body?.cancel().catch(() => {});
+          throw upstreamFailure(upstream.status);
+        }
         const envelope = await readBoundedJson(upstream, 65536);
         const choice = envelope?.choices?.[0], content = choice?.message?.content;
+        if (choice?.finish_reason === 'length' || (choice?.finish_reason === 'stop' && typeof content === 'string' && !content.trim())) {
+          throw new SharedAIError('UPSTREAM_UNAVAILABLE', 503, undefined, 'INCOMPLETE');
+        }
         if (envelope?.choices?.length !== 1 || choice.finish_reason !== 'stop' || choice.message?.role !== 'assistant'
           || choice.message?.tool_calls?.length || typeof content !== 'string' || !content.trim() || content.length > 32000 || content.includes(key)) throw new SharedAIError('UPSTREAM_UNAVAILABLE', 503);
         // Drop all upstream metadata and error bodies; keep the existing frontend
@@ -217,7 +243,10 @@ export function createSharedAIHandler({ fetchImpl = globalThis.fetch, timeoutMs 
       } finally { clearTimeout(timer); request.signal.removeEventListener('abort', abort); }
     } catch (error) {
       const safe = error instanceof SharedAIError ? error : new SharedAIError('SERVICE_UNAVAILABLE', 503);
-      return response({ error: { code: safe.code, message: MESSAGES[safe.code] || MESSAGES.SERVICE_UNAVAILABLE } }, safe.status, origin, safe.retryAfter);
+      const reason = safe.reason || (safe.code === 'UPSTREAM_UNAVAILABLE' ? 'UPSTREAM'
+        : safe.code === 'UPSTREAM_TIMEOUT' ? 'TIMEOUT' : safe.code);
+      return response({ error: { code: safe.code, message: MESSAGES[safe.code] || MESSAGES.SERVICE_UNAVAILABLE } },
+        safe.status, origin, safe.retryAfter, reason);
     }
   };
 }

@@ -86,6 +86,33 @@ test('shared service failures never ask visitors to fix the owner credential or 
   }), safeError('RATE_LIMIT'));
 });
 
+test('shared errors accept bounded recovery hints only, with no parsing or copying of provider text', async () => {
+  for (const [status, reason, code, wait, seconds] of [
+    [503,'ACCOUNT','SHARED_ACCOUNT'], [503,'CHECK_FAILED','SHARED_CHECK_FAILED'],
+    [503,'UNCONFIGURED','SHARED_UNCONFIGURED'], [503,'BUSY','SHARED_BUSY'], [503,'INPUT','SHARED_INPUT'],
+    [503,'INCOMPLETE','SHARED_INCOMPLETE'], [503,'TIMEOUT','TIMEOUT'], [504,'','TIMEOUT'],
+    [413,'','SHARED_SIZE'], [400,'INVALID_IMAGES','INVALID_IMAGES'], [403,'','SHARED_ORIGIN'],
+    [503,PRIVATE_RESPONSE,'SHARED_UNAVAILABLE'], [503,'__proto__','SHARED_UNAVAILABLE'],
+    [429,'MINUTE_LIMIT','SHARED_MINUTE_LIMIT','18',18], [429,'DAY_LIMIT','SHARED_DAY_LIMIT','2500',2500],
+    [429,'MINUTE_LIMIT','SHARED_MINUTE_LIMIT','100'], [429,'DAY_LIMIT','SHARED_DAY_LIMIT','99999'],
+    [429,'DAY_LIMIT','SHARED_DAY_LIMIT',PRIVATE_RESPONSE], [429,'BUSY','RATE_LIMIT']
+  ]) {
+    let read = false;
+    const headers = new Headers({ 'X-Tutor-Error': reason, 'Retry-After': wait || '' });
+    await assert.rejects(requestEditPlan({ mode: 'shared', instruction: '解释', context: context(),
+      fetchImpl: async () => ({ ok:false, status, headers, json() { read = true; throw new Error(PRIVATE_RESPONSE); } })
+    }), error => {
+      safeError(code)(error);
+      assert.equal(error.retryAfter, seconds);
+      assert.doesNotMatch(error.message, /高级设置|使用自己的 API/);
+      return true;
+    });
+    assert.equal(read, false);
+  }
+  const state = await requestAiServiceStatus({ fetchImpl: async () => response({ ready:false, state:'unavailable' }) });
+  assert.deepEqual(state, { ready:false, state:'unavailable' });
+});
+
 test('health checks require a strict ready boolean and never post questions or credentials', async () => {
   for (const [body, expected] of [[{ ready: true }, { ready: true, state: 'ready' }],
     [{ ready: false }, { ready: false, state: 'unconfigured' }], [{ ready: 'true' }, { ready: false, state: 'unavailable' }]]) {

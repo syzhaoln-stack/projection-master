@@ -582,6 +582,94 @@ test('主动选择共享模式并确认服务后无需密钥即可发送，仍�
   assert.deepEqual(h.storageCalls, []);
 });
 
+test('一次 503 不锁死提问，不自动重发，文字重试保留步骤和对话且不重传任何图片', async () => {
+  let snapshots = 0;
+  const h = fixture({ captureImages: async () => { snapshots++; return [image('主视图')]; } });
+  await h.useShared();
+  h.instruction.value = '第一问';
+  const first = h.get('generate').click(); await flush();
+  respond(h, 0, '第一答', []); await first;
+  const file = h.get('upload');
+  file.files = [{ type:'image/png', size:20, name:'图纸.png' }];
+  await file.dispatch('change');
+  h.instruction.value = '第二问';
+  const second = h.get('generate').click(); await flush();
+  assert.equal(h.requests[1].args.images.length, 2);
+  h.requests[1].reject(new AIEditError('SHARED_UNAVAILABLE')); await second;
+  assert.equal(h.get('generate').disabled, false);
+  assert.equal(h.get('generate').textContent, '重新发送');
+  assert.equal(h.get('retry-text').hidden, false);
+  assert.equal(h.instruction.value, '第二问');
+  assert.equal(h.serviceRequests.length, 1);
+  assert.equal(h.requests.length, 2);
+  for (const target of [h.get('retry-text'), h.get('clear-history'), h.key]) {
+    await h.panel.dispatch('keydown', { key: 'Enter', target, ctrlKey: true, stopPropagation() {}, preventDefault() {} });
+    assert.equal(h.requests.length, 2);
+  }
+  const third = h.get('retry-text').click(); await flush();
+  assert.equal(h.requests.length, 3);
+  const args = h.requests[2].args;
+  assert.deepEqual(args.images, []); assert.equal(snapshots, 2);
+  assert.equal(args.mode, 'shared'); assert.equal('apiKey' in args, false);
+  assert.equal(args.history.length, 2); assert.equal(args.history[0].content, '第一问');
+  assert.equal(args.instruction, '第二问'); assert.equal(args.context.targetId, h.context.targetId);
+  respond(h, 2, '第二答', []); await third;
+  assert.equal(h.get('include-views').checked, false);
+  assert.equal(h.get('images').children.length, 0);
+  assert.equal(h.get('retry-text').hidden, true);
+  assert.equal(h.get('messages').children.length, 4);
+  assert.equal(h.instruction.value, '');
+  assert.deepEqual(h.storageCalls, []);
+});
+
+test('账户错误先提供免费重连操作，避免重复发送消耗额度', async () => {
+  const h = fixture();
+  await h.useShared();
+  h.instruction.value = '解释模型';
+  const first = h.get('generate').click();
+  h.requests[0].reject(new AIEditError('SHARED_ACCOUNT')); await first;
+  assert.equal(h.get('generate').disabled, true);
+  assert.equal(h.get('retry-service').hidden, false);
+  assert.match(h.get('status').textContent, /维护者/);
+  await h.get('retry-service').click();
+  assert.equal(h.requests.length, 1); assert.equal(h.serviceRequests.length, 2);
+  assert.equal(h.instruction.value, '解释模型');
+  assert.equal(h.get('generate').disabled, false);
+});
+
+test('服务繁忙可按原问题重试，切换题目后不保留重试动作', async () => {
+  const h = fixture();
+  await h.useShared();
+  h.instruction.value = '解释模型';
+  const first = h.get('generate').click();
+  h.requests[0].reject(new AIEditError('SHARED_BUSY')); await first;
+  assert.match(h.get('status').textContent, /正忙/);
+  assert.equal(h.get('retry-text').hidden, true);
+  const next = h.get('generate').click();
+  assert.equal(h.requests[1].args.instruction, '解释模型');
+  assert.equal(h.requests[1].args.history.length, 0);
+  h.requests[1].reject(new AIEditError('SHARED_BUSY')); await next;
+  h.context = {...h.context, targetId:'another'}; h.assistant.refresh();
+  assert.equal(h.get('generate').textContent, '发送给 AI');
+});
+
+test('额度恢复前按钮和快捷键都不再发请求，恢复后仍需主动发送', async t => {
+  let now = 100_000;
+  t.mock.method(Date, 'now', () => now);
+  const h = fixture();
+  await h.useShared();
+  h.instruction.value = '解释模型';
+  const first = h.get('generate').click();
+  h.requests[0].reject(new AIEditError('SHARED_MINUTE_LIMIT', 14)); await first;
+  assert.equal(h.get('generate').disabled, true);
+  assert.match(h.get('generate').textContent, /14 秒/);
+  await h.panel.dispatch('keydown', { key: 'Enter', target: h.instruction, ctrlKey: true, stopPropagation() {}, preventDefault() {} });
+  now += 15_000; h.assistant.refresh();
+  assert.equal(h.get('generate').disabled, false);
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.instruction.value, '解释模型');
+});
+
 test('共享服务未配置时明确显示状态并阻止按钮和快捷键请求，但手动调整仍可使用', async () => {
   const h = fixture({ checkService: async () => ({ ready: false, state: 'unconfigured' }) });
   await h.useShared();
@@ -590,7 +678,7 @@ test('共享服务未配置时明确显示状态并阻止按钮和快捷键请�
   assert.equal(h.get('connection').open, undefined, 'advanced credentials must not open automatically');
   h.instruction.value = '解释模型';
   await h.get('generate').click();
-  await h.panel.dispatch('keydown', { key: 'Enter', ctrlKey: true, stopPropagation() {}, preventDefault() {} });
+  await h.panel.dispatch('keydown', { key: 'Enter', target: h.instruction, ctrlKey: true, stopPropagation() {}, preventDefault() {} });
   assert.equal(h.requests.length, 0);
   assert.match(h.get('status').textContent, /尚未启用|无法连接/);
   h.field().value = '4'; await h.get('manual-preview').click();

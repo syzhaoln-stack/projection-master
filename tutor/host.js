@@ -16,7 +16,8 @@ export function tutorButton(label='AI 助教') {
 }
 
 export function mountTutor(mount) {
-  let source=null,ui,settings,contextDetails,body,autoQuestion=false;
+  let source=null,ui,settings,contextDetails,body,autoQuestion=false,localHintOpen=false;
+  const needsHelp = state => ['unavailable','unconfigured','account'].includes(state);
   const read = () => {
     const card=currentLesson(source);
     const modal=source?.closest('dialog[open]');
@@ -66,6 +67,19 @@ export function mountTutor(mount) {
       panel.querySelector('.ai-edit-vision p').textContent='可另附 2 张图片，每张不超过 6 MB。';
       const footer=el('generate').parentElement;
       footer.nextElementSibling.remove();
+      const reconnect=el('retry-service');
+      reconnect.classList.add('ai-edit-primary');
+      reconnect.title='仅检查连接，不发送问题和图片';
+      const local=document.createElement('button');
+      local.type='button';local.dataset.ai='local-hint';local.hidden=true;
+      local.textContent='查看本步提示';
+      local.addEventListener('click',()=>{
+        localHintOpen=true;
+        contextDetails.open=true;
+        contextDetails.querySelector('summary').focus({preventScroll:true});
+        body.scrollTop=0;
+      });
+      footer.prepend(reconnect,local);
       const extra=el('undo').nextElementSibling;
       extra.classList.add('tutor-edit-hint');
       settings=document.createElement('details');
@@ -83,18 +97,23 @@ export function mountTutor(mount) {
         if(show){assistant.close();show();}
       });
       settings.before(review);
-      body.append(el('status'));
       const note=document.createElement('p');
       note.className='tutor-notice';
-      note.textContent='点击发送后，问题、上下文、近期对话和所附图片会交给 DeepSeek。请勿上传敏感资料。';
+      note.textContent='发送时，DeepSeek 会收到问题、当前上下文、近期对话和附图。请勿发送敏感资料。';
       panel.append(note,footer);
       footer.before(el('status'));
       panel.querySelector('.ai-edit-vision').before(el('suggestions'));
     },
     connection(state){
-      ui.el('model-label').textContent=({personal:'个人连接',checking:'检查连接中',ready:'已连接',unconfigured:'服务未配置',unavailable:'连接失败'})[state] || '机械制图';
+      ui.el('model-label').textContent=({personal:'个人连接',checking:'检查连接中',ready:'共享模式',unconfigured:'服务未配置',unavailable:'连接失败',account:'暂不可用'})[state] || '机械制图';
       ui.panel.dataset.service=state;
-      if(state==='personal'||state==='unavailable'||state==='unconfigured') settings.open=true;
+      if(state==='personal') settings.open=true;
+      ui.el('local-hint').hidden=contextDetails.hidden || !needsHelp(state);
+      if(localHintOpen && (state==='ready'||state==='personal')){
+        localHintOpen=false;
+        contextDetails.open=false;
+        ui.instruction.scrollIntoView({block:'nearest'});
+      }
     },
     paint(context){
       const {el,panel}=ui;
@@ -120,11 +139,12 @@ export function mountTutor(mount) {
         facts.append(dt,dd);
       }
       contextDetails.hidden=!facts.children.length;
+      el('local-hint').hidden=contextDetails.hidden || !needsHelp(panel.dataset.service);
       el('include-views').parentElement.hidden=!canCapture;el('preview-images').hidden=!canCapture;
       panel.querySelector('.tutor-edit-hint').hidden=!context.parameters.length;
     },
     beforeOpen(trigger){
-      source=trigger;currentLesson(source,true);
+      source=trigger;localHintOpen=false;currentLesson(source,true);
       contextDetails.open=false;
     },
     opened(context){

@@ -26,8 +26,8 @@ export class AiQuota {
         const total = (await transaction.get(globalKey)) || 0;
         const existing = (await transaction.get(clientKey)) || { total: 0, minute, minuteCount: 0 };
         const minuteCount = existing.minute === minute ? existing.minuteCount : 0;
-        if (total >= limits.globalPerDay || existing.total >= limits.perDay) return { ready: false, code: 'RATE_LIMIT', retryAfter: Math.max(1, Math.ceil((nextDay - now) / 1000)) };
-        if (minuteCount >= limits.perMinute) return { ready: false, code: 'RATE_LIMIT', retryAfter: Math.max(1, 60 - Math.floor(now / 1000) % 60) };
+        if (total >= limits.globalPerDay || existing.total >= limits.perDay) return { ready: false, code: 'RATE_LIMIT', window: 'day', retryAfter: Math.max(1, Math.ceil((nextDay - now) / 1000)) };
+        if (minuteCount >= limits.perMinute) return { ready: false, code: 'RATE_LIMIT', window: 'minute', retryAfter: Math.max(1, 60 - Math.floor(now / 1000) % 60) };
         await transaction.put(globalKey, total + 1);
         await transaction.put(clientKey, { total: existing.total + 1, minute, minuteCount: minuteCount + 1 });
         return { ready: true };
