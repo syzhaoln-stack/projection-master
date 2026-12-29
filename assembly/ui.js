@@ -72,7 +72,7 @@ export function title(s){
   <span>${btn('help','操作指南','help')}${btn('intro',d.fit?'配合尺寸':'机构说明','info')}</span>`;
 }
 export const modeTabs=s=>Object.entries(heading).map(([k,n],i)=>tab('mode',icon(['box','layers','rotate','goal'][i],16)+n,s.mode===k&&!s.preview,`data-mode="${k}"`)).join('');
-export const modelsTabs=s=>action('hinge','合页',s.data.key)+action('pulley','定滑轮',s.data.key)+action('vice','虎钳',s.data.key);
+export const modelsTabs=s=>action('hinge','合页',s.data.key)+action('pulley','定滑轮',s.data.key)+action('vice','虎钳',s.data.key)+action('leap1c','飞机引擎',s.data.key);
 export const peek=s=>s.data.key==='vice'&&s.mode==='operate'&&!s.preview?
   (s.cut?btn('board','放大讲解','full','asm-enter-board','title="放大讲解，按 Esc 返回"'):'')+btn('section',s.cut?'恢复外观':'剖开钳身','layers',s.cut?'chosen':'',`aria-pressed="${s.cut}"`):
   btn('preview',s.preview?'返回'+heading[s.mode]:'整机参考',s.preview?'back':'isom',s.preview?'chosen':'',`aria-pressed="${s.preview}"`);
@@ -201,7 +201,7 @@ export function dialog(id,s){
  if(id==='navigation')return ['切换学习场景',`<div class="pl-menu">${flow('lab','投影基础')}${flow('compound','组合体')}${flow('explore','模型与三视图')}${flow('print','3D 打印')}${flow('quiz','空间练习')}${btn('old-vice','原版虎钳')}</div>`];
  if(id==='models')return ['选择装配体',`<div class="asm-picker">${['hinge','pulley','vice'].map(key=>{
     const a=models[key];return btn('switch-model',`<strong>${a.title}</strong><span>${a.level} · ${a.count} 件</span><small>${a.principle}${icon('next',15)}</small>`,'','plain-wide',`data-id="${key}"`);
-  }).join('')}</div><p>每个模型分别保存本机进度。入门可先装合页，再给滑轮穿轴，最后挑战机用虎钳。</p>`];
+  }).join('')}${btn('switch-model','<strong>飞机引擎</strong><span>LEAP-1C</span><small>纵剖与六组分解'+icon('next',15)+'</small>','','plain-wide','data-id="leap1c"')}</div><p>先装合页，再给滑轮穿轴，最后挑战机用虎钳。拓展观察可用飞机引擎对照三视图。</p>`];
  if(id==='gap-map'&&d.fit)return [d.title+' · 换孔径看间隙',
    `<div class="asm-compare"><p>${d.key==='hinge'?'折转角 '+fmt(s.value,1)+'°，平展时为 0°':'轮体转角 '+fmt(s.value,1)+'°'}。换一档，观察哪个间隙变了。</p>
     ${fitControls(d.key,d.fit.gap,s.value)}</div>`];

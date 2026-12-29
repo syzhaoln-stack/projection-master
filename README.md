@@ -11,6 +11,8 @@
 | 拖动黄色切刀，比较切前和切后 | [例 5-6 · 底板方槽](https://syzhaoln-stack.github.io/projection-master/?mode=compound&model=textbook56&stage=1&cut=1) |
 | 选一章做练习 | [每章一例](https://syzhaoln-stack.github.io/projection-master/?mode=lab&lesson=point&chapter=3) |
 | 逐件装配，观察丝杠传动 | [机用虎钳](https://syzhaoln-stack.github.io/projection-master/?mode=assembly&kit=vice) |
+| 看飞机引擎如何运转 | [LEAP-1C 纵剖](https://syzhaoln-stack.github.io/projection-master/?mode=assembly&kit=leap1c) · [双转子](https://syzhaoln-stack.github.io/projection-master/?mode=assembly&kit=leap1c&overlay=rotors) · [气流](https://syzhaoln-stack.github.io/projection-master/?mode=assembly&kit=leap1c&overlay=flow) |
+| 对照引擎部件和装配位置 | [六组分解](https://syzhaoln-stack.github.io/projection-master/?mode=assembly&kit=leap1c&view=explode) · [逐组装回](https://syzhaoln-stack.github.io/projection-master/?mode=assembly&kit=leap1c&view=explode&join=1) · [燃烧室三视图](https://syzhaoln-stack.github.io/projection-master/?mode=assembly&kit=leap1c&view=views&part=fire) |
 | 选择打印机，查看支撑并导出模型 | [3D 打印工作台](https://syzhaoln-stack.github.io/projection-master/?mode=print&model=textbook13B) |
 
 GitHub Pages 提供静态课堂版，支持模型操作、录制的切片案例和文件导出。要按新参数运行 PrusaSlicer 切片，请按下方说明在本机启动。原有桥梁和机械制图综合版保留在 [v8.7 教学网站](https://syzhaoln-stack.github.io/projection-master/v8.7/)。

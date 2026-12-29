@@ -243,7 +243,7 @@ export function createReadingDesk(adapter){
       return tool('model',chapterMode?entry.label+'　'+entry.shortTitle:row.code?'方案 '+row.code:row.name,'',key,key===caseId,row.figure+' '+row.name);
     };
     $('.rd-nav').innerHTML=`<div class="rd-chapters">${chapters}</div>${chapterMode?'':`<select class="rd-mobile-chapter" aria-label="选择章节">${Object.entries(navChapters).map(([n,label])=>`<option value="${n}" ${+n===+m.chapter?'selected':''}>第 ${n} 章</option>`).join('')}</select>`}<i></i>
-      <div class="rd-examples">${keys.map(tab).join('')}</div><span></span>
+      <div class="rd-examples">${keys.map(tab).join('')}${!chapterMode&&+m.chapter===10?tool('engine','飞机引擎','external','',false,'打开 LEAP-1C 飞机引擎装配实验'):''}</div><span></span>
       ${tool('help','读图说明','help')}`;
     for(const sel of ['.rd-chapters .is-on','.rd-examples .is-on'])$(sel)?.scrollIntoView({block:'nearest',inline:'nearest'});
     if(chapterMode)for(const b of $('.rd-examples').children){
@@ -654,6 +654,7 @@ export function createReadingDesk(adapter){
       case 'worked':return checkDrill(true);
       case 'exam-exit':node('quiz-close').click();return;
       case 'model':return load(v);
+      case 'engine':return node('open-engine').click();
       case 'chapter':return load(catalog.find(m=>Number(m.chapter)===+v).id);
       case 'stage':return move(+v);
       case 'prev':return previousStep();

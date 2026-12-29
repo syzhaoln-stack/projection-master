@@ -597,7 +597,7 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12);}
   </div>
   <button id="workflow-toggle" type="button" aria-expanded="false" aria-controls="mechanical-workflow">演示工作流</button>
   <button id="open-print" type="button">3D 打印</button>
-  <button id="open-assembly" type="button">装配实验</button>
+  <button id="open-assembly" title="合页、定滑轮、虎钳与飞机引擎" type="button">装配实验</button>
 </header>
 
 <section id="mechanical-workflow" hidden aria-label="例5-5机械改参工作流"></section>
@@ -625,6 +625,10 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12);}
           <button class="rib-cmd primary gallery-open-button" data-open-model-gallery="all" aria-haspopup="dialog">
             <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
             <span class="cap">打开模型墙</span>
+          </button>
+          <button class="rib-cmd" id="open-engine" type="button" title="进入装配实验，观察 LEAP-1C 飞机引擎">
+            <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/><path d="M12 10Q9 6 14 3M14 12Q18 9 21 14M12 14Q15 18 10 21M10 12Q6 15 3 10"/></svg></span>
+            <span class="cap">飞机引擎</span>
           </button>
         </div>
         <div class="rib-group-label">取下观察 · 放回展柜</div>

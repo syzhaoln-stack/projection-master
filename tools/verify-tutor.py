@@ -162,6 +162,45 @@ def assembly():
     assert p.locator('#pl-assembly dialog').is_visible()
 
 
+def engine():
+    entry = '#pl-assembly .pl-actions .ask-tutor'
+    go('?mode=assembly&kit=leap1c&part=fire')
+    p.locator('.jet-part[data-value=fire][aria-pressed=true]').wait_for()
+    ask(entry, '环形燃烧室', attached=True)
+    p.locator('[data-jet=view][data-value=views]').click()
+    p.locator('.jet-sheet:visible').wait_for()
+    # Pick a visible surface in the isolated view, then verify that the
+    # projection and the selected region both reach the opt-in context.
+    p.locator('[data-jet=solo]').click()
+    p.locator('.jet-solo .jet-sheet:visible').wait_for()
+    front = p.locator('.jet-sheet span').first.bounding_box()
+    field = p.locator('.jet-field')
+    field.click(position={'x': front['width'] * .5, 'y': front['height'] * .35})
+    assert p.locator('.jet-mark').count() == 4
+    context = ask(entry, '第一角画法', attached=True)
+    assert '橙点在环形燃烧室' in context['modelFacts']['summary']
+    p.locator('[data-jet=solo]').click()
+    p.locator('[data-jet=view][data-value=explode]').click()
+    slider = p.locator('.jet-range input')
+    slider.focus()
+    slider.press('Home')
+    for _ in range(3):
+        slider.press('ArrowRight')
+    ask(entry, '已分开 3%')
+    p.locator('[data-jet=exercise]').click()
+    p.locator('.jet-target').wait_for()
+    ask(entry, '已装 1 / 6')
+    p.locator('[data-jet=view][data-value=views]').click()
+    p.locator('.jet-sheet:visible').wait_for()
+    assert not p.locator('.jet-target').is_visible()
+    assert not p.locator('.jet-flight').is_visible()
+    p.locator('[data-jet=view][data-value=section]').click()
+    p.locator('[data-jet=rotors]').click()
+    p.locator('[data-jet=rotors][aria-pressed=true]').wait_for()
+    ask(entry, '高压转子')
+    assert p.locator('[data-jet=play]').inner_text() == '运转'
+
+
 def printing():
     go('?mode=print&model=textbook13B')
     entry = '#print-lab [data-action=ai]'
@@ -235,7 +274,7 @@ def standalone():
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel=args.channel, headless=True, args=['--enable-unsafe-swiftshader'])
     try:
-        for test in [drawing, chapters, assembly, printing, privacy, standalone]:
+        for test in [drawing, chapters, assembly, engine, printing, privacy, standalone]:
             if args.only and test.__name__ not in args.only.split(','):
                 continue
             p = browser.new_page(viewport={'width': 1366, 'height': 768})

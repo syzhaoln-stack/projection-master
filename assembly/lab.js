@@ -20,11 +20,14 @@ export function createAssembly(root,{drawing,printing}){
  $('.pl-actions [data-action="navigation"]').before(tutorButton());
  $('.asm-lecture .board-close').before(tutorButton());
  registerTutor(()=>{
-   if(!data||!p||!active||!visible(root))return;
+   if(!active||!visible(root))return;
+   if(inEngine)return engine?.card();
+   if(!data||!p)return;
    const card=assemblyCard(state(),root);
    card.capture=()=>[{label:'当前装配状态与观察视角',dataUrl:stage.snapshot()}];
    return card;
  },{priority:15,pause:()=>{
+   if(inEngine)return engine?.freeze();
    if((move||auto)&&!paused)pausePlayback();
    if(operation){cancelAnimationFrame(operation);operation=0;save();}
  }});
@@ -32,7 +35,8 @@ export function createAssembly(root,{drawing,printing}){
  let data,p,active=false,selected,former='build',trace=true,xray=false,section=false,board=false,preview=false,exploded=0;
  let move=null,auto=false,paused=false,speed=1,wait=0,animation=0,operation=0,token=0,drag=null,suppress=false,toastTimer;
  let movingTo=0,turnDirection=1;
- const stage=createStage(scene,key=>{
+ let stage,engine,inEngine=false;
+ const makeStage=()=>createStage(scene,key=>{
    if(!data||move||board)return;
    const s=state();
    if(s.step?.key===key&&!preview)return start(key);
@@ -56,6 +60,7 @@ export function createAssembly(root,{drawing,printing}){
    try{localStorage.setItem(demoKey(data.key),JSON.stringify(p));}catch{/* session-only in private browsing */}
  }
  function link(){
+   if(inEngine)return engine?.link();
    if(lessonMode()||!data)return;
    const u=sceneURL();
    u.searchParams.set('mode','assembly');u.searchParams.set('kit',data.key);
@@ -136,7 +141,9 @@ export function createAssembly(root,{drawing,printing}){
  function close(){if(modal.open)modal.close();}
  function show(id){
    if(move&&!paused)pausePlayback();
-   const [title,html]=ui.dialog(id,state());
+   if(inEngine)engine?.freeze();
+   const [title,html]=inEngine&&id==='help'&&engine?engine.help():
+     ui.dialog(id,inEngine||!data?{data:{}}:state());
    modal.querySelector('h2').textContent=title;modal.querySelector('.dialog-main').innerHTML=html;
    modal.showModal();
  }
@@ -305,9 +312,33 @@ export function createAssembly(root,{drawing,printing}){
  });
 
  async function open(key,gap){
-   if(!Object.hasOwn(models,key))key=data?.key||'vice';
-   active=true;close();stage.resize();
    const t=++token;
+   active=true;close();
+   if(key==='leap1c'||(!key&&inEngine)){
+     if(p&&data)save();
+     resetPlay();clearDrag();stage?.stopFit();
+     inEngine=true;
+     root.dataset.mode='engine';root.dataset.kit='leap1c';
+     root.classList.remove('asm-pending','asm-board','asm-preview','asm-busy','asm-section');
+     $('.pl-body').hidden=true;$('.pl-status').hidden=true;$('.pl-toast').hidden=true;
+     try{
+       const {createEngine}=await import('../engine/lesson.js');
+       if(!active||t!==token)return;
+       engine??=createEngine(root,ui.modelsTabs({data:{key:'leap1c'}}));
+       await engine.open();
+       return;
+     }catch(error){
+       if(!active||t!==token)return;
+       notice('飞机引擎暂未载入，稍后可重新打开。');
+       key=data?.key||'vice';
+     }
+   }
+   if(inEngine){
+     engine?.pause();inEngine=false;
+     $('.pl-body').hidden=false;$('.pl-status').hidden=false;
+   }
+   if(!Object.hasOwn(models,key))key=data?.key||'vice';
+   stage??=makeStage();stage.resize();
    const requested=key==='vice'?undefined:
      clearances.includes(gap)?gap:(data?.key===key?data?.fit?.gap:stored(key)?.gap);
    const actual=key==='vice'?undefined:clearances.includes(requested)?requested:defaultGap(key);
@@ -342,7 +373,7 @@ export function createAssembly(root,{drawing,printing}){
  function pause(){
    token++;active=false;halt();if(move||auto)paused=true;
    if(data&&p)save();
-   close();clearDrag();stage.stopFit();
+   close();clearDrag();stage?.stopFit();engine?.pause();
  }
  async function click(button){
    const {action:a,id,mode:k,desk}=button.dataset;
@@ -438,6 +469,8 @@ export function createAssembly(root,{drawing,printing}){
  });
  root.addEventListener('keydown',e=>{
    if(modal.open||!active)return;
+   if(inEngine)return engine?.keydown(e);
+   if(!data||!p)return;
    if(e.key==='Escape'){
      if(board){e.preventDefault();$('.board-close').click();}
      else if(drag)clearDrag();
@@ -494,6 +527,6 @@ export function createAssembly(root,{drawing,printing}){
    render({home:true,scroll:true,frame:true});
    save();
  }
- return {open,pause,notice,current:()=>data?.key,link,teach,lessonGap:()=>data?.fit?.gap,
+ return {open,pause,notice,current:()=>inEngine?'leap1c':data?.key,link,teach,lessonGap:()=>data?.fit?.gap,
    lessonState:()=>({inspect:p.mode==='inspect',installed:p.build?.length||0,preview}),redraw:()=>render()};
 }

@@ -105,6 +105,7 @@ printButton.addEventListener('click',async()=>{
   }catch(e){window.alert(e.message);}finally{printButton.disabled=false;}
 });
 document.getElementById('open-assembly').addEventListener('click',()=>assembling().catch(console.error));
+document.getElementById('open-engine').addEventListener('click',()=>assembling('leap1c').catch(console.error));
 document.getElementById('doc-tabs').addEventListener('click',e=>{
   const tab=e.target.closest('[data-mode]');if(tab){if(tab.dataset.mode!=='lab'||new URLSearchParams(location.search).get('mode')!=='lab')route(tab.dataset.mode);tab.scrollIntoView({inline:'nearest',block:'nearest'});}
 });

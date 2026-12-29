@@ -13,6 +13,19 @@
 
 课前可先看 [分段导览](http://127.0.0.1:5187/course/index.html)。课中只打开当前需要的一段。最后给学生发 [任务单](http://127.0.0.1:5187/course/worksheet.html)，教师可另开 [核对页](http://127.0.0.1:5187/course/worksheet.html?teacher=1)。合页能用 [八步项目课](http://127.0.0.1:5187/?lesson=hinge&stage=1) 单独上一节。换成 [定滑轮](http://127.0.0.1:5187/?mode=assembly&kit=pulley) 时，先问轮槽怎样对准两侧耳板，最后检查轮子能否转动。
 
+## 用 LEAP-1C 练剖视与装配
+
+1. 打开[纵剖模型](https://syzhaoln-stack.github.io/projection-master/?mode=assembly&kit=leap1c)，从风扇向后找压气机、环形燃烧室与两组涡轮。点“气流”，让学生指出内、外涵道从哪里分开。再点“双转子”，看低压涡轮怎样通过长轴带动风扇。
+2. 选[环形燃烧室](https://syzhaoln-stack.github.io/projection-master/?mode=assembly&kit=leap1c&part=fire)，解释纵剖里上下两处蓝色截面为什么属于同一组。切换到“三视图”，点“单独看”。在轴测图上点一处表面，核对主、俯视图长对正和主、左视图高平齐。橙点标出同一个空间点，包括被遮挡的位置。
+3. 打开[逐组装回](https://syzhaoln-stack.github.io/projection-master/?mode=assembly&kit=leap1c&view=explode&join=1)，以风扇总成为基准，点蓝框卡片或将其拖进虚线圈。问学生哪组不在主轴上。视图、部件、分解程度和练习步骤可通过地址栏分享。打开 AI 助教会暂停运动，学生可选择是否附上当前模型画面。
+4. 第 3、6、10 章答题后可分别转到引擎三视图、纵剖和六组分解。这里练习读图和空间关系。模型为非官方简化教具。双转子转速比 1∶2 和气流点迹仅作示意，分解图省略短舱、部分机匣和管线。不能据此确定实机拆装工序、制造尺寸、可打印性或运行性能。
+
+采用 12 月 24 日修订的独立教学模型。机型背景见[赛峰 LEAP-1C 简介](https://www.safran-group.com/products-services/leap-1c-new-generation-engine-single-aisle-commercial-jets)，双转子、气流路径可对照 [NASA 涡扇原理示意](https://www.grc.nasa.gov/www/k-12/BGP/turbfan.html)。
+
+### 网站资产与校验
+
+网页只用轻量显示网格和六张部件缩略图。普通构建无需 Rhino 或动画工程。更新模型时，在本地用 `python tools/prepare-leap.py "动画工程目录"` 转换 `cut_hero.pack` 和 `full_hero.pack`，依赖见脚本开头。公共批次只存一份。整机、裸机、纵剖、分解四种显示状态分别对应源文件的 6,502、5,619、3,921、4,022 个实体。网格按组绘制，不提供原始 CAD 文件。用 `node --test tests/leap-engine.test.mjs` 验证几何、转子分组、投影与装回进度。用 `python tools/verify-tutor.py --only engine --base http://127.0.0.1:5187/` 检查助教上下文和选点截图，需使用配置了共享入口的构建，脚本会拦截模型请求。
+
 ## 带学生做例 5-1
 
 1. 打开[跟着做例 5-1](http://127.0.0.1:5187/?mode=compound&model=textbook51&stage=1&view=free)。也可从“组合体”读图页右上角点“跟着做”，沿用当前步骤。需要演示时点“看演示”，看完点“返回操作”。手机上可以在“立体模型”和“三视图”之间切换。先在俯视图找底板的两个圆角，再看主视图的板厚。点画线先标出对称面和将来圆筒的中心位置，与教材第 94 页图 5-2a 对应。

@@ -69,7 +69,7 @@ export function makeBook(){
  </header>
  <div class="cb-layout"><nav aria-label="教材章节">${chapters.map((row,i)=>
   btn('chapter',`<b>${digits(i+1)}</b>${row.small}<i>${icon('check',15)}</i>`,'',`data-n="${i+1}" title="第 ${i+1} 章　${row.name}"`)).join('')}
-  <div class="cb-extra">${jump('?lesson=hinge&stage=1','合页项目课')}</div></nav>
+  <div class="cb-extra">${jump('?lesson=hinge&stage=1','合页项目课')}<span class="cb-engine"></span></div></nav>
  <article>
    <section class="cb-brief">
     <div class="cb-heading"><small></small><span></span>${btn('alt','换一题','rotate')}${btn('reset','重置','reset')}</div>
@@ -157,7 +157,11 @@ export function makeBook(){
   $('#cb-title').textContent=row.title;
   $('.cb-controller').innerHTML=controls(s);
   $('.cb-deep').innerHTML=jump(q.href||row.href,row.more);
-  $('.cb-related').innerHTML=jump(q.href||row.href,row.more);
+  const engine='?mode=assembly&kit=leap1c&view=';
+  const view=({3:'views',6:'section',10:'explode'})[n];
+  const jumpEngine=jump(engine+(view||'section'),({3:'引擎三视图',6:'引擎纵剖',10:'引擎分解'})[n]||'飞机引擎');
+  $('.cb-engine').innerHTML=jumpEngine;
+  $('.cb-related').innerHTML=jump(q.href||row.href,row.more)+(view?jumpEngine:'');
   $('article').scrollTop=0;
   action('check').innerHTML=icon('check',17)+(q.verify||'核对');
   action('advance').innerHTML=(n===chapters.length?'回到工作台':'下一章')+icon('next',17);
@@ -220,7 +224,7 @@ export function makeBook(){
   action('check').disabled=Boolean(q.choices&&(q.multi?!Object.values(values).some(Boolean):!values.pick));
   action('undo').disabled=!s.records.length;
   const compare=done&&solidChapters.includes(n),point=done&&(n===3||n===11);
-  const related=done&&(n===9||n===10);
+  const related=done&&[3,6,9,10].includes(n);
   $('.cb-related').hidden=!related;
   $('.cb-deep').hidden=related;
   $('.cb-fold').hidden=!point;
